@@ -1,76 +1,103 @@
-using System.Collections.Concurrent;
 using UnityStream.Server.Models;
 
 namespace UnityStream.Server.Services;
 
-public class DeviceRegistry
+/// <summary>
+/// Thread-safe in-memory registry. Returned values are snapshots and are never mutated
+/// after being published, avoiding races on mutable objects inside a concurrent collection.
+/// </summary>
+public sealed class DeviceRegistry
 {
-    private readonly ConcurrentDictionary<Guid, DeviceInfo> _devices = new();
+    private static readonly TimeSpan OfflineAfter = TimeSpan.FromSeconds(15);
+    private readonly object _sync = new();
+    private readonly Dictionary<Guid, DeviceInfo> _devices = [];
 
-    private static readonly TimeSpan Timeout =
-        TimeSpan.FromSeconds(15);
-
-    public DeviceInfo Register(
-        RegisterDeviceRequest request,
-        string ipAddress)
+    public DeviceInfo Register(RegisterDeviceRequest request, string ipAddress)
     {
         var now = DateTimeOffset.UtcNow;
 
-        return _devices.AddOrUpdate(
-            request.DeviceId,
-            id => new DeviceInfo
+        lock (_sync)
+        {
+            var registeredAt = _devices.TryGetValue(request.DeviceId, out var existing)
+                ? existing.RegisteredAt
+                : now;
+
+            var device = new DeviceInfo
             {
-                Id = id,
+                Id = request.DeviceId,
                 Name = request.DeviceName,
                 ApplicationVersion = request.ApplicationVersion,
                 IpAddress = ipAddress,
                 Status = "Online",
-                RegisteredAt = now,
+                RegisteredAt = registeredAt,
                 LastSeenUtc = now
-            },
-            (id, existing) =>
-            {
-                existing.Name = request.DeviceName;
-                existing.ApplicationVersion = request.ApplicationVersion;
-                existing.IpAddress = ipAddress;
-                existing.Status = "Online";
-                existing.LastSeenUtc = now;
+            };
 
-                return existing;
-            });
+            _devices[request.DeviceId] = device;
+            return Clone(device);
+        }
     }
 
     public bool Heartbeat(Guid deviceId, string ipAddress)
     {
-        if (!_devices.TryGetValue(deviceId, out var device))
-            return false;
+        lock (_sync)
+        {
+            if (!_devices.TryGetValue(deviceId, out var existing))
+                return false;
 
-        device.LastSeenUtc = DateTimeOffset.UtcNow;
-        device.IpAddress = ipAddress;
-        device.Status = "Online";
+            _devices[deviceId] = new DeviceInfo
+            {
+                Id = existing.Id,
+                Name = existing.Name,
+                ApplicationVersion = existing.ApplicationVersion,
+                IpAddress = ipAddress,
+                Status = "Online",
+                RegisteredAt = existing.RegisteredAt,
+                LastSeenUtc = DateTimeOffset.UtcNow
+            };
 
-        return true;
+            return true;
+        }
     }
 
     public List<DeviceInfo> GetAll()
     {
         var now = DateTimeOffset.UtcNow;
 
-        foreach (var device in _devices.Values)
+        lock (_sync)
         {
-            device.Status =
-                now - device.LastSeenUtc <= Timeout
-                    ? "Online"
-                    : "Offline";
+            return _devices.Values
+                .Select(device => new DeviceInfo
+                {
+                    Id = device.Id,
+                    Name = device.Name,
+                    ApplicationVersion = device.ApplicationVersion,
+                    IpAddress = device.IpAddress,
+                    Status = now - device.LastSeenUtc <= OfflineAfter
+                        ? "Online"
+                        : "Offline",
+                    RegisteredAt = device.RegisteredAt,
+                    LastSeenUtc = device.LastSeenUtc
+                })
+                .OrderBy(device => device.Name, StringComparer.OrdinalIgnoreCase)
+                .ToList();
         }
-
-        return _devices.Values
-            .OrderBy(x => x.Name)
-            .ToList();
     }
 
     public bool Remove(Guid deviceId)
     {
-        return _devices.TryRemove(deviceId, out _);
+        lock (_sync)
+            return _devices.Remove(deviceId);
     }
+
+    private static DeviceInfo Clone(DeviceInfo device) => new()
+    {
+        Id = device.Id,
+        Name = device.Name,
+        ApplicationVersion = device.ApplicationVersion,
+        IpAddress = device.IpAddress,
+        Status = device.Status,
+        RegisteredAt = device.RegisteredAt,
+        LastSeenUtc = device.LastSeenUtc
+    };
 }
