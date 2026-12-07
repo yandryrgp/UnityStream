@@ -1,7 +1,9 @@
 {
   "name": "UnityStream.Client",
   "rootNamespace": "UnityStream.Client",
-  "references": [],
+  "references": [
+    "Unity.WebRTC"
+  ],
   "includePlatforms": [],
   "excludePlatforms": [],
   "allowUnsafeCode": false,
