@@ -70,6 +70,14 @@ public sealed class SignalingBroker
         catch (WebSocketException)
         {
         }
+        catch (JsonException)
+        {
+            await TrySendAsync(session, new { type = "error", message = "Malformed JSON signaling message." });
+        }
+        catch (InvalidOperationException)
+        {
+            await TrySendAsync(session, new { type = "error", message = "Invalid signaling message format." });
+        }
         finally
         {
             await DisconnectAsync(session);
@@ -103,6 +111,9 @@ public sealed class SignalingBroker
 
             using var document = JsonDocument.Parse(message.ToArray());
             var root = document.RootElement;
+            if (root.ValueKind != JsonValueKind.Object)
+                continue;
+
             var type = ReadString(root, "type");
             var targetId = ReadString(root, "targetId");
 
