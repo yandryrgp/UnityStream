@@ -40,7 +40,7 @@ namespace UnityStream.Client
         private string _deviceId;
         private string _viewerId;
         private bool _remoteDescriptionSet;
-        private bool _started;
+        private bool _hasPreviousTarget;
 
         private void Start()
         {
@@ -114,7 +114,6 @@ namespace UnityStream.Client
                 yield break;
             }
 
-            _started = true;
             Debug.Log("[UnityStream] Publisher connected to signaling server.");
             _ = ReceiveLoopAsync(_cancellation.Token);
         }
@@ -196,6 +195,7 @@ namespace UnityStream.Client
             };
 
             _previousTarget = captureCamera.targetTexture;
+            _hasPreviousTarget = true;
             _videoTrack = captureCamera.CaptureStreamTrack(width, height);
             _peer.AddTrack(_videoTrack);
 
@@ -349,10 +349,11 @@ namespace UnityStream.Client
             _videoTrack?.Dispose();
             _videoTrack = null;
 
-            if (captureCamera != null)
+            if (_hasPreviousTarget && captureCamera != null)
                 captureCamera.targetTexture = _previousTarget;
 
             _previousTarget = null;
+            _hasPreviousTarget = false;
         }
 
         private void OnDestroy()
