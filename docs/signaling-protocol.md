@@ -10,7 +10,7 @@ The device must already be registered through `POST /api/devices/register`.
 
 - A Unity build connects as `publisher`.
 - The WPF WebView2 viewer connects as `viewer`.
-- One publisher connection is allowed per device; multiple viewers can join that publisher.
+- One publisher connection is allowed per device. The relay can route several viewer sessions, but the current Unity publisher intentionally negotiates only its first active viewer; multi-viewer fan-out is a later scaling task.
 - The server sends a `hello` message with the connection ID.
 - The server forwards signaling messages only. It does not receive, decode, relay, or record media.
 
@@ -41,7 +41,7 @@ Server events:
 
 ## Current implementation boundary
 
-The server relay and browser receiver page are in place. The browser page can complete the receiver side of an SDP offer/answer exchange once a compatible Unity publisher sends an offer. The Unity publisher/media capture is intentionally not marked complete yet.
+The server relay, browser receiver page, and first Unity camera publisher are in place. The publisher captures the assigned camera, creates an SDP offer, applies the browser answer, and exchanges ICE candidates. The end-to-end video path still requires an actual Editor/build test on Unity 6000.0 and Windows.
 
 ## LAN and ICE
 
