@@ -1,0 +1,32 @@
+name: .NET build
+
+on:
+  push:
+    branches: [ master ]
+  pull_request:
+    branches: [ master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Restore server
+        run: dotnet restore .\UnityStream.Server\UnityStream.Server.csproj
+
+      - name: Build server
+        run: dotnet build .\UnityStream.Server\UnityStream.Server.csproj --configuration Release --no-restore
+
+      - name: Restore desktop
+        run: dotnet restore .\UnityStream.Desktop\UnityStream.Desktop.csproj
+
+      - name: Build desktop
+        run: dotnet build .\UnityStream.Desktop\UnityStream.Desktop.csproj --configuration Release --no-restore
