@@ -1,7 +1,10 @@
 {
   "name": "com.yandryrgp.unitystream-client",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "displayName": "UnityStream Client",
-  "description": "Cliente LAN para registrar una aplicación Unity en UnityStream Server.",
-  "unity": "6000.0"
+  "description": "Cliente LAN para registrar y transmitir vídeo de una cámara Unity hacia UnityStream.",
+  "unity": "6000.0",
+  "dependencies": {
+    "com.unity.webrtc": "3.0.0"
+  }
 }
