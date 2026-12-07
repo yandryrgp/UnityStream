@@ -149,13 +149,15 @@ public sealed class SignalingBroker
     {
         if (session.Role == "publisher")
         {
-            _publishers.TryRemove(new KeyValuePair<Guid, ClientSession>(session.DeviceId, session));
+            if (_publishers.TryGetValue(session.DeviceId, out var currentPublisher) && ReferenceEquals(currentPublisher, session))
+                _publishers.TryRemove(session.DeviceId, out _);
             foreach (var viewer in GetViewers(session.DeviceId))
                 await TrySendAsync(viewer, new { type = "publisher_disconnected" });
         }
         else
         {
-            _viewers.TryRemove(new KeyValuePair<string, ClientSession>(session.Id, session));
+            if (_viewers.TryGetValue(session.Id, out var currentViewer) && ReferenceEquals(currentViewer, session))
+                _viewers.TryRemove(session.Id, out _);
             if (_publishers.TryGetValue(session.DeviceId, out var publisher))
                 await TrySendAsync(publisher, new { type = "viewer_disconnected", viewerId = session.Id });
         }
