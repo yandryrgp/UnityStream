@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Net.Http;
 using System.Net.Http.Json;
+using System.Text.Json;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -84,7 +85,7 @@ public partial class MainWindow : Window
             LastUpdateText.Text = $"Última actualización: {DateTime.Now:dd/MM/yyyy HH:mm:ss}";
             SetConnectionState(true, "CONECTADO");
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or UriFormatException)
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or UriFormatException or JsonException)
         {
             SetConnectionState(false, "SIN CONEXIÓN");
             LastUpdateText.Text = $"No se pudo consultar el servidor: {ex.Message}";
@@ -103,7 +104,7 @@ public partial class MainWindow : Window
             : new SolidColorBrush(Color.FromRgb(240, 180, 90));
     }
 
-    private sealed class DeviceRow
+    public sealed class DeviceRow
     {
         public Guid Id { get; set; }
         public string Name { get; set; } = string.Empty;
