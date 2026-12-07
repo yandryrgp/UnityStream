@@ -47,7 +47,10 @@ public sealed class SignalingBroker
             if (role == "publisher")
             {
                 foreach (var viewer in GetViewers(deviceId))
+                {
                     await SendAsync(viewer, new { type = "publisher_connected", publisherId = session.Id }, cancellationToken);
+                    await SendAsync(session, new { type = "viewer_connected", viewerId = viewer.Id }, cancellationToken);
+                }
             }
             else if (_publishers.TryGetValue(deviceId, out var publisher))
             {
