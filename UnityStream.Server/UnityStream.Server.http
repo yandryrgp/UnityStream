@@ -1,0 +1,6 @@
+@UnityStream.Server_HostAddress = http://localhost:5275
+
+GET {{UnityStream.Server_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

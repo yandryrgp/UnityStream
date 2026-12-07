@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="UnityStream.Desktop/UnityStream.Desktop.csproj" />
+  <Project Path="UnityStream.Server/UnityStream.Server.csproj" />
+  <Project Path="UnityStream.Shared/UnityStream.Shared.csproj" />
+</Solution>
