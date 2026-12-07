@@ -63,7 +63,7 @@ Consulta [docs/unity-client-setup.md](docs/unity-client-setup.md). Resumen:
 - [x] Relay WebSocket de señalización.
 - [x] Receptor WebRTC en navegador.
 - [x] Primer publisher Unity con captura de cámara y SDP/ICE.
-- [ ] Compilación CI confirmada en GitHub Actions.
+- [x] Compilación CI de Server y WPF confirmada en GitHub Actions.
 - [ ] Prueba real Editor Unity 6000.0 + build Windows.
 - [ ] Prueba de red con 4–10 emisores.
 - [ ] Emparejamiento/autenticación y controles de acceso.
