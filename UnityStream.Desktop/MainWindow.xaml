@@ -1,12 +1,136 @@
-﻿<Window x:Class="UnityStream.Desktop.MainWindow"
+<Window x:Class="UnityStream.Desktop.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:local="clr-namespace:UnityStream.Desktop"
-        mc:Ignorable="d"
-        Title="MainWindow" Height="450" Width="800">
-    <Grid>
+        Title="UnityStream | Consola de supervisión"
+        Height="760" Width="1200" MinHeight="600" MinWidth="900"
+        WindowStartupLocation="CenterScreen"
+        Background="#101722">
+    <Window.Resources>
+        <SolidColorBrush x:Key="PanelBrush" Color="#182332"/>
+        <SolidColorBrush x:Key="AccentBrush" Color="#36C2A1"/>
+        <SolidColorBrush x:Key="TextBrush" Color="#F3F6FA"/>
+        <SolidColorBrush x:Key="MutedBrush" Color="#9AAABD"/>
+        <Style TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+        </Style>
+        <Style TargetType="Button">
+            <Setter Property="Padding" Value="15,9"/>
+            <Setter Property="Background" Value="#36C2A1"/>
+            <Setter Property="Foreground" Value="#10202A"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+    </Window.Resources>
 
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="235"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <Border Grid.Column="0" Background="#141F2D" Padding="22">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Top">
+                    <TextBlock Text="UNITYSTREAM" FontSize="21" FontWeight="Bold"/>
+                    <TextBlock Text="LAN MONITORING" Foreground="{StaticResource MutedBrush}"
+                               FontSize="10" Margin="0,4,0,30"/>
+                    <Border Background="#203A43" CornerRadius="7" Padding="12">
+                        <TextBlock Text="▦  Dispositivos" Foreground="{StaticResource AccentBrush}"
+                                   FontWeight="SemiBold"/>
+                    </Border>
+                </StackPanel>
+                <StackPanel DockPanel.Dock="Bottom">
+                    <TextBlock Text="UNITYSTREAM 0.1.0" Foreground="{StaticResource MutedBrush}" FontSize="10"/>
+                    <TextBlock Text=".NET 8 · LAN" Foreground="{StaticResource MutedBrush}" FontSize="10" Margin="0,4,0,0"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <Grid Grid.Column="1" Margin="30">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <DockPanel Grid.Row="0" Margin="0,0,0,22">
+                <StackPanel>
+                    <TextBlock Text="Centro de supervisión" FontSize="27" FontWeight="SemiBold"/>
+                    <TextBlock Text="Administra y supervisa los emisores Unity de tu red local."
+                               Foreground="{StaticResource MutedBrush}" FontSize="13" Margin="0,7,0,0"/>
+                </StackPanel>
+                <TextBlock x:Name="ConnectionStatusText" Text="● DESCONECTADO"
+                           Foreground="#F0B45A" FontSize="11" FontWeight="Bold"
+                           VerticalAlignment="Center" DockPanel.Dock="Right"/>
+            </DockPanel>
+
+            <Border Grid.Row="1" Background="{StaticResource PanelBrush}" CornerRadius="10"
+                    Padding="16" Margin="0,0,0,18">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="Servidor API" Foreground="{StaticResource MutedBrush}"
+                               VerticalAlignment="Center" Margin="0,0,14,0"/>
+                    <TextBox x:Name="ServerUrlTextBox" Grid.Column="1" Text="http://localhost:5080"
+                             Padding="10,8" Background="#101722" Foreground="White"
+                             BorderBrush="#34465B" VerticalContentAlignment="Center"/>
+                    <Button x:Name="ConnectButton" Grid.Column="2" Content="Conectar"
+                            Margin="12,0,0,0" Click="ConnectButton_Click"/>
+                    <Button Grid.Column="3" Content="Actualizar" Margin="8,0,0,0"
+                            Click="RefreshButton_Click"/>
+                </Grid>
+            </Border>
+
+            <UniformGrid Grid.Row="2" Columns="3" Margin="0,0,0,18">
+                <Border Background="{StaticResource PanelBrush}" CornerRadius="9" Padding="18" Margin="0,0,12,0">
+                    <StackPanel>
+                        <TextBlock Text="DISPOSITIVOS REGISTRADOS" Foreground="{StaticResource MutedBrush}" FontSize="10"/>
+                        <TextBlock x:Name="TotalDevicesText" Text="0" FontSize="29" FontWeight="SemiBold" Margin="0,7,0,0"/>
+                    </StackPanel>
+                </Border>
+                <Border Background="{StaticResource PanelBrush}" CornerRadius="9" Padding="18" Margin="0,0,12,0">
+                    <StackPanel>
+                        <TextBlock Text="EN LÍNEA" Foreground="{StaticResource MutedBrush}" FontSize="10"/>
+                        <TextBlock x:Name="OnlineDevicesText" Text="0" Foreground="{StaticResource AccentBrush}" FontSize="29" FontWeight="SemiBold" Margin="0,7,0,0"/>
+                    </StackPanel>
+                </Border>
+                <Border Background="{StaticResource PanelBrush}" CornerRadius="9" Padding="18">
+                    <StackPanel>
+                        <TextBlock Text="SIN CONEXIÓN" Foreground="{StaticResource MutedBrush}" FontSize="10"/>
+                        <TextBlock x:Name="OfflineDevicesText" Text="0" FontSize="29" FontWeight="SemiBold" Margin="0,7,0,0"/>
+                    </StackPanel>
+                </Border>
+            </UniformGrid>
+
+            <Border Grid.Row="3" Background="{StaticResource PanelBrush}" CornerRadius="10" Padding="18">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,15">
+                        <TextBlock Text="Dispositivos detectados" FontSize="17" FontWeight="SemiBold"/>
+                        <TextBlock x:Name="LastUpdateText" Text="Aún no se ha consultado el servidor"
+                                   Foreground="{StaticResource MutedBrush}" FontSize="11" Margin="0,5,0,0"/>
+                    </StackPanel>
+                    <DataGrid x:Name="DevicesGrid" AutoGenerateColumns="False" IsReadOnly="True"
+                              CanUserAddRows="False" HeadersVisibility="Column"
+                              Background="#182332" Foreground="#F3F6FA"
+                              RowBackground="#1B2939" AlternatingRowBackground="#202F40"
+                              BorderThickness="0" GridLinesVisibility="Horizontal"
+                              HorizontalGridLinesBrush="#34465B">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Nombre" Binding="{Binding Name}" Width="*"/>
+                            <DataGridTextColumn Header="IP" Binding="{Binding IpAddress}" Width="150"/>
+                            <DataGridTextColumn Header="Estado" Binding="{Binding Status}" Width="110"/>
+                            <DataGridTextColumn Header="Versión" Binding="{Binding ApplicationVersion}" Width="100"/>
+                            <DataGridTextColumn Header="Último contacto" Binding="{Binding LastSeenUtc, StringFormat={}{0:HH:mm:ss}}" Width="150"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </Border>
+        </Grid>
     </Grid>
 </Window>
