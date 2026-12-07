@@ -1,27 +1,29 @@
 # UnityStream
 
-Sistema LAN para supervisar aplicaciones Unity 6 y preparar la visualización de sus cámaras en una consola WPF.
+Sistema LAN para transmitir una cámara de una aplicación Unity 6 hacia una consola de supervisión WPF.
 
 ## Estructura
 
 ```text
 UnityStream/
-├── UnityStream.Server/    # ASP.NET Core .NET 8: API y relay de señalización WebSocket
+├── UnityStream.Server/    # ASP.NET Core .NET 8: API y señalización WebSocket
 ├── UnityStream.Desktop/   # Consola WPF .NET 8 + WebView2
 ├── UnityStream.Shared/    # Contratos compartidos
-├── UnityStream.Client/    # Paquete UPM para Unity 6 (registro/heartbeat)
-└── docs/                  # Arquitectura y protocolo
+├── UnityStream.Client/    # Paquete UPM: registro y publisher WebRTC
+├── docs/                  # Arquitectura, protocolo y configuración
+└── .github/workflows/     # Compilación automática Windows/.NET 8
 ```
 
-## Funcionalidad implementada
+## Funcionalidad desarrollada
 
 - API de registro, heartbeat, listado y eliminación de emisores.
 - Registro de dispositivos en memoria con acceso sincronizado.
-- Dashboard WPF con actualización automática de dispositivos.
-- Relay WebSocket para señalización WebRTC: SDP offer/answer e ICE candidates.
-- Reproductor HTML5/WebRTC servido por ASP.NET Core.
-- WPF puede abrir el reproductor integrado con WebView2 para un emisor seleccionado.
-- Cliente Unity registra el dispositivo y mantiene su presencia mediante heartbeat.
+- Dashboard WPF con actualización automática.
+- Acción **Ver vídeo** por dispositivo que abre una ventana WebView2.
+- Relay WebSocket para mensajes SDP offer/answer e ICE candidates.
+- Reproductor web con `RTCPeerConnection`.
+- Cliente Unity para registrar el emisor, capturar una cámara y negociar una conexión WebRTC.
+- El vídeo se transmite directamente entre Unity y WebView2; el servidor no procesa medios.
 
 ## Ejecutar el servidor
 
@@ -31,43 +33,51 @@ dotnet run --project .\UnityStream.Server\UnityStream.Server.csproj
 
 Perfil HTTP de desarrollo: `http://localhost:5080`; Swagger: `http://localhost:5080/swagger`.
 
-La página de prueba del reproductor se sirve en `http://localhost:5080/viewer/` y requiere `?deviceId=<guid>`.
-
-## Ejecutar la consola
+## Ejecutar la consola WPF
 
 ```powershell
 dotnet run --project .\UnityStream.Desktop\UnityStream.Desktop.csproj
 ```
 
-Introduce la URL del servidor y pulsa **Conectar**. Usa **Ver vídeo** en una fila para abrir el reproductor de ese emisor.
+Conecta con la URL del servidor y utiliza **Ver vídeo** en la fila del emisor.
 
-## Instalar el cliente Unity 6
+## Configurar Unity 6
 
-1. Abre **Window > Package Management > Package Manager**.
-2. Pulsa **+ > Add package from disk**.
-3. Selecciona `UnityStream.Client/package.json`.
-4. Añade **UnityStreamClient** a un GameObject de la escena.
-5. Configura la URL LAN del servidor (no uses `localhost` desde otro equipo).
+Consulta [docs/unity-client-setup.md](docs/unity-client-setup.md). Resumen:
 
-El cliente actual registra el emisor y envía heartbeats. La captura y publicación de vídeo desde Unity aún no está integrada.
+1. Instala `UnityStream.Client/package.json` desde Package Manager > Add package from disk.
+2. Añade `UnityStreamClient` y `UnityStreamPublisher` a un GameObject.
+3. Asigna la cámara que se transmitirá.
+4. Configura la IP LAN del servidor en ambos componentes.
+5. Inicia el servidor, ejecuta Unity y abre **Ver vídeo** desde WPF.
 
-## Estado
+## Documentación
 
-- [x] API de administración de emisores.
-- [x] Dashboard WPF y apertura de ventana WebView2.
-- [x] Relay WebSocket de señalización y reproductor receptor HTML/WebRTC.
-- [ ] Cliente Unity publisher: captura de cámara, PeerConnection, SDP e ICE.
-- [ ] Prueba integrada de vídeo en LAN.
-- [ ] Prueba de carga de 4–10 emisores.
+- [Protocolo de señalización](docs/signaling-protocol.md)
+- [Configuración del emisor Unity 6](docs/unity-client-setup.md)
 
-## Nota sobre la dependencia WebRTC de Unity
+## Estado y validación pendiente
 
-La implementación de captura Unity debe fijar una versión compatible con el Editor del proyecto. El paquete oficial `com.unity.webrtc` ha sido marcado como deprecated por Unity; Unity recomienda evaluar Unity Render Streaming, pero su documentación pública de compatibilidad no declara Unity 6 en la tabla actual. Por ello no se añade a ciegas una dependencia que pueda romper tu proyecto Unity 6000.0.
+- [x] API de dispositivos.
+- [x] Dashboard WPF y WebView2.
+- [x] Relay WebSocket de señalización.
+- [x] Receptor WebRTC en navegador.
+- [x] Primer publisher Unity con captura de cámara y SDP/ICE.
+- [ ] Compilación CI confirmada en GitHub Actions.
+- [ ] Prueba real Editor Unity 6000.0 + build Windows.
+- [ ] Prueba de red con 4–10 emisores.
+- [ ] Emparejamiento/autenticación y controles de acceso.
+- [ ] Escalado de varios espectadores por emisor.
 
-Referencias:
-- [Unity WebRTC package](https://github.com/Unity-Technologies/com.unity.webrtc)
+## Dependencia WebRTC
+
+El cliente fija `com.unity.webrtc 3.0.0`, cuyo manifest declara Unity 6000.0. El repositorio oficial de Unity marca el paquete como deprecated y recomienda evaluar Unity Render Streaming. Se utiliza aquí como base de prototipo para validar el flujo con el Editor 6000.0 existente; no debe considerarse una dependencia de producción sin pruebas y una decisión de mantenimiento explícita.
+
+Referencias oficiales:
+- [Unity WebRTC](https://github.com/Unity-Technologies/com.unity.webrtc)
 - [Unity Render Streaming](https://github.com/Unity-Technologies/UnityRenderStreaming)
+- [WebView2 en WPF](https://learn.microsoft.com/microsoft-edge/webview2/platforms/wpf)
 
-## Seguridad
+## Seguridad y red
 
-Esta versión no incorpora autenticación y mantiene los dispositivos solo en memoria. Utilizar únicamente en una LAN privada de confianza hasta implementar autenticación, autorización, emparejamiento de espectadores y HTTPS/WSS.
+La versión actual no incorpora autenticación; debe utilizarse solo en una LAN privada de confianza. Restringe TCP 5080 a la subred privada. El tráfico de vídeo WebRTC utiliza puertos UDP dinámicos negociados mediante ICE y no pasa por TCP 5080. Añadir emparejamiento, autorización, HTTPS/WSS y configuración TURN antes de exponer el sistema a redes no confiables.
