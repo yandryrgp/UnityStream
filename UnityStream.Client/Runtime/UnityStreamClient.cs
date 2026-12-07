@@ -24,15 +24,21 @@ namespace UnityStream.Client
         private string _deviceId;
         private bool _registered;
 
+        public static string GetOrCreateDeviceId()
+        {
+            var id = PlayerPrefs.GetString(DeviceIdPreferenceKey, string.Empty);
+            if (!string.IsNullOrWhiteSpace(id))
+                return id;
+
+            id = Guid.NewGuid().ToString();
+            PlayerPrefs.SetString(DeviceIdPreferenceKey, id);
+            PlayerPrefs.Save();
+            return id;
+        }
+
         private void Awake()
         {
-            _deviceId = PlayerPrefs.GetString(DeviceIdPreferenceKey, string.Empty);
-            if (string.IsNullOrWhiteSpace(_deviceId))
-            {
-                _deviceId = Guid.NewGuid().ToString();
-                PlayerPrefs.SetString(DeviceIdPreferenceKey, _deviceId);
-                PlayerPrefs.Save();
-            }
+            _deviceId = GetOrCreateDeviceId();
         }
 
         private IEnumerator Start()
