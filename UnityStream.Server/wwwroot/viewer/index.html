@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UnityStream · Reproductor</title>
+<style>
+:root{color-scheme:dark;font-family:Segoe UI,Arial,sans-serif;background:#101722;color:#f3f6fa}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;flex-direction:column}
+header{padding:16px 22px;background:#141f2d;border-bottom:1px solid #29394b;display:flex;justify-content:space-between;align-items:center}
+.brand{font-weight:700;letter-spacing:1px}.status{font-size:12px;color:#9aaabd}
+main{padding:18px;display:flex;flex:1;min-height:0;flex-direction:column;gap:12px}
+video{width:100%;height:100%;min-height:240px;max-height:calc(100vh - 130px);background:#05090e;border-radius:10px;object-fit:contain}
+#message{color:#9aaabd;font-size:13px}#message.error{color:#f0b45a}
+</style>
+</head>
+<body>
+<header><div class="brand">UNITYSTREAM <span style="color:#36c2a1">/ LIVE VIEW</span></div><div id="status" class="status">Conectando señalización…</div></header>
+<main><video id="remoteVideo" autoplay playsinline controls></video><div id="message">Esperando al emisor Unity…</div></main>
+<script>
+(() => {
+ const params=new URLSearchParams(location.search);
+ const deviceId=params.get("deviceId");
+ const status=document.getElementById("status");
+ const message=document.getElementById("message");
+ const video=document.getElementById("remoteVideo");
+ let socket=null, peer=null, publisherId=null;
+ const setMessage=(text,error=false)=>{message.textContent=text;message.className=error?"error":"";};
+ const send=data=>{if(socket&&socket.readyState===WebSocket.OPEN)socket.send(JSON.stringify(data));};
+ const closePeer=()=>{if(peer){peer.onicecandidate=null;peer.ontrack=null;peer.close();peer=null;}video.srcObject=null;};
+ const createPeer=()=>{
+   closePeer();
+   peer=new RTCPeerConnection({iceServers:[]});
+   peer.ontrack=e=>{video.srcObject=e.streams[0]||new MediaStream([e.track]);setMessage("Vídeo recibido.");};
+   peer.onicecandidate=e=>{if(e.candidate&&publisherId)send({type:"ice",targetId:publisherId,candidate:e.candidate.candidate,sdpMid:e.candidate.sdpMid,sdpMLineIndex:e.candidate.sdpMLineIndex});};
+   peer.onconnectionstatechange=()=>{status.textContent="WebRTC: "+peer.connectionState;};
+ };
+ if(!deviceId){setMessage("Falta el identificador del dispositivo.",true);return;}
+ const scheme=location.protocol==="https:"?"wss:":"ws:";
+ socket=new WebSocket(scheme+"//"+location.host+"/ws/signaling?role=viewer&deviceId="+encodeURIComponent(deviceId));
+ socket.onopen=()=>{status.textContent="Señalización conectada";};
+ socket.onclose=()=>{status.textContent="Señalización desconectada";setMessage("Se perdió la conexión con el servidor.",true);closePeer();};
+ socket.onerror=()=>setMessage("No se pudo conectar al servidor de señalización.",true);
+ socket.onmessage=async event=>{
+   const data=JSON.parse(event.data);
+   try{
+     if(data.type==="hello"){setMessage("Conectado. Esperando al emisor Unity…");}
+     else if(data.type==="publisher_connected"){publisherId=data.publisherId;setMessage("Emisor conectado. Esperando oferta WebRTC…");}
+     else if(data.type==="waiting_for_publisher"){setMessage("El emisor aún no está conectado.");}
+     else if(data.type==="offer"){
+       publisherId=data.from;createPeer();
+       await peer.setRemoteDescription({type:"offer",sdp:data.sdp});
+       const answer=await peer.createAnswer();
+       await peer.setLocalDescription(answer);
+       send({type:"answer",targetId:publisherId,sdp:peer.localDescription.sdp});
+       setMessage("Negociando conexión de vídeo…");
+     }
+     else if(data.type==="ice"&&peer){
+       await peer.addIceCandidate({candidate:data.candidate,sdpMid:data.sdpMid,sdpMLineIndex:data.sdpMLineIndex});
+     }
+     else if(data.type==="publisher_disconnected"){publisherId=null;closePeer();setMessage("El emisor se desconectó.");}
+     else if(data.type==="error"){setMessage(data.message||"Error de señalización.",true);}
+   }catch(error){setMessage("Error WebRTC: "+error.message,true);}
+ };
+ window.addEventListener("beforeunload",()=>{closePeer();if(socket)socket.close();});
+})();
+</script>
+</body>
+</html>
