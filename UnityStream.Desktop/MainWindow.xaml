@@ -127,6 +127,14 @@
                             <DataGridTextColumn Header="Estado" Binding="{Binding Status}" Width="110"/>
                             <DataGridTextColumn Header="Versión" Binding="{Binding ApplicationVersion}" Width="100"/>
                             <DataGridTextColumn Header="Último contacto" Binding="{Binding LastSeenUtc, StringFormat={}{0:HH:mm:ss}}" Width="150"/>
+                            <DataGridTemplateColumn Header="Vídeo" Width="105">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Button Content="Ver vídeo" Padding="8,5"
+                                                Click="ViewStreamButton_Click"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
                         </DataGrid.Columns>
                     </DataGrid>
                 </DockPanel>
