@@ -63,7 +63,10 @@ app.MapGet("/api/devices", (DeviceRegistry registry) => Results.Ok(registry.GetA
 app.MapDelete("/api/devices/{id:guid}", (Guid id, DeviceRegistry registry) =>
     registry.Remove(id) ? Results.NoContent() : Results.NotFound());
 
-app.Map("/ws/signaling", async context =>
+app.MapGet("/ws/signaling", async (
+    HttpContext context,
+    DeviceRegistry registry,
+    SignalingBroker broker) =>
 {
     if (!context.WebSockets.IsWebSocketRequest)
     {
@@ -83,8 +86,7 @@ app.Map("/ws/signaling", async context =>
         return;
     }
 
-    if (!context.RequestServices.GetRequiredService<DeviceRegistry>()
-            .GetAll().Any(device => device.Id == deviceId))
+    if (!registry.GetAll().Any(device => device.Id == deviceId))
     {
         context.Response.StatusCode = StatusCodes.Status404NotFound;
         await context.Response.WriteAsync("Device is not registered.");
@@ -92,7 +94,6 @@ app.Map("/ws/signaling", async context =>
     }
 
     using var socket = await context.WebSockets.AcceptWebSocketAsync();
-    var broker = context.RequestServices.GetRequiredService<SignalingBroker>();
     await broker.HandleClientAsync(deviceId, role, socket, context.RequestAborted);
 });
 
