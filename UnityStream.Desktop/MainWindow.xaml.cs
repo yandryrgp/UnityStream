@@ -60,6 +60,20 @@ public partial class MainWindow : Window
         await LoadDevicesAsync();
     }
 
+    private async void ViewStreamButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { DataContext: DeviceRow device })
+            return;
+
+        var streamWindow = new StreamWindow(_serverBaseUrl, device)
+        {
+            Owner = this
+        };
+
+        streamWindow.Show();
+        await streamWindow.InitializeViewerAsync();
+    }
+
     private async Task LoadDevicesAsync()
     {
         if (_isRefreshing)
