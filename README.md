@@ -1,54 +1,58 @@
 # UnityStream
 
-Sistema LAN para transmitir la imagen renderizada de aplicaciones Unity 6 hacia una consola de supervisión WPF.
+Sistema LAN para supervisar aplicaciones Unity 6 y preparar la visualización de sus cámaras en una consola WPF.
 
-## Arquitectura del repositorio
+## Estructura
 
 ```text
 UnityStream/
-├── UnityStream.Server/   # ASP.NET Core .NET 8: registro y administración de emisores
-├── UnityStream.Desktop/  # Consola de supervisión WPF .NET 8
-├── UnityStream.Shared/   # Contratos compartidos
-└── README.md
+├── UnityStream.Server/    # ASP.NET Core .NET 8: API de dispositivos
+├── UnityStream.Desktop/   # Consola de supervisión WPF .NET 8
+├── UnityStream.Shared/    # Contratos compartidos
+└── UnityStream.Client/    # Paquete UPM para proyectos Unity 6
 ```
 
-## Objetivo funcional
+## Funcionalidad implementada
 
-- 4–10 emisores Unity 6 en una red local.
-- Solo visualización; no se contempla control remoto.
-- Captura de una cámara o RenderTexture dentro de Unity, no del escritorio completo.
-- WebRTC para transportar vídeo; el servidor coordinará el establecimiento de sesiones.
-- La consola WPF mostrará los emisores y reproducirá sus flujos mediante WebView2.
+- API para registrar emisores, recibir heartbeats, listar y eliminar dispositivos.
+- Registro en memoria con acceso sincronizado y snapshots.
+- Dashboard WPF conectado a `GET /api/devices/`, con actualización automática cada 5 segundos.
+- Paquete Unity que registra el dispositivo y mantiene su presencia mediante heartbeat.
 
 ## Ejecutar el servidor
-
-Desde la raíz del repositorio:
 
 ```powershell
 dotnet run --project .\UnityStream.Server\UnityStream.Server.csproj
 ```
 
-El perfil HTTP de desarrollo escucha en `http://localhost:5080`; Swagger se abre en `/swagger`.
+Perfil HTTP de desarrollo: `http://localhost:5080`; Swagger: `http://localhost:5080/swagger`.
 
-## Ejecutar la consola WPF
+## Ejecutar la consola
 
 ```powershell
 dotnet run --project .\UnityStream.Desktop\UnityStream.Desktop.csproj
 ```
 
-En la consola, introduce la URL del servidor (por ejemplo, `http://localhost:5080`) y pulsa **Conectar**. El panel consulta la lista de emisores cada cinco segundos.
+Introduce la URL del servidor y pulsa **Conectar**.
 
-## Estado del desarrollo
+## Instalar el cliente en Unity 6
 
-- [x] API inicial de registro, heartbeat, listado y eliminación de emisores.
-- [x] Registro en memoria con snapshots thread-safe.
-- [x] Dashboard WPF inicial conectado a `GET /api/devices/`.
-- [ ] Prueba de compilación integrada y validación LAN.
-- [ ] Paquete cliente reutilizable para Unity 6.
+1. Abre **Window > Package Management > Package Manager**.
+2. Pulsa **+ > Add package from disk**.
+3. Selecciona `UnityStream.Client/package.json` en este repositorio.
+4. Añade el componente **UnityStreamClient** a un GameObject de la escena.
+5. Configura la URL del servidor. En otro equipo de la LAN usa la IP del PC servidor, por ejemplo `http://192.168.1.20:5080`, no `localhost`.
+
+El cliente actual solo registra el emisor y envía heartbeats. Todavía no captura ni transmite vídeo.
+
+## Próximas fases
+
+- [ ] Verificar compilación y conexión en Visual Studio/Unity.
+- [ ] Configuración de cámara/RenderTexture de captura.
 - [ ] Señalización WebRTC.
-- [ ] Reproducción de vídeo WebRTC en WPF/WebView2.
-- [ ] Prueba de carga de 4–10 emisores.
+- [ ] Reproducción del flujo en WPF mediante WebView2.
+- [ ] Pruebas LAN con 4–10 emisores.
 
 ## Seguridad
 
-La API inicial no autentica emisores y el registro se conserva solo en memoria. Mantener el servicio en una LAN privada de confianza. Antes de exponerlo fuera de esa red, añadir autenticación/autorización, HTTPS y validación de los dispositivos permitidos.
+Esta versión no incorpora autenticación y mantiene los dispositivos solo en memoria. Utilizar únicamente en una LAN privada de confianza hasta implementar autenticación, autorización y HTTPS.
