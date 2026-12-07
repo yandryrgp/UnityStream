@@ -27,7 +27,7 @@ video{width:100%;height:100%;min-height:240px;max-height:calc(100vh - 130px);bac
  let socket=null, peer=null, publisherId=null;
  const setMessage=(text,error=false)=>{message.textContent=text;message.className=error?"error":"";};
  const send=data=>{if(socket&&socket.readyState===WebSocket.OPEN)socket.send(JSON.stringify(data));};
- const closePeer=()=>{pendingIce.length=0;if(peer){peer.onicecandidate=null;peer.ontrack=null;peer.close();peer=null;}video.srcObject=null;};
+ const closePeer=()=>{if(peer){peer.onicecandidate=null;peer.ontrack=null;peer.close();peer=null;}video.srcObject=null;};
  const createPeer=()=>{
    closePeer();
    peer=new RTCPeerConnection({iceServers:[]});
@@ -58,7 +58,7 @@ video{width:100%;height:100%;min-height:240px;max-height:calc(100vh - 130px);bac
      else if(data.type==="ice"&&peer){
        await peer.addIceCandidate({candidate:data.candidate,sdpMid:data.sdpMid,sdpMLineIndex:data.sdpMLineIndex});
      }
-     else if(data.type==="publisher_disconnected"){publisherId=null;closePeer();setMessage("El emisor se desconectó.");}
+     else if(data.type==="publisher_disconnected"){publisherId=null;pendingIce.length=0;closePeer();setMessage("El emisor se desconectó.");}
      else if(data.type==="error"){setMessage(data.message||"Error de señalización.",true);}
    }catch(error){setMessage("Error WebRTC: "+error.message,true);}
  };
