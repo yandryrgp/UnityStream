@@ -183,6 +183,14 @@ namespace UnityStream.Client
             return true;
         }
 
+        public bool SetDefaultCamera(Camera camera)
+        {
+            if (camera == null || !availableCameras.Contains(camera) || !IsCameraEnabled(camera)) return false;
+            defaultCamera = camera;
+            RefreshCameraCatalogs();
+            return true;
+        }
+
         public bool SetCameraEnabled(Camera camera, bool isEnabled)
         {
             if (camera == null || !availableCameras.Contains(camera)) return false;
