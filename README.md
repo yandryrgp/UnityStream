@@ -7,11 +7,12 @@ Sistema LAN para transmitir vídeo de una aplicación Unity 6 hacia clientes de 
 ```text
 UnityStream/
 ├── UnityStream.Server/    # ASP.NET Core .NET 8: API y señalización WebSocket
-├── UnityStream.Desktop/   # Aplicación principal WPF + WebView2
+├── UnityStream.Desktop/   # Aplicación WPF + WebView2
+├── UnityStream.WinForms/  # Aplicación independiente Windows Forms + WebView2
 ├── UnityStream.Shared/    # Contratos compartidos
 ├── UnityStream.Client/    # Paquete UPM: registro y publisher WebRTC
 ├── Examples/
-│   ├── WindowsForms/      # Ejemplo independiente Windows Forms
+│   ├── WindowsForms/      # Ejemplo mínimo de integración Windows Forms
 │   └── Unity/             # Guía de integración Unity 6
 ├── docs/                  # Arquitectura, protocolo y configuración
 └── .github/workflows/     # Compilación automática Windows/.NET 8
@@ -20,7 +21,8 @@ UnityStream/
 ## Funcionalidad
 
 - API de registro, heartbeat, listado y eliminación de emisores.
-- Aplicación principal WPF y ventanas WebView2 para visualizar dispositivos.
+- Aplicación WPF y aplicación independiente Windows Forms para visualizar dispositivos.
+- Multistream en WinForms: selección de varios emisores y panel de reproducción simultánea.
 - Relay WebSocket para mensajes SDP offer/answer e ICE candidates.
 - Reproductor web con `RTCPeerConnection`.
 - Cliente Unity para registrar el emisor, capturar una cámara y negociar una conexión WebRTC.
@@ -70,7 +72,8 @@ Consulta [Examples/Unity/README.md](Examples/Unity/README.md) y [docs/unity-clie
 - [x] Relay WebSocket de señalización.
 - [x] Receptor WebRTC en navegador.
 - [x] Publisher Unity con captura compartida y una conexión WebRTC independiente por espectador.
-- [x] Ejemplo Windows Forms.
+- [x] Ejemplo mínimo Windows Forms.
+- [x] Aplicación independiente Windows Forms con vista individual y multistream (pendiente de validación de compilación y ejecución).
 - [x] Guía de integración Unity 6.
 - [ ] Prueba real Editor Unity 6000.0 + build Windows.
 - [ ] Prueba de red con 4–10 emisores.
