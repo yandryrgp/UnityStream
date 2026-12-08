@@ -73,7 +73,7 @@ namespace UnityStream.Client
             {
                 deviceId = _deviceId,
                 deviceName = string.IsNullOrWhiteSpace(deviceNameOverride)
-                    ? SystemInfo.deviceName
+                    ? UnityStreamClient.GetDefaultDeviceName()
                     : deviceNameOverride.Trim(),
                 applicationVersion = Application.version
             };
@@ -113,7 +113,7 @@ namespace UnityStream.Client
                 yield break;
             }
 
-            Debug.Log("[UnityStream] Publisher connected. Waiting for viewers.");
+            Debug.Log("[UnityStream] Publisher connected. DeviceId: " + _deviceId + ". Waiting for viewers.");
             _ = ReceiveLoopAsync(_cancellation.Token);
         }
 
