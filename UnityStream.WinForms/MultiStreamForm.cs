@@ -9,10 +9,14 @@ public sealed class MultiStreamForm : Form
     private readonly FlowLayoutPanel _tiles = new()
     {
         Dock = DockStyle.Fill, AutoScroll = true, WrapContents = true,
-        FlowDirection = FlowDirection.LeftToRight, Padding = new Padding(10),
-        BackColor = Color.FromArgb(12, 18, 26)
+        FlowDirection = FlowDirection.LeftToRight, Padding = new Padding(12),
+        BackColor = Color.FromArgb(10, 16, 26)
     };
-    private readonly Label _summary = new() { Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, ForeColor = Color.White };
+    private readonly Label _summary = new()
+    {
+        Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft,
+        ForeColor = Color.FromArgb(154, 170, 189)
+    };
 
     public MultiStreamForm(string baseUrl, IReadOnlyList<DeviceInfo> devices)
     {
@@ -22,68 +26,112 @@ public sealed class MultiStreamForm : Form
         StartPosition = FormStartPosition.CenterParent;
         Size = new Size(1440, 900);
         MinimumSize = new Size(900, 600);
-        BackColor = Color.FromArgb(12, 18, 26);
+        BackColor = Color.FromArgb(10, 16, 26);
+        Font = new Font("Segoe UI", 9F);
 
-        var header = new Panel { Dock = DockStyle.Top, Height = 46, BackColor = Color.FromArgb(24, 34, 47), Padding = new Padding(12, 0, 12, 0) };
-        _summary.Text = $"MULTISTREAM  /  {devices.Count} transmisiones";
+        var header = new Panel { Dock = DockStyle.Top, Height = 82, BackColor = Color.FromArgb(20, 31, 45), Padding = new Padding(18, 10, 18, 8) };
+        var title = new Label { Text = "MULTIVISOR  /  TRANSMISIONES EN DIRECTO", Dock = DockStyle.Top, Height = 25, ForeColor = Color.FromArgb(54, 194, 161), Font = new Font("Segoe UI", 9F, FontStyle.Bold) };
+        _summary.Text = $"{devices.Count} transmisiones seleccionadas · Pulsa «Ampliar» para abrir una vista grande sin cerrar esta cuadrícula.";
         header.Controls.Add(_summary);
+        header.Controls.Add(title);
+
         Controls.Add(_tiles);
         Controls.Add(header);
-
         Shown += async (_, _) => await InitializeTilesAsync();
         FormClosed += (_, _) =>
         {
-            foreach (Control control in _tiles.Controls)
-                if (control is Panel panel)
-                    foreach (Control child in panel.Controls)
-                        if (child is WebView2 browser) browser.Dispose();
+            foreach (var browser in FindBrowsers(_tiles))
+                browser.Dispose();
         };
+    }
+
+    private static IEnumerable<WebView2> FindBrowsers(Control parent)
+    {
+        foreach (Control child in parent.Controls)
+        {
+            if (child is WebView2 browser) yield return browser;
+            foreach (var nested in FindBrowsers(child)) yield return nested;
+        }
     }
 
     private async Task InitializeTilesAsync()
     {
         var columns = _devices.Count <= 2 ? 1 : _devices.Count <= 4 ? 2 : 3;
-        var tileWidth = Math.Max(360, (ClientSize.Width - 50) / columns);
-        var tileHeight = Math.Max(260, (ClientSize.Height - 100) / Math.Max(1, (int)Math.Ceiling(_devices.Count / (double)columns)));
-
+        var tileWidth = Math.Max(360, (ClientSize.Width - 55) / columns);
+        var rows = Math.Max(1, (int)Math.Ceiling(_devices.Count / (double)columns));
+        var tileHeight = Math.Max(260, (ClientSize.Height - 130) / rows);
         var tasks = new List<Task>();
+
         foreach (var device in _devices)
         {
             var tile = CreateTile(device, tileWidth, tileHeight);
             _tiles.Controls.Add(tile);
-            var browser = tile.Controls.OfType<WebView2>().First();
+            var browser = FindBrowsers(tile).First();
             tasks.Add(InitializeBrowserAsync(browser, device));
         }
 
         await Task.WhenAll(tasks);
-        _summary.Text = $"MULTISTREAM ACTIVO  /  {_devices.Count} reproductores";
+        _summary.Text = $"Multivisor iniciado · {_devices.Count} reproductor(es) · Cada panel puede ampliarse por separado.";
     }
 
     private Panel CreateTile(DeviceInfo device, int width, int height)
     {
         var tile = new Panel
         {
-            Width = width, Height = height, Margin = new Padding(6),
-            BackColor = Color.FromArgb(24, 34, 47), BorderStyle = BorderStyle.FixedSingle
+            Width = width, Height = height, Margin = new Padding(7),
+            BackColor = Color.FromArgb(20, 31, 45), BorderStyle = BorderStyle.FixedSingle,
+            Padding = new Padding(8)
         };
+        var layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3, BackColor = tile.BackColor };
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 38));
+        layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 26));
+
+        var heading = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 1, BackColor = tile.BackColor };
+        heading.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        heading.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        heading.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         var title = new Label
         {
-            Text = $"{device.Name}   ·   {device.Status}",
-            Dock = DockStyle.Top, Height = 30, ForeColor = Color.White,
-            Font = new Font("Segoe UI Semibold", 9F, FontStyle.Bold),
-            Padding = new Padding(8, 6, 4, 0), AutoEllipsis = true
+            Text = device.Name, Dock = DockStyle.Fill, ForeColor = Color.White,
+            Font = new Font("Segoe UI Semibold", 10F, FontStyle.Bold),
+            TextAlign = ContentAlignment.MiddleLeft, AutoEllipsis = true
         };
+        var status = new Label
+        {
+            Text = device.Status.ToUpperInvariant(), AutoSize = true, ForeColor = Color.FromArgb(54, 194, 161),
+            TextAlign = ContentAlignment.MiddleCenter, Padding = new Padding(8, 8, 8, 0)
+        };
+        var enlarge = new Button
+        {
+            Text = "⛶ Ampliar", AutoSize = true, FlatStyle = FlatStyle.Flat,
+            BackColor = Color.FromArgb(35, 111, 151), ForeColor = Color.White,
+            Font = new Font("Segoe UI Semibold", 8.5F, FontStyle.Bold),
+            FlatAppearance = { BorderSize = 0 }, Cursor = Cursors.Hand
+        };
+        enlarge.Click += (_, _) => OpenLargeViewer(device);
+        heading.Controls.Add(title, 0, 0);
+        heading.Controls.Add(status, 1, 0);
+        heading.Controls.Add(enlarge, 2, 0);
+
         var browser = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = Color.FromArgb(5, 9, 14) };
         var footer = new Label
         {
-            Text = $"{device.IpAddress}  |  {device.Id}",
-            Dock = DockStyle.Bottom, Height = 24, ForeColor = Color.FromArgb(160, 177, 195),
-            Padding = new Padding(8, 4, 4, 0), AutoEllipsis = true
+            Text = $"{device.IpAddress}  ·  {device.Id}", Dock = DockStyle.Fill,
+            ForeColor = Color.FromArgb(154, 170, 189), TextAlign = ContentAlignment.MiddleLeft,
+            AutoEllipsis = true
         };
-        tile.Controls.Add(browser);
-        tile.Controls.Add(footer);
-        tile.Controls.Add(title);
+        layout.Controls.Add(heading, 0, 0);
+        layout.Controls.Add(browser, 0, 1);
+        layout.Controls.Add(footer, 0, 2);
+        tile.Controls.Add(layout);
         return tile;
+    }
+
+    private void OpenLargeViewer(DeviceInfo device)
+    {
+        var viewer = new ViewerForm(_baseUrl, device);
+        viewer.Show(this);
     }
 
     private async Task InitializeBrowserAsync(WebView2 browser, DeviceInfo device)
@@ -91,8 +139,7 @@ public sealed class MultiStreamForm : Form
         try
         {
             await browser.EnsureCoreWebView2Async();
-            var url = $"{_baseUrl}/viewer/?deviceId={Uri.EscapeDataString(device.Id.ToString())}";
-            browser.CoreWebView2.Navigate(url);
+            browser.CoreWebView2.Navigate($"{_baseUrl}/viewer/?deviceId={Uri.EscapeDataString(device.Id.ToString())}");
         }
         catch (Exception ex)
         {
