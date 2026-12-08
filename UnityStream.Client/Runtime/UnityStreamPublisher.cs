@@ -30,6 +30,16 @@ namespace UnityStream.Client
         [SerializeField, Range(320, 1920)] private int width = 1280;
         [SerializeField, Range(240, 1080)] private int height = 720;
 
+        [Header("Streaming Performance")]
+        [SerializeField] private StreamingProfile streamingProfile = StreamingProfile.Performance;
+
+        private enum StreamingProfile
+        {
+            Performance,
+            Balanced,
+            Quality
+        }
+
         private readonly ConcurrentQueue<SignalMessage> _incoming = new();
         private readonly SemaphoreSlim _sendLock = new(1, 1);
         private readonly Dictionary<string, PeerSession> _peers = new();
@@ -207,7 +217,28 @@ namespace UnityStream.Client
             try
             {
                 // The same captured video track is attached to each independent peer.
-                peer.AddTrack(_videoTrack);
+                var sender = peer.AddTrack(_videoTrack);
+                ApplyStreamingProfile(sender, viewerId);
+
+                // Synchronize WebRTC video frames with the Unity application loop
+                // after ICE connects, avoiding unnecessary frame queueing/latency.
+                peer.OnIceConnectionChange = state =>
+                {
+                    if (state != RTCIceConnectionState.Connected &&
+                        state != RTCIceConnectionState.Completed)
+                        return;
+
+                    try
+                    {
+                        sender.SyncApplicationFramerate = true;
+                    }
+                    catch (Exception ex)
+                    {
+                        Debug.LogWarning("[UnityStream] Could not synchronize sender framerate for " +
+                            viewerId + ": " + ex.Message);
+                    }
+                };
+
                 offerOperation = peer.CreateOffer();
             }
             catch (Exception ex)
@@ -258,6 +289,67 @@ namespace UnityStream.Client
 
             Debug.Log("[UnityStream] WebRTC offer sent to viewer " + viewerId +
                 ". Active viewers: " + _peers.Count);
+        }
+
+        private void ApplyStreamingProfile(RTCRtpSender sender, string viewerId)
+        {
+            if (sender == null)
+                return;
+
+            ulong maxBitrate;
+            uint maxFramerate = 30;
+
+            switch (streamingProfile)
+            {
+                case StreamingProfile.Balanced:
+                    maxBitrate = 2500000;
+                    break;
+
+                case StreamingProfile.Quality:
+                    maxBitrate = 4000000;
+                    break;
+
+                default:
+                    // Performance: 720p capture, 30 FPS target and a conservative
+                    // per-viewer bitrate ceiling to limit CPU/network pressure.
+                    maxBitrate = 1500000;
+                    break;
+            }
+
+            try
+            {
+                var parameters = sender.GetParameters();
+                if (parameters.encodings == null || parameters.encodings.Length == 0)
+                {
+                    Debug.LogWarning("[UnityStream] No RTP encoding parameters available for " + viewerId +
+                        ". Using WebRTC defaults.");
+                    return;
+                }
+
+                // Unity.WebRTC 3.0 exposes these fields on RTCRtpEncodingParameters.
+                // Bitrate is expressed in bits per second.
+                parameters.encodings[0].maxBitrate = maxBitrate;
+                parameters.encodings[0].maxFramerate = maxFramerate;
+
+                var result = sender.SetParameters(parameters);
+                if (result.errorType != RTCErrorType.None)
+                {
+                    Debug.LogWarning("[UnityStream] Could not apply streaming profile for " +
+                        viewerId + ": " + result.message);
+                    return;
+                }
+
+                Debug.Log("[UnityStream] Profile " + streamingProfile + " applied to " + viewerId +
+                    " | max bitrate: " + (maxBitrate / 1000000f).ToString("0.0") +
+                    " Mbps | max FPS: " + maxFramerate);
+            }
+            catch (Exception ex)
+            {
+                // Keep the peer alive if a platform/codec does not support changing
+                // sender parameters; WebRTC will continue with its negotiated defaults.
+                Debug.LogWarning("[UnityStream] Sender profile unavailable for " +
+                    viewerId + ". Using WebRTC defaults. " + ex.Message);
+            }
         }
 
         private IEnumerator ApplyAnswer(PeerSession session, string sdp)
