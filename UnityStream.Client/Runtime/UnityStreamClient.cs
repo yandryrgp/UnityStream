@@ -730,6 +730,7 @@ namespace UnityStream.Client
                     {
                         session.IceFailed = false;
                         session.RecoveryQueued = false;
+                        session.RecoveryAttempts = 0;
                         try { sender.SyncApplicationFramerate = true; }
                         catch (Exception ex)
                         {
