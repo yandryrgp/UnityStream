@@ -137,6 +137,8 @@ namespace UnityStream.Client
                 }
             }
 
+            StartCoroutine(HeartbeatLoop());
+
             var builder = new UriBuilder(serverUri)
             {
                 Scheme = serverUri.Scheme == Uri.UriSchemeHttps ? "wss" : "ws",
@@ -158,7 +160,6 @@ namespace UnityStream.Client
 
             Debug.Log("[UnityStream] Publisher connected. DeviceId: " + _deviceId + ". Waiting for viewers.");
             _ = ReceiveLoopAsync(_cancellation.Token);
-            StartCoroutine(HeartbeatLoop());
         }
 
         private IEnumerator HeartbeatLoop()
