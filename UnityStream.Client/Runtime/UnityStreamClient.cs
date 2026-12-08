@@ -866,7 +866,9 @@ namespace UnityStream.Client
 
                 // Unity.WebRTC 3.0 exposes these fields on RTCRtpEncodingParameters.
                 // Bitrate is expressed in bits per second.
-                maxBitrate = (ulong)(maxBitrate * _adaptiveBitrateScale * GetNetworkScale(viewerId));
+                var effectiveScale = Mathf.Clamp01(_adaptiveBitrateScale * GetNetworkScale(viewerId));
+                maxBitrate = (ulong)(maxBitrate * effectiveScale);
+                maxFramerate = (uint)Mathf.Max(5f, Mathf.RoundToInt(maxFramerate * effectiveScale));
                 parameters.encodings[0].maxBitrate = maxBitrate;
                 parameters.encodings[0].maxFramerate = maxFramerate;
 
