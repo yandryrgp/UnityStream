@@ -216,6 +216,8 @@ button:focus-visible,select:focus-visible{outline:2px solid #36c2a1;outline-offs
     report("Calidad de transmisión aplicada: "+(data.quality||qualitySelect.value)+".","connected");
    }else if(data.type==="viewer_rejected"){
     qualitySelect.disabled=true;cameraSelect.disabled=true;publisherId=null;closePeer();report(data.message||"El emisor no admite más espectadores.","error");
+   }else if(data.type==="viewer_error"){
+    qualitySelect.disabled=true;cameraSelect.disabled=true;publisherId=null;closePeer();report(data.message||"No se pudo recuperar la conexión WebRTC.","error");
    }else if(data.type==="camera_error"){
     report("No se pudo cambiar la cámara: "+(data.message||"error desconocido"),"error");
    }else if(data.type==="publisher_disconnected"){publisherId=null;qualitySelect.disabled=true;closePeer();report("El emisor se desconectó.");}
