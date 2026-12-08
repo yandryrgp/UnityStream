@@ -128,6 +128,7 @@ namespace UnityStream.Client
         private string _deviceId;
         private bool _heartbeatStarted;
         private bool _connectionLoopRunning;
+        private bool _manualReconnectRequested;
         private float _adaptiveBitrateScale = 1f;
         private float _adaptationElapsed;
         private float _frameTimeAccumulator;
@@ -144,6 +145,7 @@ namespace UnityStream.Client
         public void Reconnect()
         {
             if (!isActiveAndEnabled || _cancellation == null || _cancellation.IsCancellationRequested) return;
+            _manualReconnectRequested = true;
             if (_socket != null && _socket.State == WebSocketState.Open)
             {
                 try { _socket.Abort(); } catch { }
@@ -352,7 +354,8 @@ namespace UnityStream.Client
                     if (request.result != UnityWebRequest.Result.Success)
                     {
                         Debug.LogWarning("[UnityStream] Registration failed: " + request.error);
-                        if (!automaticReconnection) break;
+                        if (!automaticReconnection && !_manualReconnectRequested) break;
+                        _manualReconnectRequested = false;
                         yield return new WaitForSecondsRealtime(delay);
                         delay = Mathf.Min(delay * 2f, reconnectMaximumDelaySeconds);
                         continue;
@@ -374,7 +377,8 @@ namespace UnityStream.Client
                     Debug.LogWarning("[UnityStream] Signaling connection failed: " +
                         (connectTask.Exception?.GetBaseException().Message ?? "Connection cancelled."));
                     socket.Dispose();
-                    if (!automaticReconnection) break;
+                    if (!automaticReconnection && !_manualReconnectRequested) break;
+                    _manualReconnectRequested = false;
                     yield return new WaitForSecondsRealtime(delay);
                     delay = Mathf.Min(delay * 2f, reconnectMaximumDelaySeconds);
                     continue;
@@ -395,7 +399,8 @@ namespace UnityStream.Client
                 foreach (var viewerId in new List<string>(_peers.Keys)) RemovePeer(viewerId);
                 try { socket.Abort(); socket.Dispose(); } catch { }
                 if (ReferenceEquals(_socket, socket)) _socket = null;
-                if (!automaticReconnection) break;
+                if (!automaticReconnection && !_manualReconnectRequested) break;
+                _manualReconnectRequested = false;
                 yield return new WaitForSecondsRealtime(delay);
                 delay = Mathf.Min(delay * 2f, reconnectMaximumDelaySeconds);
             }
