@@ -613,14 +613,16 @@ namespace UnityStream.Client
             if (_socket == null || _socket.State != WebSocketState.Open || _cancellation == null)
                 return;
 
+            var socket = _socket;
+            var cancellationToken = _cancellation.Token;
             try
             {
                 var bytes = Encoding.UTF8.GetBytes(JsonUtility.ToJson(message));
-                await _sendLock.WaitAsync(_cancellation.Token);
+                await _sendLock.WaitAsync(cancellationToken);
                 try
                 {
-                    if (_socket.State == WebSocketState.Open)
-                        await _socket.SendAsync(new ArraySegment<byte>(bytes), WebSocketMessageType.Text, true, _cancellation.Token);
+                    if (socket.State == WebSocketState.Open)
+                        await socket.SendAsync(new ArraySegment<byte>(bytes), WebSocketMessageType.Text, true, cancellationToken);
                 }
                 finally
                 {
