@@ -254,7 +254,7 @@ namespace UnityStream.Client
                 var previousCamera = session.CurrentCamera;
                 session.CurrentCamera = camera;
                 ReleaseCamera(previousCamera);
-                SendSignal(new SignalMessage { type = "camera_selected", targetId = session.ViewerId, cameraId });
+                SendSignal(new SignalMessage { type = "camera_selected", targetId = session.ViewerId, cameraId = cameraId });
             }
             catch (Exception ex)
             {
