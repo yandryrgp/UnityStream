@@ -187,7 +187,6 @@ namespace UnityStream.Client
         {
             if (camera == null || !availableCameras.Contains(camera) || !IsCameraEnabled(camera)) return false;
             defaultCamera = camera;
-            RefreshCameraCatalogs();
             return true;
         }
 
@@ -583,7 +582,9 @@ namespace UnityStream.Client
                 type = "camera_catalog",
                 targetId = viewerId,
                 cameras = BuildCameraCatalog(),
-                cameraId = GetCameraId(defaultCamera)
+                cameraId = _peers.TryGetValue(viewerId, out var session)
+                    ? GetCameraId(session.CurrentCamera)
+                    : GetCameraId(defaultCamera)
             });
         }
 
