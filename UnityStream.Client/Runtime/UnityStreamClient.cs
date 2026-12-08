@@ -355,6 +355,22 @@ namespace UnityStream.Client
                     }
                     break;
 
+                case "network_quality":
+                    if (!string.IsNullOrWhiteSpace(message.from) && _peers.TryGetValue(message.from, out var networkPeer))
+                    {
+                        var previous = networkPeer.NetworkScale;
+                        if (message.lossPercent >= 3f || message.rttMs >= 250f)
+                            networkPeer.NetworkScale = Mathf.Max(0.5f, networkPeer.NetworkScale - 0.1f);
+                        else if (message.lossPercent <= 1f && message.rttMs > 0f && message.rttMs <= 120f)
+                            networkPeer.NetworkScale = Mathf.Min(1f, networkPeer.NetworkScale + 0.05f);
+                        if (!Mathf.Approximately(previous, networkPeer.NetworkScale))
+                        {
+                            ApplyStreamingProfile(networkPeer.Sender, networkPeer.ViewerId, networkPeer.Quality);
+                            Diagnostic?.Invoke("Adaptación de red " + networkPeer.ViewerId + ": " + Mathf.RoundToInt(networkPeer.NetworkScale * 100f) + "% (RTT " + message.rttMs.ToString("0") + " ms, pérdida " + message.lossPercent.ToString("0.0") + "%)");
+                        }
+                    }
+                    break;
+
                 case "error":
                     Debug.LogWarning("[UnityStream] Signaling error: " + message.message);
                     break;
@@ -627,7 +643,7 @@ namespace UnityStream.Client
 
                 // Unity.WebRTC 3.0 exposes these fields on RTCRtpEncodingParameters.
                 // Bitrate is expressed in bits per second.
-                maxBitrate = (ulong)(maxBitrate * _adaptiveBitrateScale);
+                maxBitrate = (ulong)(maxBitrate * _adaptiveBitrateScale * GetNetworkScale(viewerId));
                 parameters.encodings[0].maxBitrate = maxBitrate;
                 parameters.encodings[0].maxFramerate = maxFramerate;
 
@@ -651,6 +667,9 @@ namespace UnityStream.Client
                     viewerId + ". Using WebRTC defaults. " + ex.Message);
             }
         }
+
+        private float GetNetworkScale(string viewerId) =>
+            _peers.TryGetValue(viewerId, out var session) ? session.NetworkScale : 1f;
 
         private bool IsCurrentPeer(string viewerId, PeerSession session) =>
             _peers.TryGetValue(viewerId, out var current) && ReferenceEquals(current, session);
@@ -846,6 +865,7 @@ namespace UnityStream.Client
             public RTCRtpSender Sender { get; set; }
             public Camera CurrentCamera { get; set; }
             public StreamingProfile Quality { get; set; } = StreamingProfile.Performance;
+            public float NetworkScale { get; set; } = 1f;
 
             public PeerSession(string viewerId, RTCPeerConnection peer)
             {
@@ -880,6 +900,8 @@ namespace UnityStream.Client
             public string message;
             public string cameraId;
             public string quality;
+            public float rttMs;
+            public float lossPercent;
             public CameraInfo[] cameras;
         }
 
