@@ -59,10 +59,54 @@ La primera prueba utiliza ICE sin servidores STUN/TURN, para conexiones directas
 
 Permite el puerto TCP 5080 en el firewall de Windows solo para el perfil de red privada y la subred local. El transporte de medios WebRTC usa puertos UDP dinámicos negociados por ICE; el puerto HTTP del servidor no es el puerto de vídeo.
 
-El objetivo de validación es 4–10 espectadores simultáneos. No se considera una capacidad garantizada hasta medir en una build real: prueba primero 2, luego 4 y finalmente aumenta gradualmente. Registra FPS del emisor, CPU/GPU, memoria, tráfico de red y estabilidad de cada visor. Si el rendimiento cae, reduce resolución o bitrate antes de aumentar espectadores. La implementación actual limita bitrate y FPS; la adaptación automática de calidad y las estadísticas de carga del emisor quedan para la siguiente fase.
+El objetivo de validación es 4–10 espectadores simultáneos. No se considera una capacidad garantizada hasta medir en una build real: prueba primero 2, luego 4 y finalmente aumenta gradualmente. Registra FPS del emisor, CPU/GPU, memoria, tráfico de red y estabilidad de cada visor. Si el rendimiento cae, reduce resolución o bitrate antes de aumentar espectadores. La implementación aplica límites de bitrate y FPS, adapta bitrate por carga local (tiempo medio de frame) y recibe RTT/pérdida de paquetes desde cada visor para ajustar individualmente el bitrate de ese espectador. Es una adaptación heurística, no un algoritmo congestion-control equivalente a un SFU profesional ni una garantía de calidad.
 
 ## Limitaciones
 
 - La implementación multi-viewer está incorporada en el código, pero requiere validación de vídeo real en Unity Editor 6000.0 y build Windows.
-- Si se pierde la conexión WebSocket, actualmente hay que reiniciar el componente o la aplicación para reconectar. La reconexión automática y la autenticación aún no están implementadas.
+- La reconexión automática está implementada con espera progresiva. La recuperación vuelve a registrar el emisor y crea nuevas sesiones; los espectadores deben negociar de nuevo.
+- No hay autenticación ni cifrado de medios en esta versión LAN.
 - La dependencia Unity WebRTC 3.0.0 está deprecated; evalúa una alternativa mantenida antes de producción.
+
+
+## Funciones añadidas en UnityStream Client 0.5.0
+
+### Reconexión y estado
+- El cliente reintenta el registro HTTP y la conexión WebSocket al detectar fallos.
+- El intervalo usa backoff progresivo, configurable entre el retardo inicial y el máximo.
+- Al recuperarse, el emisor vuelve a registrarse y los espectadores vuelven a negociar WebRTC.
+- El Inspector muestra los estados Stopped, Connecting, Connected, Reconnecting y Error.
+- Se puede solicitar reconexión desde el Inspector en Play Mode o mediante `UnityStreamClient.Reconnect()`.
+
+### Cámaras configurables
+- Cada entrada de **Camera Configurations** permite asignar cámara, nombre visible, habilitar/deshabilitar, resolución y FPS.
+- Los espectadores solo reciben cámaras habilitadas y disponibles.
+- Las capturas de una misma cámara/configuración se reutilizan mientras tengan espectadores.
+- Cada espectador puede cambiar de cámara sin cambiar la selección de los demás.
+- Las resoluciones distintas de una cámara se configuran por fuente; los espectadores que comparten esa cámara comparten esa captura.
+
+### Calidad y adaptación
+- El selector **CALIDAD** del visor permite escoger Performance, Balanced o Quality por espectador.
+- El máximo de espectadores se configura en **Max Viewers** (1–32; predeterminado 10). Los excedentes reciben un mensaje de rechazo.
+- La adaptación local reduce o recupera gradualmente el bitrate de todos los emisores según el tiempo medio de frame de Unity.
+- La adaptación de red reduce o recupera el bitrate por espectador usando RTT y pérdida reportados por su visor.
+- Los perfiles son límites superiores. La adaptación no modifica automáticamente la resolución de captura y no sustituye pruebas de capacidad en la máquina final.
+
+### API pública y diagnóstico
+El componente expone eventos `ConnectionStateChanged`, `ViewerConnected`, `ViewerDisconnected` y `Diagnostic`, además de:
+- `Reconnect()`
+- `GetConnectedViewerIds()`
+- `SetViewerCamera(viewerId, camera)`
+- `SetViewerQuality(viewerId, "Performance" | "Balanced" | "Quality")`
+- `GetDiagnosticsSummary()`
+- `TestServerConnection(callback)`
+
+El Inspector personalizado muestra estado, espectadores y capturas activas durante Play Mode, permite copiar el Device ID, probar el servidor y solicitar reconexión.
+
+### Recomendación de validación 0.5.0
+1. Probar registro con el servidor apagado y encenderlo después; confirmar que el cliente se recupera sin reiniciar Unity.
+2. Conectar varios visores y verificar el límite de espectadores.
+3. Cambiar cámara y calidad desde dos visores, comprobando que sus selecciones son independientes.
+4. Simular carga alta de CPU y comprobar que el bitrate se reduce y se recupera gradualmente.
+5. Revisar en cada visor RTT/pérdida y verificar que la adaptación solo afecta a ese espectador.
+6. Probar cámaras con diferentes resoluciones/FPS en una build Windows, no solo en Editor.
