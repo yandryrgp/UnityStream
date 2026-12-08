@@ -10,6 +10,17 @@ namespace UnityStream.Client.Editor
 
         public static void CreateStandardPrefabs()
         {
+            var mainPath = PrefabFolder + "/UnityStream_MainCamera.prefab";
+            var secondaryPath = PrefabFolder + "/UnityStream_SecondaryCamera.prefab";
+            var rigPath = PrefabFolder + "/UnityStream_FourCameraRig.prefab";
+            var hasExisting = AssetDatabase.LoadAssetAtPath<GameObject>(mainPath) != null ||
+                              AssetDatabase.LoadAssetAtPath<GameObject>(secondaryPath) != null ||
+                              AssetDatabase.LoadAssetAtPath<GameObject>(rigPath) != null;
+            if (hasExisting && !EditorUtility.DisplayDialog("UnityStream",
+                    "Ya existen uno o más prefabs estándar. ¿Deseas reemplazarlos?",
+                    "Reemplazar", "Cancelar"))
+                return;
+
             EnsureFolder("Assets/UnityStream");
             EnsureFolder(PrefabFolder);
 
@@ -20,7 +31,8 @@ namespace UnityStream.Client.Editor
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
             EditorUtility.DisplayDialog("UnityStream", "Se crearon los prefabs de cámara en:\n" + PrefabFolder, "Aceptar");
-            EditorGUIUtility.PingObject(AssetDatabase.LoadAssetAtPath<Object>(PrefabFolder));
+            var createdPrefab = AssetDatabase.LoadAssetAtPath<Object>(mainPath);
+            if (createdPrefab != null) EditorGUIUtility.PingObject(createdPrefab);
         }
 
         private static void CreateCameraPrefab(string assetName, string tag, float depth, float fieldOfView)
