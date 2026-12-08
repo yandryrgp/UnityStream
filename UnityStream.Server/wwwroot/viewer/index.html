@@ -82,8 +82,7 @@ button:focus-visible,select:focus-visible{outline:2px solid #36c2a1;outline-offs
     <select id="cameraSelect" disabled><option value="">Cargando cámaras…</option></select>
    </label>
    <button id="statsButton" type="button">Estadísticas</button>
-   <button id="fitButton" type="button">Ajustar</button>
-   <button id="fullscreenButton" class="primary" type="button">Pantalla completa</button>
+   <button id="fullscreenButton" class="primary" type="button">Ampliar</button>
   </div>
  </div>
 </main>
@@ -184,10 +183,7 @@ button:focus-visible,select:focus-visible{outline:2px solid #36c2a1;outline-offs
   send({type:"set_quality",targetId:publisherId,quality:qualitySelect.value});
  });
  document.getElementById("statsButton").addEventListener("click",()=>statsPanel.classList.toggle("visible"));
- document.getElementById("fitButton").addEventListener("click",()=>{
-  fitMode=fitMode==="contain"?"cover":"contain";video.style.objectFit=fitMode;
-  document.getElementById("fitButton").textContent=fitMode==="contain"?"Ajustar":"Rellenar";
- });
+
  window.addEventListener("message",event=>{
   if(window.parent===window||event.origin!==location.origin||event.source!==window.parent)return;
   if(event.data?.type!=="unitystream:client-count")return;
@@ -195,15 +191,19 @@ button:focus-visible,select:focus-visible{outline:2px solid #36c2a1;outline-offs
   if(!Number.isFinite(count))return;
   parentClientCount=count;
   fullscreenButton.disabled=count<=1;
-  fullscreenButton.title=count<=1?"Disponible cuando haya más de un cliente conectado":"Pantalla completa";
+  fullscreenButton.title=count<=1?"Disponible cuando haya más de un cliente conectado":"Ampliar / restaurar";
+ });
+ window.addEventListener("message",event=>{
+  if(window.parent===window||event.origin!==location.origin||event.source!==window.parent)return;
+  if(event.data?.type==="unitystream:focus-state")fullscreenButton.textContent=event.data.focused?"Restaurar":"Ampliar";
  });
  document.getElementById("fullscreenButton").addEventListener("click",async()=>{
   try{
-   if(window.parent!==window){window.parent.postMessage({type:"unitystream:focus-view"},location.origin);return;}
+   if(window.parent!==window){window.parent.postMessage({type:"unitystream:focus-view"},location.origin);fullscreenButton.textContent=fullscreenButton.textContent==="Ampliar"?"Restaurar":"Ampliar";return;}
    if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen();
   }catch(error){report("El navegador no permitió activar pantalla completa: "+error.message,"error");}
  });
- document.addEventListener("fullscreenchange",()=>document.getElementById("fullscreenButton").textContent=document.fullscreenElement?"Salir de pantalla completa":"Pantalla completa");
+ document.addEventListener("fullscreenchange",()=>document.getElementById("fullscreenButton").textContent=document.fullscreenElement?"Restaurar":"Ampliar");
  if(!deviceId){report("Error: falta el identificador del dispositivo.","error");return;}
  const scheme=location.protocol==="https:"?"wss:":"ws:";
  socket=new WebSocket(scheme+"//"+location.host+"/ws/signaling?role=viewer&deviceId="+encodeURIComponent(deviceId));
