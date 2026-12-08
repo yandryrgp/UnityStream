@@ -238,6 +238,29 @@ namespace UnityStream.Client
         {
             while (_incoming.TryDequeue(out var message))
                 HandleSignal(message);
+
+            if (!adaptivePerformance || _peers.Count == 0) return;
+            _frameTimeAccumulator += Time.unscaledDeltaTime * 1000f;
+            _frameTimeSamples++;
+            _adaptationElapsed += Time.unscaledDeltaTime;
+            if (_adaptationElapsed < adaptationIntervalSeconds || _frameTimeSamples == 0) return;
+
+            var averageFrameTime = _frameTimeAccumulator / _frameTimeSamples;
+            var previousScale = _adaptiveBitrateScale;
+            if (averageFrameTime > adaptationSlowFrameThresholdMs)
+                _adaptiveBitrateScale = Mathf.Max(minimumAdaptiveBitrateScale, _adaptiveBitrateScale - 0.1f);
+            else if (averageFrameTime < adaptationRecoveryFrameThresholdMs)
+                _adaptiveBitrateScale = Mathf.Min(1f, _adaptiveBitrateScale + 0.05f);
+
+            if (!Mathf.Approximately(previousScale, _adaptiveBitrateScale))
+            {
+                foreach (var session in _peers.Values)
+                    ApplyStreamingProfile(session.Sender, session.ViewerId, session.Quality);
+                Diagnostic?.Invoke("Bitrate adaptativo: " + Mathf.RoundToInt(_adaptiveBitrateScale * 100f) + "%; frame time: " + averageFrameTime.ToString("0.0") + " ms");
+            }
+            _adaptationElapsed = 0f;
+            _frameTimeAccumulator = 0f;
+            _frameTimeSamples = 0;
         }
 
         private void HandleSignal(SignalMessage message)
@@ -250,7 +273,12 @@ namespace UnityStream.Client
 
                 case "viewer_connected":
                     if (!string.IsNullOrWhiteSpace(message.viewerId) && !_peers.ContainsKey(message.viewerId))
-                        StartCoroutine(CreateOffer(message.viewerId));
+                    {
+                        if (_peers.Count >= maxViewers)
+                            SendSignal(new SignalMessage { type = "viewer_rejected", targetId = message.viewerId, message = "El emisor alcanzó el límite de " + maxViewers + " espectadores." });
+                        else
+                            StartCoroutine(CreateOffer(message.viewerId));
+                    }
                     break;
 
                 case "answer":
@@ -277,6 +305,16 @@ namespace UnityStream.Client
                 case "select_camera":
                     if (!string.IsNullOrWhiteSpace(message.from) && _peers.TryGetValue(message.from, out var selectingPeer))
                         SelectCameraForViewer(selectingPeer, message.cameraId);
+                    break;
+
+                case "set_quality":
+                    if (!string.IsNullOrWhiteSpace(message.from) && _peers.TryGetValue(message.from, out var qualityPeer) &&
+                        Enum.TryParse(message.quality, true, out StreamingProfile requestedQuality))
+                    {
+                        qualityPeer.Quality = requestedQuality;
+                        ApplyStreamingProfile(qualityPeer.Sender, qualityPeer.ViewerId, requestedQuality);
+                        SendSignal(new SignalMessage { type = "quality_updated", targetId = qualityPeer.ViewerId, quality = requestedQuality.ToString() });
+                    }
                     break;
 
                 case "error":
@@ -409,7 +447,7 @@ namespace UnityStream.Client
                 yield break;
             }
 
-            var session = new PeerSession(viewerId, peer) { CurrentCamera = defaultCamera };
+            var session = new PeerSession(viewerId, peer) { CurrentCamera = defaultCamera, Quality = streamingProfile };
             _peers.Add(viewerId, session);
 
             peer.OnIceCandidate = candidate =>
@@ -433,7 +471,7 @@ namespace UnityStream.Client
                 var initialCapture = AcquireCamera(defaultCamera);
                 var sender = peer.AddTrack(initialCapture.Track);
                 session.Sender = sender;
-                ApplyStreamingProfile(sender, viewerId);
+                ApplyStreamingProfile(sender, viewerId, session.Quality);
 
                 // Synchronize WebRTC video frames with the Unity application loop
                 // after ICE connects, avoiding unnecessary frame queueing/latency.
@@ -513,15 +551,16 @@ namespace UnityStream.Client
                 ". Active viewers: " + _peers.Count);
         }
 
-        private void ApplyStreamingProfile(RTCRtpSender sender, string viewerId)
+        private void ApplyStreamingProfile(RTCRtpSender sender, string viewerId, StreamingProfile? requestedProfile = null)
         {
             if (sender == null)
                 return;
 
+            var profile = requestedProfile ?? streamingProfile;
             ulong maxBitrate;
             uint maxFramerate = 30;
 
-            switch (streamingProfile)
+            switch (profile)
             {
                 case StreamingProfile.Balanced:
                     maxBitrate = 2500000;
@@ -550,6 +589,7 @@ namespace UnityStream.Client
 
                 // Unity.WebRTC 3.0 exposes these fields on RTCRtpEncodingParameters.
                 // Bitrate is expressed in bits per second.
+                maxBitrate = (ulong)(maxBitrate * _adaptiveBitrateScale);
                 parameters.encodings[0].maxBitrate = maxBitrate;
                 parameters.encodings[0].maxFramerate = maxFramerate;
 
@@ -561,7 +601,7 @@ namespace UnityStream.Client
                     return;
                 }
 
-                Debug.Log("[UnityStream] Profile " + streamingProfile + " applied to " + viewerId +
+                Debug.Log("[UnityStream] Profile " + profile + " applied to " + viewerId +
                     " | max bitrate: " + (maxBitrate / 1000000f).ToString("0.0") +
                     " Mbps | max FPS: " + maxFramerate);
             }
@@ -606,6 +646,8 @@ namespace UnityStream.Client
                 AddRemoteIce(session, session.PendingIce.Dequeue());
 
             Debug.Log("[UnityStream] Viewer connected: " + session.ViewerId);
+            ViewerConnected?.Invoke(session.ViewerId);
+            Diagnostic?.Invoke("Espectador conectado: " + session.ViewerId);
         }
 
         private void AddRemoteIce(PeerSession session, SignalMessage message)
@@ -648,6 +690,8 @@ namespace UnityStream.Client
 
             Debug.Log("[UnityStream] Viewer removed: " + viewerId +
                 ". Active viewers: " + _peers.Count);
+            ViewerDisconnected?.Invoke(viewerId);
+            Diagnostic?.Invoke("Espectador desconectado: " + viewerId);
 
             ReleaseCamera(session.CurrentCamera);
         }
@@ -759,6 +803,7 @@ namespace UnityStream.Client
             public bool RemoteDescriptionSet { get; set; }
             public RTCRtpSender Sender { get; set; }
             public Camera CurrentCamera { get; set; }
+            public StreamingProfile Quality { get; set; } = StreamingProfile.Performance;
 
             public PeerSession(string viewerId, RTCPeerConnection peer)
             {
@@ -792,6 +837,7 @@ namespace UnityStream.Client
             public int sdpMLineIndex;
             public string message;
             public string cameraId;
+            public string quality;
             public CameraInfo[] cameras;
         }
 
