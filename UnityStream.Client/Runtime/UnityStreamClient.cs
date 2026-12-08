@@ -144,6 +144,11 @@ namespace UnityStream.Client
         public void Reconnect()
         {
             if (!isActiveAndEnabled || _cancellation == null || _cancellation.IsCancellationRequested) return;
+            if (_socket != null && _socket.State == WebSocketState.Open)
+            {
+                try { _socket.Abort(); } catch { }
+                return;
+            }
             if (!_connectionLoopRunning) StartCoroutine(RegisterAndConnect());
         }
 
