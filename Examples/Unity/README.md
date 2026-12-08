@@ -18,9 +18,13 @@ Este ejemplo muestra la integración del paquete oficial `UnityStream.Client`. L
 5. Crea un GameObject vacío llamado `UnityStream`.
 6. Añade únicamente el componente **UnityStreamClient**.
 7. Configura **Server Base Url**, por ejemplo `http://192.168.1.50:5080`.
-8. Abre **Tools → UnityStream → Panel de control** para administrar el cliente.
-9. En la pestaña **Cámaras**, puedes generar prefabs estándar (principal, secundaria y rig de cuatro cámaras) dentro de `Assets/UnityStream/Prefabs`.
-10. Registra las cámaras desde el panel o el Inspector y selecciona la cámara predeterminada antes de ejecutar la escena.
+8. Abre **Tools → UnityStream → Panel de control → Cámaras** y genera prefabs dedicados de captura.
+9. Arrastra los prefabs a la escena. No uses ni registres la cámara principal del juego.
+10. Registra las cámaras con `UnityStreamCaptureCamera` y selecciona la cámara predeterminada antes de ejecutar la escena.
+
+## Separación de cámaras
+
+Las cámaras de UnityStream son fuentes exclusivas de transmisión, independientes de la cámara que muestra el juego. El selector del espectador solo cambia la pista WebRTC; no cambia la cámara activa de gameplay. Las cámaras de captura se deshabilitan cuando no tienen espectadores.
 
 ## Visualizar
 
