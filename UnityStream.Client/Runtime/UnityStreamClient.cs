@@ -143,6 +143,46 @@ namespace UnityStream.Client
             if (!_connectionLoopRunning) StartCoroutine(RegisterAndConnect());
         }
 
+        public string[] GetConnectedViewerIds() => new List<string>(_peers.Keys).ToArray();
+
+        public bool SetViewerCamera(string viewerId, Camera camera)
+        {
+            if (string.IsNullOrWhiteSpace(viewerId) || !_peers.TryGetValue(viewerId, out var session) ||
+                camera == null || !availableCameras.Contains(camera) || !IsCameraEnabled(camera)) return false;
+            SelectCameraForViewer(session, GetCameraId(camera));
+            return true;
+        }
+
+        public bool SetViewerQuality(string viewerId, string quality)
+        {
+            if (string.IsNullOrWhiteSpace(viewerId) || !_peers.TryGetValue(viewerId, out var session) ||
+                !Enum.TryParse(quality, true, out StreamingProfile profile)) return false;
+            session.Quality = profile;
+            ApplyStreamingProfile(session.Sender, viewerId, profile);
+            SendSignal(new SignalMessage { type = "quality_updated", targetId = viewerId, quality = profile.ToString() });
+            return true;
+        }
+
+        public string GetDiagnosticsSummary()
+        {
+            return "State=" + ConnectionState + "; Viewers=" + _peers.Count + "/" + maxViewers +
+                "; Cameras=" + _cameraCaptures.Count + "; AdaptiveBitrate=" + Mathf.RoundToInt(_adaptiveBitrateScale * 100f) + "%";
+        }
+
+        public IEnumerator TestServerConnection(Action<bool, string> completed)
+        {
+            var baseUrl = (serverBaseUrl ?? string.Empty).Trim().TrimEnd('/');
+            using (var request = UnityWebRequest.Get(baseUrl + "/api/devices"))
+            {
+                request.timeout = 5;
+                yield return request.SendWebRequest();
+                var success = request.result == UnityWebRequest.Result.Success;
+                var detail = success ? "Servidor accesible. HTTP " + request.responseCode :
+                    "No se pudo consultar el servidor: " + request.error;
+                completed?.Invoke(success, detail);
+            }
+        }
+
         private void Start()
         {
             for (var i = availableCameras.Count - 1; i >= 0; i--)
