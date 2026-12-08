@@ -25,8 +25,14 @@ jobs:
       - name: Build server
         run: dotnet build .\UnityStream.Server\UnityStream.Server.csproj --configuration Release --no-restore
 
-      - name: Restore desktop
+      - name: Restore desktop WPF
         run: dotnet restore .\UnityStream.Desktop\UnityStream.Desktop.csproj
 
-      - name: Build desktop
+      - name: Build desktop WPF
         run: dotnet build .\UnityStream.Desktop\UnityStream.Desktop.csproj --configuration Release --no-restore
+
+      - name: Build WPF example
+        run: dotnet build .\Examples\WPF\UnityStream.Example.Wpf.csproj --configuration Release
+
+      - name: Build Windows Forms example
+        run: dotnet build .\Examples\WindowsForms\UnityStream.Example.WinForms.csproj --configuration Release
