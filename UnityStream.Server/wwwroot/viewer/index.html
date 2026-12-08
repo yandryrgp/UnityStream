@@ -74,7 +74,7 @@ button:focus-visible,select:focus-visible{outline:2px solid #36c2a1;outline-offs
  const statsPanel=document.getElementById("stats"),cameraSelect=document.getElementById("cameraSelect");
  let socket=null,peer=null,publisherId=null,pendingIce=[],statsTimer=null,lastStats=null,fitMode="contain";
  const report=(text,state="waiting")=>{
-  message.textContent=text;message.classList.toggle("hidden",state==="connected");
+  message.textContent=text;message.classList.toggle("hidden",state==="connected");try{if(window.parent!==window)window.parent.postMessage({type:"unitystream:viewer-status",state,message:text},location.origin);}catch{}
   connection.className="live "+(state==="connected"?"connected":state==="error"?"error":"");
   connectionText.textContent=state==="connected"?"TRANSMITIENDO":state==="error"?"SIN CONEXIÓN":"CONECTANDO";
   try{window.chrome?.webview?.postMessage(text);}catch{}
