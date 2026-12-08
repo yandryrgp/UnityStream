@@ -57,6 +57,9 @@ button:focus-visible,select:focus-visible{outline:2px solid #36c2a1;outline-offs
    <div class="metric"><small>RTT</small><strong id="rtt">—</strong></div>
   </div>
   <div class="actions">
+   <label class="camera-picker">CALIDAD
+    <select id="qualitySelect" disabled><option value="Performance">Performance</option><option value="Balanced">Balanced</option><option value="Quality">Quality</option></select>
+   </label>
    <label class="camera-picker">CÁMARA
     <select id="cameraSelect" disabled><option value="">Cargando cámaras…</option></select>
    </label>
@@ -71,7 +74,7 @@ button:focus-visible,select:focus-visible{outline:2px solid #36c2a1;outline-offs
  const deviceId=new URLSearchParams(location.search).get("deviceId");
  const message=document.getElementById("message"),video=document.getElementById("remoteVideo"),playButton=document.getElementById("playButton");
  const connection=document.getElementById("connection"),connectionText=document.getElementById("connectionText");
- const statsPanel=document.getElementById("stats"),cameraSelect=document.getElementById("cameraSelect");
+ const statsPanel=document.getElementById("stats"),cameraSelect=document.getElementById("cameraSelect"),qualitySelect=document.getElementById("qualitySelect");
  let socket=null,peer=null,publisherId=null,pendingIce=[],statsTimer=null,lastStats=null,fitMode="contain";
  const report=(text,state="waiting")=>{
   message.textContent=text;message.classList.toggle("hidden",state==="connected");try{if(window.parent!==window)window.parent.postMessage({type:"unitystream:viewer-status",state,message:text},location.origin);}catch{}
@@ -148,6 +151,10 @@ button:focus-visible,select:focus-visible{outline:2px solid #36c2a1;outline-offs
   if(!cameraSelect.value||!publisherId)return;
   send({type:"select_camera",targetId:publisherId,cameraId:cameraSelect.value});
  });
+ qualitySelect.addEventListener("change",()=>{
+  if(!publisherId)return;
+  send({type:"set_quality",targetId:publisherId,quality:qualitySelect.value});
+ });
  document.getElementById("statsButton").addEventListener("click",()=>statsPanel.classList.toggle("visible"));
  document.getElementById("fitButton").addEventListener("click",()=>{
   fitMode=fitMode==="contain"?"cover":"contain";video.style.objectFit=fitMode;
@@ -170,7 +177,7 @@ button:focus-visible,select:focus-visible{outline:2px solid #36c2a1;outline-offs
   let data;try{data=JSON.parse(event.data);}catch{return;}
   try{
    if(data.type==="hello")report("Conectado. Esperando al emisor Unity…");
-   else if(data.type==="publisher_connected"){publisherId=data.publisherId;report("Emisor conectado. Negociando vídeo…");}
+   else if(data.type==="publisher_connected"){publisherId=data.publisherId;qualitySelect.disabled=false;report("Emisor conectado. Negociando vídeo…");}
    else if(data.type==="waiting_for_publisher")report("El emisor aún no está conectado.");
    else if(data.type==="offer"){
     publisherId=data.from;createPeer();await peer.setRemoteDescription({type:"offer",sdp:data.sdp});await flushIce();
@@ -192,9 +199,14 @@ button:focus-visible,select:focus-visible{outline:2px solid #36c2a1;outline-offs
     if(cameras.length===0){const option=document.createElement("option");option.textContent="Sin cámaras disponibles";cameraSelect.appendChild(option);}
    }else if(data.type==="camera_selected"){
     if(data.cameraId)cameraSelect.value=data.cameraId;
+   }else if(data.type==="quality_updated"){
+    if(data.quality)qualitySelect.value=data.quality;
+    report("Calidad de transmisión aplicada: "+(data.quality||qualitySelect.value)+".","connected");
+   }else if(data.type==="viewer_rejected"){
+    qualitySelect.disabled=true;cameraSelect.disabled=true;publisherId=null;closePeer();report(data.message||"El emisor no admite más espectadores.","error");
    }else if(data.type==="camera_error"){
     report("No se pudo cambiar la cámara: "+(data.message||"error desconocido"),"error");
-   }else if(data.type==="publisher_disconnected"){publisherId=null;closePeer();report("El emisor se desconectó.");}
+   }else if(data.type==="publisher_disconnected"){publisherId=null;qualitySelect.disabled=true;closePeer();report("El emisor se desconectó.");}
    else if(data.type==="error")report("Error de señalización: "+(data.message||"desconocido"),"error");
   }catch(error){report("Error WebRTC: "+error.message,"error");}
  };
