@@ -447,7 +447,17 @@ namespace UnityStream.Client
                 if (_peers.TryGetValue(failedViewerId, out var failedSession))
                     StartCoroutine(RecoverPeer(failedViewerId, failedSession));
 
-            if (!adaptivePerformance || _peers.Count == 0) return;
+            if (_peers.Count == 0) return;
+            if (!adaptivePerformance)
+            {
+                if (!Mathf.Approximately(_adaptiveBitrateScale, 1f))
+                {
+                    _adaptiveBitrateScale = 1f;
+                    foreach (var session in _peers.Values)
+                        ApplyStreamingProfile(session.Sender, session.ViewerId, session.Quality);
+                }
+                return;
+            }
             _frameTimeAccumulator += Time.unscaledDeltaTime * 1000f;
             _frameTimeSamples++;
             _adaptationElapsed += Time.unscaledDeltaTime;
@@ -969,6 +979,13 @@ namespace UnityStream.Client
                 return;
 
             _peers.Remove(viewerId);
+            if (_peers.Count == 0)
+            {
+                _adaptiveBitrateScale = 1f;
+                _adaptationElapsed = 0f;
+                _frameTimeAccumulator = 0f;
+                _frameTimeSamples = 0;
+            }
             try
             {
                 session.Peer?.Close();
