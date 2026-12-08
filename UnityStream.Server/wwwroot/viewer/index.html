@@ -274,6 +274,7 @@ button:focus-visible,select:focus-visible{outline:2px solid #36c2a1;outline-offs
    }else if(data.type==="publisher_disconnected"){publisherId=null;qualitySelect.disabled=true;cameraSelect.disabled=true;closePeer();report("El emisor se desconectó.");}
    else if(data.type==="error")report("Error de señalización: "+(data.message||"desconocido"),"error");
   }catch(error){report("Error WebRTC: "+error.message,"error");}
+  };
  };
  window.addEventListener("beforeunload",()=>{manualClose=true;clearTimeout(reconnectTimer);closePeer();socket?.close();});
  connectSignaling();
