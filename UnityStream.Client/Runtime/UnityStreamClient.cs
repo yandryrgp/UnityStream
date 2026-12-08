@@ -3,8 +3,8 @@ using System.Collections;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
-using System.Security.Cryptography;
 using System.Net.WebSockets;
+using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -288,8 +288,13 @@ namespace UnityStream.Client
 
         private void SendCameraCatalog(string viewerId)
         {
-            SendSignal(new SignalMessage { type = "camera_catalog", targetId = viewerId,
-                cameras = BuildCameraCatalog(), cameraId = GetCameraId(defaultCamera) });
+            SendSignal(new SignalMessage
+            {
+                type = "camera_catalog",
+                targetId = viewerId,
+                cameras = BuildCameraCatalog(),
+                cameraId = GetCameraId(defaultCamera)
+            });
         }
 
         private void SelectCameraForViewer(PeerSession session, string cameraId)
@@ -297,8 +302,12 @@ namespace UnityStream.Client
             var camera = ResolveCamera(cameraId);
             if (camera == null)
             {
-                SendSignal(new SignalMessage { type = "camera_error", targetId = session.ViewerId,
-                    message = "La cámara solicitada no está disponible." });
+                SendSignal(new SignalMessage
+                {
+                    type = "camera_error",
+                    targetId = session.ViewerId,
+                    message = "La cámara solicitada no está disponible."
+                });
                 return;
             }
             if (session.CurrentCamera == camera) return;
@@ -311,8 +320,12 @@ namespace UnityStream.Client
                 {
                     ReleaseCamera(camera);
                     acquiredCamera = false;
-                    SendSignal(new SignalMessage { type = "camera_error", targetId = session.ViewerId,
-                        message = "No se pudo cambiar la cámara en esta conexión." });
+                    SendSignal(new SignalMessage
+                    {
+                        type = "camera_error",
+                        targetId = session.ViewerId,
+                        message = "No se pudo cambiar la cámara en esta conexión."
+                    });
                     return;
                 }
 
@@ -536,7 +549,7 @@ namespace UnityStream.Client
 
             if (operation.IsError)
             {
-                Debug.LogError("[UnityStream] SetRemoteDescription failed for "
+                Debug.LogError("[UnityStream] SetRemoteDescription failed for " +
                     session.ViewerId + ": " + operation.Error.message);
                 yield break;
             }
