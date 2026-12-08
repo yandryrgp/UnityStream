@@ -163,11 +163,13 @@ button:focus-visible,select:focus-visible{outline:2px solid #36c2a1;outline-offs
     const lossPercent=total?(lost/total)*100:0;
     document.getElementById("rtt").textContent=rttMs?Math.round(rttMs)+" ms":"—";
     if(publisherId&&now-lastNetworkReport>=5000){
-     const intervalLost=lastNetworkLost===null?lost:Math.max(0,lost-lastNetworkLost);
-     const intervalReceived=lastNetworkReceived===null?received:Math.max(0,received-lastNetworkReceived);
-     const intervalTotal=intervalLost+intervalReceived;
-     const intervalLoss=intervalTotal?(intervalLost/intervalTotal)*100:lossPercent;
-     send({type:"network_quality",targetId:publisherId,rttMs,lossPercent:intervalLoss});
+     if(lastNetworkLost!==null&&lastNetworkReceived!==null){
+      const intervalLost=Math.max(0,lost-lastNetworkLost);
+      const intervalReceived=Math.max(0,received-lastNetworkReceived);
+      const intervalTotal=intervalLost+intervalReceived;
+      const intervalLoss=intervalTotal?(intervalLost/intervalTotal)*100:0;
+      send({type:"network_quality",targetId:publisherId,rttMs,lossPercent:intervalLoss});
+     }
      lastNetworkLost=lost;lastNetworkReceived=received;lastNetworkReport=now;
     }
    }catch{}
@@ -215,11 +217,23 @@ button:focus-visible,select:focus-visible{outline:2px solid #36c2a1;outline-offs
  document.addEventListener("fullscreenchange",()=>{if(window.parent===window)fullscreenButton.textContent=document.fullscreenElement?"Restaurar":"Ampliar";});
  if(!deviceId){report("Error: falta el identificador del dispositivo.","error");return;}
  const scheme=location.protocol==="https:"?"wss:":"ws:";
- socket=new WebSocket(scheme+"//"+location.host+"/ws/signaling?role=viewer&deviceId="+encodeURIComponent(deviceId));
- socket.onopen=()=>report("Señalización conectada. Esperando emisor Unity…");
- socket.onclose=()=>{publisherId=null;qualitySelect.disabled=true;cameraSelect.disabled=true;report("Señalización desconectada del servidor.","error");closePeer();};
- socket.onerror=()=>report("No se pudo conectar al servidor de señalización.","error");
- socket.onmessage=async event=>{
+ let reconnectTimer=null,reconnectAttempts=0,manualClose=false;
+ const connectSignaling=()=>{
+  if(manualClose)return;
+  clearTimeout(reconnectTimer);
+  socket=new WebSocket(scheme+"//"+location.host+"/ws/signaling?role=viewer&deviceId="+encodeURIComponent(deviceId));
+  socket.onopen=()=>{reconnectAttempts=0;report("Señalización conectada. Esperando emisor Unity…");};
+  socket.onclose=()=>{
+   publisherId=null;qualitySelect.disabled=true;cameraSelect.disabled=true;
+   report("Señalización desconectada. Reconectando automáticamente…","waiting");closePeer();
+   if(!manualClose){
+    const delay=Math.min(1000*Math.pow(2,reconnectAttempts),15000);
+    reconnectAttempts=Math.min(reconnectAttempts+1,5);
+    reconnectTimer=setTimeout(connectSignaling,delay);
+   }
+  };
+  socket.onerror=()=>report("No se pudo conectar al servidor de señalización. Reintentando…","waiting");
+  socket.onmessage=async event=>{
   let data;try{data=JSON.parse(event.data);}catch{return;}
   try{
    if(data.type==="hello")report("Conectado. Esperando al emisor Unity…");
@@ -260,7 +274,8 @@ button:focus-visible,select:focus-visible{outline:2px solid #36c2a1;outline-offs
    else if(data.type==="error")report("Error de señalización: "+(data.message||"desconocido"),"error");
   }catch(error){report("Error WebRTC: "+error.message,"error");}
  };
- window.addEventListener("beforeunload",()=>{closePeer();socket?.close();});
+ window.addEventListener("beforeunload",()=>{manualClose=true;clearTimeout(reconnectTimer);closePeer();socket?.close();});
+ connectSignaling();
 })();
 </script>
 </body>
