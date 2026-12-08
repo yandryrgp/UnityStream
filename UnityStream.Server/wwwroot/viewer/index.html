@@ -154,8 +154,10 @@ button:focus-visible,select:focus-visible{outline:2px solid #36c2a1;outline-offs
   document.getElementById("fitButton").textContent=fitMode==="contain"?"Ajustar":"Rellenar";
  });
  document.getElementById("fullscreenButton").addEventListener("click",async()=>{
-  try{if(!document.fullscreenElement)await document.getElementById("player").requestFullscreen();else await document.exitFullscreen();}
-  catch{report("El navegador no permitió activar pantalla completa.","error");}
+  try{
+   if(window.parent!==window){window.parent.postMessage({type:"unitystream:focus-view"},location.origin);return;}
+   if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen();
+  }catch(error){report("El navegador no permitió activar pantalla completa: "+error.message,"error");}
  });
  document.addEventListener("fullscreenchange",()=>document.getElementById("fullscreenButton").textContent=document.fullscreenElement?"Salir de pantalla completa":"Pantalla completa");
  if(!deviceId){report("Error: falta el identificador del dispositivo.","error");return;}
