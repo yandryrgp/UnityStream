@@ -603,7 +603,10 @@ namespace UnityStream.Client
                 cameras = BuildCameraCatalog(),
                 cameraId = _peers.TryGetValue(viewerId, out var session)
                     ? GetCameraId(session.CurrentCamera)
-                    : GetCameraId(defaultCamera)
+                    : GetCameraId(defaultCamera),
+                quality = _peers.TryGetValue(viewerId, out var qualitySession)
+                    ? qualitySession.Quality.ToString()
+                    : streamingProfile.ToString()
             });
         }
 
