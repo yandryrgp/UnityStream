@@ -13,10 +13,8 @@ namespace UnityStream.Client.Editor
             EnsureFolder("Assets/UnityStream");
             EnsureFolder(PrefabFolder);
 
-            CreateCameraPrefab("UnityStream_MainCamera", "MainCamera", 0f, 60f,
-                "Cámara principal recomendada para el primer espectador.");
-            CreateCameraPrefab("UnityStream_SecondaryCamera", "Untagged", 1f, 60f,
-                "Cámara secundaria seleccionable por cada espectador.");
+            CreateCameraPrefab("UnityStream_MainCamera", "MainCamera", 0f, 60f);
+            CreateCameraPrefab("UnityStream_SecondaryCamera", "Untagged", 1f, 60f);
             CreateCameraRigPrefab();
 
             AssetDatabase.SaveAssets();
@@ -25,7 +23,7 @@ namespace UnityStream.Client.Editor
             EditorGUIUtility.PingObject(AssetDatabase.LoadAssetAtPath<Object>(PrefabFolder));
         }
 
-        private static void CreateCameraPrefab(string assetName, string tag, float depth, float fieldOfView, string description)
+        private static void CreateCameraPrefab(string assetName, string tag, float depth, float fieldOfView)
         {
             var path = PrefabFolder + "/" + assetName + ".prefab";
             var root = new GameObject(assetName);
