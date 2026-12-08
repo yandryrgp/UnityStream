@@ -1,5 +1,8 @@
 using System;
 using System.Collections;
+using System.IO;
+using System.Security.Cryptography;
+using System.Text;
 using UnityEngine;
 using UnityEngine.Networking;
 
@@ -21,19 +24,50 @@ namespace UnityStream.Client
         [SerializeField] private string deviceNameOverride = "";
 
         private const string DeviceIdPreferenceKey = "UnityStream.DeviceId";
+        private static string _runtimeDeviceId;
         private string _deviceId;
         private bool _registered;
 
         public static string GetOrCreateDeviceId()
         {
-            var id = PlayerPrefs.GetString(DeviceIdPreferenceKey, string.Empty);
-            if (!string.IsNullOrWhiteSpace(id))
-                return id;
+            if (!string.IsNullOrWhiteSpace(_runtimeDeviceId))
+                return _runtimeDeviceId;
 
-            id = Guid.NewGuid().ToString();
-            PlayerPrefs.SetString(DeviceIdPreferenceKey, id);
-            PlayerPrefs.Save();
-            return id;
+            // PlayerPrefs can be shared by Unity projects that use the same
+            // company/product settings. Scope the key to this project so two
+            // different projects on the same PC register as separate devices.
+            var projectPath = string.IsNullOrWhiteSpace(Application.dataPath)
+                ? Application.productName
+                : Path.GetFullPath(Application.dataPath);
+            var scopeBytes = SHA256.HashData(Encoding.UTF8.GetBytes(projectPath));
+            var projectScope = Convert.ToBase64String(scopeBytes)
+                .Replace("+", "-").Replace("/", "_").TrimEnd('=');
+            var preferenceKey = DeviceIdPreferenceKey + "." + projectScope;
+
+            var id = PlayerPrefs.GetString(preferenceKey, string.Empty);
+            if (string.IsNullOrWhiteSpace(id) || !Guid.TryParse(id, out _))
+            {
+                id = Guid.NewGuid().ToString();
+                PlayerPrefs.SetString(preferenceKey, id);
+                PlayerPrefs.Save();
+            }
+
+            _runtimeDeviceId = id;
+            return _runtimeDeviceId;
+        }
+
+        public static string GetDefaultDeviceName()
+        {
+            var projectFolder = Path.GetFileName(
+                Path.GetDirectoryName(Application.dataPath.TrimEnd(
+                    Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)) ?? string.Empty);
+
+            if (string.IsNullOrWhiteSpace(projectFolder))
+                projectFolder = Application.productName;
+
+            return string.IsNullOrWhiteSpace(projectFolder)
+                ? SystemInfo.deviceName
+                : $"{SystemInfo.deviceName} - {projectFolder}";
         }
 
         private void Awake()
@@ -70,7 +104,7 @@ namespace UnityStream.Client
             {
                 deviceId = _deviceId,
                 deviceName = string.IsNullOrWhiteSpace(deviceNameOverride)
-                    ? SystemInfo.deviceName
+                    ? GetDefaultDeviceName()
                     : deviceNameOverride.Trim(),
                 applicationVersion = Application.version
             };
@@ -90,7 +124,7 @@ namespace UnityStream.Client
                 if (request.result == UnityWebRequest.Result.Success)
                 {
                     _registered = true;
-                    Debug.Log("[UnityStream] Registered successfully: " + payload.deviceName);
+                    Debug.Log("[UnityStream] Registered successfully: " + payload.deviceName + " | DeviceId: " + _deviceId);
                 }
                 else
                 {
