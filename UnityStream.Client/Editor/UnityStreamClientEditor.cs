@@ -7,102 +7,124 @@ namespace UnityStream.Client.Editor
     [CustomEditor(typeof(UnityStreamClient))]
     public sealed class UnityStreamClientEditor : UnityEditor.Editor
     {
-        private static void AddCameras(SerializedProperty cameraList, IEnumerable<Camera> cameras)
-        {
-            if (cameraList == null || cameras == null) return;
-            var added = 0;
-            foreach (var camera in cameras)
-            {
-                if (camera == null) continue;
-                var exists = false;
-                for (var i = 0; i < cameraList.arraySize; i++)
-                    if (cameraList.GetArrayElementAtIndex(i).objectReferenceValue == camera)
-                    {
-                        exists = true;
-                        break;
-                    }
-
-                if (exists) continue;
-                var index = cameraList.arraySize;
-                cameraList.InsertArrayElementAtIndex(index);
-                cameraList.GetArrayElementAtIndex(index).objectReferenceValue = camera;
-                added++;
-            }
-
-            if (added > 0)
-                Debug.Log("[UnityStream] Se agregaron " + added + " cámara(s) al Inspector.");
-            else
-                Debug.Log("[UnityStream] No se agregaron cámaras: no hay cámaras nuevas en la selección.");
-        }
+        private bool showCameraDetails = true;
 
         public override void OnInspectorGUI()
         {
             if (Application.isPlaying) Repaint();
             serializedObject.Update();
-            DrawDefaultInspector();
+            DrawHeader();
+            DrawPropertiesExcluding(serializedObject, "m_Script", "availableCameras", "defaultCamera", "cameraConfigurations");
+            DrawCameraManagement();
+            serializedObject.ApplyModifiedProperties();
+            DrawRuntimeStatus();
+        }
 
-            var cameraList = serializedObject.FindProperty("availableCameras");
-            EditorGUILayout.Space(8);
-            EditorGUILayout.LabelField("GESTIÓN DE CÁMARAS", EditorStyles.boldLabel);
-            EditorGUILayout.HelpBox("Selecciona cámaras en la jerarquía y pulsa Agregar, o detecta automáticamente todas las cámaras de esta escena. Se registran en Available Cameras y quedan disponibles para los visores.", MessageType.Info);
+        private static void DrawHeader()
+        {
+            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+            {
+                EditorGUILayout.LabelField("UNITYSTREAM CLIENT", new GUIStyle(EditorStyles.boldLabel) { fontSize = 16 });
+                EditorGUILayout.LabelField("LAN VIDEO PUBLISHER · UNITY 6", EditorStyles.miniLabel);
+            }
+        }
+
+        private void DrawCameraManagement()
+        {
+            var cameras = serializedObject.FindProperty("availableCameras");
+            var defaultCamera = serializedObject.FindProperty("defaultCamera");
+            var configurations = serializedObject.FindProperty("cameraConfigurations");
+
+            EditorGUILayout.Space(10);
+            EditorGUILayout.LabelField("FUENTES DE CÁMARA", EditorStyles.boldLabel);
+            EditorGUILayout.PropertyField(defaultCamera, new GUIContent("Cámara predeterminada"));
+            showCameraDetails = EditorGUILayout.Foldout(showCameraDetails, "Cámaras disponibles (" + cameras.arraySize + ")", true);
+            if (showCameraDetails)
+            {
+                EditorGUI.indentLevel++;
+                EditorGUILayout.PropertyField(cameras, GUIContent.none, true);
+                EditorGUILayout.PropertyField(configurations, new GUIContent("Configuración por cámara"), true);
+                EditorGUI.indentLevel--;
+            }
 
             using (new EditorGUILayout.HorizontalScope())
             {
-                if (GUILayout.Button("Agregar cámaras seleccionadas"))
+                if (GUILayout.Button("Agregar selección"))
                 {
                     var selected = new List<Camera>();
-                    foreach (var gameObject in Selection.gameObjects)
-                        selected.AddRange(gameObject.GetComponentsInChildren<Camera>(true));
-                    AddCameras(cameraList, selected);
+                    foreach (var go in Selection.gameObjects)
+                        selected.AddRange(go.GetComponentsInChildren<Camera>(true));
+                    AddCameras(cameras, selected);
                 }
-
-                if (GUILayout.Button("Detectar cámaras de escena"))
-                {
-                    AddCameras(cameraList, Object.FindObjectsByType<Camera>(
-                        FindObjectsInactive.Include, FindObjectsSortMode.None));
-                }
+                if (GUILayout.Button("Detectar escena"))
+                    AddCameras(cameras, Object.FindObjectsByType<Camera>(FindObjectsInactive.Include, FindObjectsSortMode.None));
             }
 
-            EditorGUILayout.LabelField("Cámaras registradas", cameraList.arraySize.ToString());
-            if (GUILayout.Button("Limpiar lista de cámaras"))
+            using (new EditorGUILayout.HorizontalScope())
             {
-                if (EditorUtility.DisplayDialog("UnityStream", "¿Quitar todas las cámaras registradas? Debes asignar al menos una antes de iniciar el streaming.", "Quitar todas", "Cancelar"))
-                    cameraList.ClearArray();
+                if (GUILayout.Button("Crear prefabs"))
+                    UnityStreamCameraPrefabFactory.CreateStandardPrefabs();
+                if (GUILayout.Button("Abrir panel"))
+                    UnityStreamManagerWindow.Open();
             }
+            if (GUILayout.Button("Limpiar lista"))
+            {
+                if (EditorUtility.DisplayDialog("UnityStream", "¿Quitar todas las cámaras registradas?", "Quitar", "Cancelar"))
+                {
+                    cameras.ClearArray();
+                    configurations.ClearArray();
+                    defaultCamera.objectReferenceValue = null;
+                }
+            }
+        }
 
-            serializedObject.ApplyModifiedProperties();
-
+        private void DrawRuntimeStatus()
+        {
             var client = (UnityStreamClient)target;
-            EditorGUILayout.Space(10);
-            EditorGUILayout.LabelField("UNITYSTREAM · DIAGNÓSTICO EN VIVO", EditorStyles.boldLabel);
-
+            EditorGUILayout.Space(12);
+            EditorGUILayout.LabelField("ESTADO DEL EMISOR", EditorStyles.boldLabel);
             using (new EditorGUI.DisabledScope(!Application.isPlaying))
             {
-                EditorGUILayout.LabelField("Conexión", client.ConnectionState.ToString());
-                EditorGUILayout.LabelField("Espectadores", client.ConnectedViewerCount.ToString());
-                EditorGUILayout.LabelField("Capturas activas", client.ActiveCameraCount.ToString());
-
                 using (new EditorGUILayout.HorizontalScope())
                 {
-                    if (GUILayout.Button("Reconectar"))
-                        client.Reconnect();
-
-                    if (GUILayout.Button("Copiar ID del dispositivo"))
-                        EditorGUIUtility.systemCopyBuffer = client.DeviceId ?? string.Empty;
+                    EditorGUILayout.LabelField("Conexión", client.ConnectionState.ToString());
+                    EditorGUILayout.LabelField("Espectadores", client.ConnectedViewerCount.ToString());
+                    EditorGUILayout.LabelField("Capturas", client.ActiveCameraCount.ToString());
                 }
-
-                if (GUILayout.Button("Probar conexión con el servidor"))
-                    client.StartCoroutine(client.TestServerConnection((success, detail) =>
+                using (new EditorGUILayout.HorizontalScope())
+                {
+                    if (GUILayout.Button("Reconectar")) client.Reconnect();
+                    if (GUILayout.Button("Copiar ID")) EditorGUIUtility.systemCopyBuffer = client.DeviceId ?? string.Empty;
+                }
+                if (GUILayout.Button("Probar servidor"))
+                    client.StartCoroutine(client.TestServerConnection((ok, detail) =>
                     {
-                        if (success) Debug.Log("[UnityStream] " + detail, client);
+                        if (ok) Debug.Log("[UnityStream] " + detail, client);
                         else Debug.LogWarning("[UnityStream] " + detail, client);
                     }));
             }
-
-            if (!Application.isPlaying)
-                EditorGUILayout.HelpBox("El modo Play muestra conexión, espectadores y capturas activas. La prueba del servidor y la reconexión están disponibles durante la ejecución.", MessageType.Info);
-            else
+            if (Application.isPlaying)
                 EditorGUILayout.HelpBox(client.GetDiagnosticsSummary(), MessageType.None);
+            else
+                EditorGUILayout.HelpBox("Abre Tools > UnityStream > Panel de control para administrar el cliente y generar prefabs. Las métricas aparecen durante Play.", MessageType.Info);
+        }
+
+        private static void AddCameras(SerializedProperty list, IEnumerable<Camera> source)
+        {
+            var added = 0;
+            foreach (var camera in source)
+            {
+                if (camera == null) continue;
+                var exists = false;
+                for (var i = 0; i < list.arraySize; i++)
+                    if (list.GetArrayElementAtIndex(i).objectReferenceValue == camera) { exists = true; break; }
+                if (exists) continue;
+                var index = list.arraySize;
+                list.InsertArrayElementAtIndex(index);
+                list.GetArrayElementAtIndex(index).objectReferenceValue = camera;
+                added++;
+            }
+            if (added > 0) Debug.Log("[UnityStream] Se agregaron " + added + " cámaras.");
         }
     }
 }
