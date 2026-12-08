@@ -10,7 +10,9 @@ The device must already be registered through `POST /api/devices/register`.
 
 - A Unity build connects as `publisher`.
 - The WPF WebView2 viewer connects as `viewer`.
-- One publisher connection is allowed per device. The relay can route several viewer sessions, but the current Unity publisher intentionally negotiates only its first active viewer; multi-viewer fan-out is a later scaling task.
+- One publisher connection is allowed per device. Multiple viewer sessions can connect to that publisher.
+- The publisher creates an independent `RTCPeerConnection` for each viewer, identified by the viewer connection ID. SDP and ICE messages are routed to the matching peer.
+- The Unity publisher captures the camera track once and attaches that track to each viewer peer connection. A viewer disconnect only closes its own peer; the capture track is released when the last viewer disconnects.
 - The server sends a `hello` message with the connection ID.
 - The server forwards signaling messages only. It does not receive, decode, relay, or record media.
 
@@ -41,7 +43,9 @@ Server events:
 
 ## Current implementation boundary
 
-The server relay, browser receiver page, and first Unity camera publisher are in place. The publisher captures the assigned camera, creates an SDP offer, applies the browser answer, and exchanges ICE candidates. The end-to-end video path still requires an actual Editor/build test on Unity 6000.0 and Windows.
+The Unity publisher now maintains one peer session per viewer and a shared camera capture track. ICE candidates are queued independently until the corresponding remote description is applied. This enables concurrent viewers at the signaling and client architecture level.
+
+The target of 4–10 viewers is not yet a measured capacity guarantee. Run simultaneous viewer tests in the Unity Editor and a Windows build, measure CPU/GPU/network usage and frame rate, and adjust capture resolution/bitrate before treating that range as supported in production. The end-to-end video path still requires an actual Editor/build test on Unity 6000.0 and Windows.
 
 ## LAN and ICE
 
