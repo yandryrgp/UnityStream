@@ -4,7 +4,7 @@
 **Producto:** UnityStream  
 **Componente:** UnityStream.Client  
 **Paquete UPM:** `com.yandryrgp.unitystream-client`  
-**Versión del paquete:** 0.8.0  
+**Versión del paquete:** 0.9.0  
 **Motor objetivo declarado:** Unity 6000.0  
 **Dependencia WebRTC:** `com.unity.webrtc 3.0.0`
 
@@ -27,6 +27,8 @@ La funcionalidad de publicación está integrada en `UnityStreamClient`. No se n
 - Registro HTTP y heartbeat periódico.
 - Conexión WebSocket como publisher.
 - Negociación WebRTC por espectador.
+- Pausa y reanudación de vídeo por espectador al enfocar un cliente en el dashboard; los demás consumidores mantienen sus propias sesiones independientes.
+- La pausa sustituye la pista RTP del emisor por `null` y libera la referencia de captura de cámara de ese espectador, conservando la conexión WebRTC para reanudar sin renegociar.
 - Catálogo de cámaras seleccionables.
 - Selección independiente de cámara y calidad por visor.
 - Reutilización de capturas para espectadores que consumen la misma cámara/configuración.
@@ -37,6 +39,14 @@ La funcionalidad de publicación está integrada en `UnityStreamClient`. No se n
 - Diagnóstico desde Inspector y API pública.
 
 ---
+
+## 1.2 Pausa individual al enfocar un cliente
+
+Cuando un espectador amplía un cliente desde el dashboard, ese navegador envía `pause_stream` para pausar únicamente los demás clientes visibles en su propia sesión. El emisor ejecuta `ReplaceTrack(null)` en el peer de ese espectador y libera su referencia a la captura de cámara. La conexión WebRTC y la señalización permanecen abiertas para permitir una reanudación rápida.
+
+Al restaurar la vista múltiple, el navegador envía `resume_stream` a los clientes pausados. El emisor vuelve a adquirir la cámara seleccionada y reemplaza la pista RTP. Cada espectador tiene su propio estado: pausar una vista nunca detiene la transmisión que reciben otros espectadores.
+
+La pausa se aplica al enfocar una tarjeta en un diseño múltiple. En el diseño de una sola pantalla, solo se crea el visor del cliente seleccionado; al regresar a un diseño múltiple se vuelven a crear los visores correspondientes.
 
 ## 2. Requisitos y compatibilidad
 
@@ -67,7 +77,7 @@ El paquete declara:
 ```json
 {
   "name": "com.yandryrgp.unitystream-client",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "displayName": "UnityStream Client",
   "unity": "6000.0",
   "dependencies": {
