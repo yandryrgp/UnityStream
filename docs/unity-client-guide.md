@@ -4,7 +4,7 @@
 **Producto:** UnityStream  
 **Componente:** UnityStream.Client  
 **Paquete UPM:** `com.yandryrgp.unitystream-client`  
-**Versión del paquete:** 0.7.0  
+**Versión del paquete:** 0.8.0  
 **Motor objetivo declarado:** Unity 6000.0  
 **Dependencia WebRTC:** `com.unity.webrtc 3.0.0`
 
@@ -67,7 +67,7 @@ El paquete declara:
 ```json
 {
   "name": "com.yandryrgp.unitystream-client",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "displayName": "UnityStream Client",
   "unity": "6000.0",
   "dependencies": {
@@ -184,12 +184,15 @@ El campo **Max Viewers** admite de 1 a 32 y su valor predeterminado es 10. Si se
 ### 5.4 Adaptación
 
 Con **Adaptive Performance** activado, el cliente:
-- Observa el tiempo medio de frame del bucle Unity.
-- Reduce progresivamente bitrate y FPS cuando la carga supera el umbral lento.
-- Recupera gradualmente los límites cuando la carga vuelve al umbral de recuperación.
-- Mantiene el ajuste de red por espectador utilizando RTT y pérdida de paquetes reportados por el visor.
+- Observa el tiempo medio de frame del bucle Unity y reduce progresivamente bitrate y FPS cuando detecta carga elevada.
+- Recupera gradualmente los límites cuando el tiempo de frame vuelve a valores saludables.
+- Evalúa RTT y pérdida de paquetes por espectador mediante muestras de intervalos, no solo contadores acumulados.
+- Reduce bitrate con mayor rapidez ante degradación severa y exige varias muestras buenas antes de recuperar calidad (histéresis para evitar oscilaciones).
+- Mantiene un límite mínimo de bitrate adaptativo del 35% del perfil elegido; la escala de red se aplica individualmente a cada espectador.
+- El visor reintenta automáticamente la conexión WebSocket de señalización con espera exponencial, hasta un máximo de 15 segundos.
+- El emisor recupera sesiones ICE fallidas con hasta cuatro intentos y espera progresiva, liberando la sesión anterior antes de crear otra.
 
-La adaptación de red es heurística. No reemplaza un SFU ni un algoritmo de control de congestión completo. La resolución de captura no cambia automáticamente durante una sesión.
+La adaptación es heurística y complementaria al control de congestión interno de WebRTC. No reemplaza un SFU ni garantiza un bitrate concreto. La resolución de captura no cambia automáticamente durante una sesión. La reconexión del visor puede volver a negociar el medio si el servidor y el emisor siguen disponibles.
 
 ---
 
