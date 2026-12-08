@@ -51,19 +51,24 @@ dotnet run --project .\Examples\WindowsForms\UnityStream.Example.WinForms.csproj
 
 ## Configurar Unity 6
 
-Consulta [Examples/Unity/README.md](Examples/Unity/README.md) y [docs/unity-client-setup.md](docs/unity-client-setup.md).
+Consulta el [manual oficial del cliente Unity 6](docs/unity-client-guide.md) para instalar el paquete UPM, registrar cámaras, configurar la conexión, perfiles de streaming y utilizar la API pública.
 
+Resumen:
 1. Instala `UnityStream.Client/package.json` desde Package Manager > Add package from disk.
-2. Añade `UnityStreamClient` y `UnityStreamPublisher` a un GameObject.
-3. Asigna la cámara que se transmitirá.
-4. Configura la IP LAN del servidor en ambos componentes.
-5. Inicia el servidor, ejecuta Unity y abre **Ver vídeo** desde un cliente de escritorio.
+2. Añade un único componente `UnityStreamClient` a un GameObject.
+3. Registra las cámaras desde el Inspector y elige la cámara predeterminada.
+4. Configura la URL LAN de UnityStream.Server.
+5. Inicia el servidor y ejecuta la escena.
 
-## Documentación
+La publicación está integrada en `UnityStreamClient`; no agregues un componente separado `UnityStreamPublisher`.
 
-- [Ejemplos de integración](Examples/README.md)
+## Documentación oficial
+
+- [Índice de documentación](docs/README.md)
+- [Manual del servidor](docs/server-guide.md)
+- [Manual del cliente Unity 6](docs/unity-client-guide.md)
 - [Protocolo de señalización](docs/signaling-protocol.md)
-- [Configuración del emisor Unity 6](docs/unity-client-setup.md)
+- [Ejemplos de integración](Examples/README.md)
 
 ## Estado y validación
 
