@@ -119,6 +119,7 @@ namespace UnityStream.Client
         }
 
         private readonly ConcurrentQueue<SignalMessage> _incoming = new();
+        private readonly ConcurrentQueue<string> _failedPeers = new();
         private readonly SemaphoreSlim _sendLock = new(1, 1);
         private readonly Dictionary<string, PeerSession> _peers = new();
 
@@ -442,6 +443,9 @@ namespace UnityStream.Client
         {
             while (_incoming.TryDequeue(out var message))
                 HandleSignal(message);
+            while (_failedPeers.TryDequeue(out var failedViewerId))
+                if (_peers.TryGetValue(failedViewerId, out var failedSession))
+                    StartCoroutine(RecoverPeer(failedViewerId, failedSession));
 
             if (!adaptivePerformance || _peers.Count == 0) return;
             _frameTimeAccumulator += Time.unscaledDeltaTime * 1000f;
@@ -674,7 +678,7 @@ namespace UnityStream.Client
             }
         }
 
-        private IEnumerator CreateOffer(string viewerId)
+        private IEnumerator CreateOffer(string viewerId, int recoveryAttempts = 0)
         {
             if (_peers.ContainsKey(viewerId))
                 yield break;
@@ -692,7 +696,7 @@ namespace UnityStream.Client
                 yield break;
             }
 
-            var session = new PeerSession(viewerId, peer) { CurrentCamera = defaultCamera, Quality = streamingProfile };
+            var session = new PeerSession(viewerId, peer) { CurrentCamera = defaultCamera, Quality = streamingProfile, RecoveryAttempts = recoveryAttempts };
             _peers.Add(viewerId, session);
 
             peer.OnIceCandidate = candidate =>
@@ -722,18 +726,27 @@ namespace UnityStream.Client
                 // after ICE connects, avoiding unnecessary frame queueing/latency.
                 peer.OnIceConnectionChange = state =>
                 {
-                    if (state != RTCIceConnectionState.Connected &&
-                        state != RTCIceConnectionState.Completed)
-                        return;
-
-                    try
+                    if (state == RTCIceConnectionState.Connected || state == RTCIceConnectionState.Completed)
                     {
-                        sender.SyncApplicationFramerate = true;
+                        session.IceFailed = false;
+                        session.RecoveryQueued = false;
+                        try { sender.SyncApplicationFramerate = true; }
+                        catch (Exception ex)
+                        {
+                            Debug.LogWarning("[UnityStream] Could not synchronize sender framerate for " +
+                                viewerId + ": " + ex.Message);
+                        }
+                        Diagnostic?.Invoke("ICE conectado para " + viewerId);
                     }
-                    catch (Exception ex)
+                    else if (state == RTCIceConnectionState.Failed)
                     {
-                        Debug.LogWarning("[UnityStream] Could not synchronize sender framerate for " +
-                            viewerId + ": " + ex.Message);
+                        session.IceFailed = true;
+                        if (!session.RecoveryQueued)
+                        {
+                            session.RecoveryQueued = true;
+                            _failedPeers.Enqueue(viewerId);
+                        }
+                        Diagnostic?.Invoke("ICE falló para " + viewerId + "; recuperación programada.");
                     }
                 };
 
@@ -866,6 +879,27 @@ namespace UnityStream.Client
 
         private float GetNetworkScale(string viewerId) =>
             _peers.TryGetValue(viewerId, out var session) ? session.NetworkScale : 1f;
+
+        private IEnumerator RecoverPeer(string viewerId, PeerSession session)
+        {
+            yield return new WaitForSecondsRealtime(2f);
+            if (!IsCurrentPeer(viewerId, session) || !session.IceFailed)
+            {
+                if (session != null) session.RecoveryQueued = false;
+                yield break;
+            }
+
+            if (session.RecoveryAttempts >= 3)
+            {
+                SendSignal(new SignalMessage { type = "viewer_error", targetId = viewerId, message = "No se pudo recuperar la conexión WebRTC después de tres intentos." });
+                RemovePeer(viewerId);
+                yield break;
+            }
+
+            var nextAttempt = session.RecoveryAttempts + 1;
+            RemovePeer(viewerId);
+            StartCoroutine(CreateOffer(viewerId, nextAttempt));
+        }
 
         private bool IsCurrentPeer(string viewerId, PeerSession session) =>
             _peers.TryGetValue(viewerId, out var current) && ReferenceEquals(current, session);
@@ -1062,6 +1096,9 @@ namespace UnityStream.Client
             public Camera CurrentCamera { get; set; }
             public StreamingProfile Quality { get; set; } = StreamingProfile.Performance;
             public float NetworkScale { get; set; } = 1f;
+            public int RecoveryAttempts { get; set; }
+            public bool IceFailed { get; set; }
+            public bool RecoveryQueued { get; set; }
 
             public PeerSession(string viewerId, RTCPeerConnection peer)
             {
