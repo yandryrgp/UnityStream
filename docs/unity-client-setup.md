@@ -90,9 +90,9 @@ El objetivo de validación es 4–10 espectadores simultáneos. No se considera 
 ### Calidad y adaptación
 - El selector **CALIDAD** del visor permite escoger Performance, Balanced o Quality por espectador.
 - El máximo de espectadores se configura en **Max Viewers** (1–32; predeterminado 10). Los excedentes reciben un mensaje de rechazo.
-- La adaptación local reduce o recupera gradualmente el bitrate de todos los emisores según el tiempo medio de frame de Unity.
-- La adaptación de red reduce o recupera el bitrate por espectador usando RTT y pérdida reportados por su visor.
-- Los perfiles son límites superiores. La adaptación no modifica automáticamente la resolución de captura y no sustituye pruebas de capacidad en la máquina final.
+- La adaptación local reduce o recupera gradualmente el bitrate y FPS de todos los emisores según el tiempo medio de frame de Unity.
+- La adaptación de red reduce o recupera bitrate y FPS por espectador usando RTT y pérdida reportados por su visor.
+- Los perfiles son límites superiores. La resolución de captura se configura por cámara y no cambia automáticamente durante una sesión; esto evita recrear pistas compartidas sin una renegociación controlada. La adaptación no sustituye pruebas de capacidad en la máquina final.
 
 ### API pública y diagnóstico
 El componente expone eventos `ConnectionStateChanged`, `ViewerConnected`, `ViewerDisconnected` y `Diagnostic`, además de:
@@ -111,6 +111,6 @@ El Inspector personalizado muestra estado, espectadores y capturas activas duran
 1. Probar registro con el servidor apagado y encenderlo después; confirmar que el cliente se recupera sin reiniciar Unity.
 2. Conectar varios visores y verificar el límite de espectadores.
 3. Cambiar cámara y calidad desde dos visores, comprobando que sus selecciones son independientes.
-4. Simular carga alta de CPU y comprobar que el bitrate se reduce y se recupera gradualmente.
+4. Simular carga alta de CPU y comprobar que bitrate y FPS se reducen y se recuperan gradualmente.
 5. Revisar en cada visor RTT/pérdida y verificar que la adaptación solo afecta a ese espectador.
 6. Probar cámaras con diferentes resoluciones/FPS en una build Windows, no solo en Editor.
