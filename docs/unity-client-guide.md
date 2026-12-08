@@ -4,7 +4,7 @@
 **Producto:** UnityStream  
 **Componente:** UnityStream.Client  
 **Paquete UPM:** `com.yandryrgp.unitystream-client`  
-**Versión del paquete:** 0.10.0  
+**Versión del paquete:** 0.11.0  
 **Motor objetivo declarado:** Unity 6000.0  
 **Dependencia WebRTC:** `com.unity.webrtc 3.0.0`
 
@@ -77,7 +77,7 @@ El paquete declara:
 ```json
 {
   "name": "com.yandryrgp.unitystream-client",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "displayName": "UnityStream Client",
   "unity": "6000.0",
   "dependencies": {
@@ -114,7 +114,12 @@ No agregues la cámara del jugador a `Available Cameras`. Añade el componente `
 
 Después de registrar las cámaras, revisa **Available Cameras**, **Camera Configurations** y **Default Camera**. La cámara predeterminada debe ser una cámara dedicada válida y estar activa en la jerarquía.
 
-**Detección y reintento automático (0.10.0):** el cliente ya no se deshabilita si al iniciar no existe una cámara de captura activa. Permanece conectado al servidor y vuelve a buscar cámaras `UnityStreamCaptureCamera` cada segundo (intervalo configurable en **Camera Retry Interval Seconds**). También detecta cámaras marcadas aunque sus GameObjects comiencen inactivos. Cuando una cámara se activa, la selecciona y permite iniciar la transmisión. Si una cámara que estaba transmitiendo se desactiva, el emisor retira temporalmente esa pista y reintenta hasta encontrar una cámara válida. Las cámaras normales, `MainCamera` y cámaras con `AudioListener` siguen excluidas.
+**Detección y reintento automático (0.11.0):** el cliente ya no se deshabilita si al iniciar no existe una cámara de captura activa. Permanece conectado al servidor y vuelve a buscar cámaras `UnityStreamCaptureCamera` cada segundo (intervalo configurable en **Camera Retry Interval Seconds**). También detecta cámaras marcadas aunque sus GameObjects comiencen inactivos. Cuando una cámara se activa, la selecciona y permite iniciar la transmisión. Si una cámara que estaba transmitiendo se desactiva, el emisor retira temporalmente esa pista y reintenta hasta encontrar una cámara válida. Las cámaras normales, `MainCamera` y cámaras con `AudioListener` siguen excluidas.
+
+
+### 4.5 Aviso de transmisión detenida por pérdida de cámara
+
+Si la cámara que está transmitiendo se desactiva o deja de estar disponible, el emisor notifica a cada visor afectado. El reproductor oculta el último fotograma para no mostrar una imagen congelada y presenta el mensaje **“La transmisión de vídeo se detuvo porque la cámara dejó de estar activa. Esperando recuperación…”**. Cuando el cliente detecta una cámara válida y vuelve a adjuntar la pista WebRTC, el aviso desaparece y el vídeo continúa. Esta notificación se aplica individualmente a cada espectador.
 
 ### 4.3 Device ID y nombre
 
