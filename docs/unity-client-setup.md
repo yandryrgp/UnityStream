@@ -26,7 +26,7 @@ El paquete declara `com.unity.webrtc 3.0.0` y referencia el assembly `Unity.WebR
 8. Ejecuta el servidor y luego Play en Unity.
 9. Comprueba en la consola que el emisor se conecta y que el dispositivo permanece Online.
 
-El componente único registra el dispositivo, mantiene la presencia, abre WebSocket y publica las cámaras. No agregues el antiguo componente `UnityStreamPublisher`: su funcionalidad ya está integrada en `UnityStreamClient`. Si actualizas una escena que tenía ambos componentes, elimina el componente antiguo que aparezca como **Missing (Mono Script)** y conserva un solo `UnityStreamClient`; después vuelve a asignar las cámaras y la cámara predeterminada en el Inspector.
+El componente único registra el dispositivo, renueva su presencia con un heartbeat cada 5 segundos (configurable en el Inspector), abre WebSocket y publica las cámaras. No agregues el antiguo componente `UnityStreamPublisher`: su funcionalidad ya está integrada en `UnityStreamClient`. Si actualizas una escena que tenía ambos componentes, elimina el componente antiguo que aparezca como **Missing (Mono Script)** y conserva un solo `UnityStreamClient`; después vuelve a asignar las cámaras y la cámara predeterminada en el Inspector.
 
 ### Selección individual de cámaras
 
@@ -64,5 +64,5 @@ El objetivo de validación es 4–10 espectadores simultáneos. No se considera 
 ## Limitaciones
 
 - La implementación multi-viewer está incorporada en el código, pero requiere validación de vídeo real en Unity Editor 6000.0 y build Windows.
-- No hay reconexión automática ni autenticación todavía.
+- Si se pierde la conexión WebSocket, actualmente hay que reiniciar el componente o la aplicación para reconectar. La reconexión automática y la autenticación aún no están implementadas.
 - La dependencia Unity WebRTC 3.0.0 está deprecated; evalúa una alternativa mantenida antes de producción.
