@@ -10,9 +10,10 @@ Este documento se conserva como acceso rápido para proyectos existentes. El man
 2. Instala `UnityStream.Client/package.json` mediante **Window → Package Manager → Add package from disk**.
 3. Crea un GameObject y añade un único componente **UnityStreamClient**.
 4. En **Server Base Url**, introduce la URL del servidor, por ejemplo `http://192.168.1.20:5080`.
-5. Registra las cámaras mediante **Agregar cámaras seleccionadas** o **Detectar cámaras de escena**.
-6. Selecciona **Default Camera** y configura el perfil de streaming.
-7. Inicia el servidor y ejecuta Play Mode.
+5. Abre **Tools → UnityStream → Panel de control** para administrar el emisor, o utiliza el Inspector personalizado.
+6. En la pestaña **Cámaras**, pulsa **Crear prefabs estándar** si necesitas las plantillas de cámara; se guardan en `Assets/UnityStream/Prefabs`.
+7. Registra las cámaras mediante **Agregar selección** o **Detectar escena** y selecciona **Cámara predeterminada**.
+8. Inicia el servidor y ejecuta Play Mode.
 
 ## Importante: componente único
 
