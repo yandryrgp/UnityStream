@@ -109,9 +109,13 @@ namespace UnityStream.Client
                 { cameraConfigurations.RemoveAt(i); continue; }
                 config.width = Mathf.Clamp(config.width, 320, 1920);
                 config.height = Mathf.Clamp(config.height, 240, 1080);
+                config.maxFramerate = Mathf.Clamp(config.maxFramerate, 5, 60);
                 if (cameraConfigurations.FindIndex(x => x != null && x.camera == config.camera) != i)
                     cameraConfigurations.RemoveAt(i);
             }
+            foreach (var camera in availableCameras)
+                if (camera != null && cameraConfigurations.Find(x => x != null && x.camera == camera) == null)
+                    cameraConfigurations.Add(new CameraConfiguration { camera = camera });
         }
 
         private readonly ConcurrentQueue<SignalMessage> _incoming = new();
@@ -189,8 +193,8 @@ namespace UnityStream.Client
                 if (availableCameras[i] == null || availableCameras.IndexOf(availableCameras[i]) != i)
                     availableCameras.RemoveAt(i);
             if (availableCameras.Count == 0 && Camera.main != null) availableCameras.Add(Camera.main);
-            if (defaultCamera == null || !availableCameras.Contains(defaultCamera))
-                defaultCamera = availableCameras.Count > 0 ? availableCameras[0] : null;
+            if (defaultCamera == null || !availableCameras.Contains(defaultCamera) || !IsCameraEnabled(defaultCamera))
+                defaultCamera = availableCameras.Find(IsCameraEnabled);
             if (defaultCamera == null)
             {
                 Debug.LogError("[UnityStream] Add at least one camera to Available Cameras or tag one as MainCamera.");
@@ -545,6 +549,7 @@ namespace UnityStream.Client
                 session.CurrentCamera = camera;
                 acquiredCamera = false;
                 ReleaseCamera(previousCamera);
+                ApplyStreamingProfile(session.Sender, session.ViewerId, session.Quality);
                 SendSignal(new SignalMessage { type = "camera_selected", targetId = session.ViewerId, cameraId = cameraId });
             }
             catch (Exception ex)
@@ -686,6 +691,11 @@ namespace UnityStream.Client
             var profile = requestedProfile ?? streamingProfile;
             ulong maxBitrate;
             uint maxFramerate = 30;
+            if (_peers.TryGetValue(viewerId, out var configuredPeer) && configuredPeer.CurrentCamera != null)
+            {
+                var cameraConfig = cameraConfigurations.Find(x => x != null && x.camera == configuredPeer.CurrentCamera);
+                if (cameraConfig != null) maxFramerate = (uint)Mathf.Clamp(cameraConfig.maxFramerate, 5, 60);
+            }
 
             switch (profile)
             {
@@ -986,6 +996,7 @@ namespace UnityStream.Client
             public bool enabled = true;
             [Range(320, 1920)] public int width = 1280;
             [Range(240, 1080)] public int height = 720;
+            [Range(5, 60)] public int maxFramerate = 30;
         }
 
         [Serializable]
