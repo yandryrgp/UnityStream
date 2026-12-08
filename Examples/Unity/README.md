@@ -24,11 +24,11 @@ Este ejemplo utiliza el paquete UPM que ya existe en `UnityStream.Client`; no du
 
 ## Visualizar el stream
 
-En el ejemplo WPF o Windows Forms, conecta a la misma URL del servidor y pulsa **Ver vídeo** en el dispositivo Unity registrado.
+En el WPF oficial o Windows Forms, conecta a la misma URL del servidor y pulsa **Ver vídeo** en el dispositivo Unity. Para probar el modo multi-viewer, abre el mismo dispositivo desde dos o más clientes de escritorio al mismo tiempo.
 
 ## Notas
 
 - `localhost` solo funciona si Unity y el servidor se ejecutan en la misma máquina. Para otros equipos utiliza la IP LAN del servidor.
 - El servidor utiliza TCP 5080 para API y señalización WebSocket. WebRTC negocia además tráfico UDP dinámico entre emisor y visor.
-- El publisher actual negocia un viewer por sesión; el soporte multi-viewer simultáneo requiere una mejora posterior.
+- El publisher crea una conexión WebRTC independiente por espectador y reutiliza la captura de cámara. El objetivo de 4–10 espectadores simultáneos aún debe medirse con una build real; no es una garantía de rendimiento.
 - Esta integración es un prototipo. La dependencia Unity WebRTC 3.0.0 está deprecated; valida compatibilidad y mantenimiento antes de usarla en producción.
