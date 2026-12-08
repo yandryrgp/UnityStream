@@ -21,17 +21,24 @@ namespace UnityStream.Client
     [DisallowMultipleComponent]
     public sealed class UnityStreamClient : MonoBehaviour
     {
-        [Header("Server")]
+        [Header("01 · SERVER CONNECTION")]
+        [Tooltip("Base URL del UnityStream.Server. Usa la IP LAN si el servidor está en otro equipo.")]
         [SerializeField] private string serverBaseUrl = "http://localhost:5080";
+        [Tooltip("Nombre opcional que aparecerá en las consolas WPF y Windows Forms.")]
         [SerializeField] private string deviceNameOverride = "";
 
-        [Header("Capture")]
+        [Header("02 · CAMERA SOURCES")]
+        [Tooltip("Cámaras que podrán seleccionar individualmente los espectadores. Arrastra aquí las cámaras de la escena.")]
         [SerializeField] private List<Camera> availableCameras = new List<Camera>();
+        [Tooltip("Cámara que verá inicialmente cada nuevo espectador.")]
         [SerializeField] private Camera defaultCamera;
+        [Tooltip("Ancho de captura por cámara. 1280 recomendado para el perfil Performance.")]
         [SerializeField, Range(320, 1920)] private int width = 1280;
+        [Tooltip("Alto de captura por cámara. 720 recomendado para el perfil Performance.")]
         [SerializeField, Range(240, 1080)] private int height = 720;
 
-        [Header("Streaming Performance")]
+        [Header("03 · STREAMING PERFORMANCE")]
+        [Tooltip("Performance: 1.5 Mbps por espectador. Balanced: 2.5 Mbps. Quality: 4 Mbps. Son límites máximos, no tasas garantizadas.")]
         [SerializeField] private StreamingProfile streamingProfile = StreamingProfile.Performance;
 
         private enum StreamingProfile
@@ -52,7 +59,9 @@ namespace UnityStream.Client
 
         private void Start()
         {
-            availableCameras.RemoveAll(camera => camera == null);
+            for (var i = availableCameras.Count - 1; i >= 0; i--)
+                if (availableCameras[i] == null || availableCameras.IndexOf(availableCameras[i]) != i)
+                    availableCameras.RemoveAt(i);
             if (availableCameras.Count == 0 && Camera.main != null) availableCameras.Add(Camera.main);
             if (defaultCamera == null || !availableCameras.Contains(defaultCamera))
                 defaultCamera = availableCameras.Count > 0 ? availableCameras[0] : null;
