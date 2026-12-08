@@ -12,6 +12,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#070b12}
 body{display:flex;flex-direction:column}
 .player{position:relative;display:flex;flex:1;min-height:0;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,#111c2a 0,#070b12 72%);overflow:hidden}
 video{width:100%;height:100%;object-fit:contain;background:#05080d}
+video.camera-unavailable{visibility:hidden}
 .topbar{position:absolute;z-index:2;top:14px;left:14px;right:14px;display:flex;align-items:center;justify-content:space-between;gap:12px;pointer-events:none}
 .brand,.live{display:flex;align-items:center;gap:9px;padding:9px 12px;border:1px solid #26374a;border-radius:10px;background:#0c1522dd;backdrop-filter:blur(12px);font-size:12px;font-weight:650;letter-spacing:.04em}
 .client-info{position:absolute;left:50%;transform:translateX(-50%);max-width:min(65%,560px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:9px 14px;border:1px solid #26374a;border-radius:10px;background:#0c1522dd;backdrop-filter:blur(12px);font-size:12px;font-weight:700;letter-spacing:.035em;text-align:center;color:#e7eff8}
@@ -98,7 +99,7 @@ button:focus-visible,select:focus-visible{outline:2px solid #36c2a1;outline-offs
  const report=(text,state="waiting")=>{
   message.textContent=text;message.classList.toggle("hidden",state==="connected");try{if(window.parent!==window)window.parent.postMessage({type:"unitystream:viewer-status",state,message:text},location.origin);}catch{}
   connection.className="live "+(state==="connected"?"connected":state==="error"?"error":"");
-  connectionText.textContent=state==="connected"?"TRANSMITIENDO":state==="error"?"SIN CONEXIÓN":state==="paused"?"EN PAUSA":"CONECTANDO";
+  connectionText.textContent=state==="connected"?"TRANSMITIENDO":state==="error"?"SIN CONEXIÓN":state==="paused"?"EN PAUSA":state==="camera_unavailable"?"VIDEO DETENIDO":"CONECTANDO";
   try{window.chrome?.webview?.postMessage(text);}catch{}
  };
  const showPlayButton=()=>playButton.classList.add("visible");
@@ -271,6 +272,17 @@ button:focus-visible,select:focus-visible{outline:2px solid #36c2a1;outline-offs
     if(data.quality)qualitySelect.value=data.quality;
     if(data.cameraId)cameraSelect.value=data.cameraId;
     if(cameras.length===0){const option=document.createElement("option");option.textContent="Sin cámaras disponibles";cameraSelect.appendChild(option);}
+   }else if(data.type==="camera_unavailable"){
+    video.classList.add("camera-unavailable");
+    stopStats();video.pause();hidePlayButton();
+    report(data.message||"La transmisión de vídeo se detuvo porque la cámara dejó de estar activa. Esperando que vuelva a estar disponible…","camera_unavailable");
+   }else if(data.type==="camera_available"){
+    if(data.cameraId)cameraSelect.value=data.cameraId;
+    video.classList.remove("camera-unavailable");
+    if(streamActive){
+     report(data.message||"La cámara volvió a estar activa. Reanudando transmisión…","waiting");
+     if(video.srcObject){tryPlayVideo();startStats();}
+    }
    }else if(data.type==="camera_selected"){
     if(data.cameraId)cameraSelect.value=data.cameraId;
    }else if(data.type==="quality_updated"){
