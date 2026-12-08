@@ -4,7 +4,7 @@
 **Producto:** UnityStream  
 **Componente:** UnityStream.Client  
 **Paquete UPM:** `com.yandryrgp.unitystream-client`  
-**Versión del paquete:** 0.6.0  
+**Versión del paquete:** 0.7.0  
 **Motor objetivo declarado:** Unity 6000.0  
 **Dependencia WebRTC:** `com.unity.webrtc 3.0.0`
 
@@ -44,7 +44,7 @@ La funcionalidad de publicación está integrada en `UnityStreamClient`. No se n
 - Proyecto de destino Windows para el primer escenario validado.
 - Paquete Unity WebRTC `com.unity.webrtc 3.0.0`.
 - Acceso HTTP y WebSocket al servidor UnityStream dentro de la LAN.
-- Una o más cámaras activas en la escena.
+- Una o más cámaras dedicadas con el componente `UnityStreamCaptureCamera`. La cámara de juego nunca debe registrarse como cámara de captura.
 
 ### Aviso sobre la dependencia
 
@@ -67,7 +67,7 @@ El paquete declara:
 ```json
 {
   "name": "com.yandryrgp.unitystream-client",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "displayName": "UnityStream Client",
   "unity": "6000.0",
   "dependencies": {
@@ -88,24 +88,21 @@ Si Unity no puede descargar WebRTC, revisa conectividad HTTPS, proxy y firewall 
 2. Crea un GameObject vacío llamado `UnityStream`.
 3. Añade el componente **UnityStreamClient**.
 4. Configura **Server Base Url** con la dirección del servidor, por ejemplo `http://192.168.1.20:5080`.
-5. Agrega las cámaras que quieras publicar.
-6. Selecciona **Default Camera**.
-7. Mantén inicialmente resolución 1280 × 720 y perfil Performance.
-8. Inicia UnityStream Server.
-9. Entra en Play Mode y revisa el estado del componente.
+5. Abre **Tools → UnityStream → Panel de control → Cámaras** y genera los prefabs de captura, o crea cámaras independientes y añade `UnityStreamCaptureCamera`.
+6. Coloca las cámaras de captura en las posiciones de la escena desde las que quieres transmitir. No uses la cámara del jugador ni la cámara etiquetada `MainCamera`.
+7. Registra únicamente las cámaras dedicadas y selecciona **Default Camera**.
+8. Mantén inicialmente resolución 1280 × 720 y perfil Performance.
+9. Inicia UnityStream Server y entra en Play Mode.
 
 **No agregues UnityStreamPublisher.** Si una escena antigua conserva ese componente o aparece como **Missing (Mono Script)**, elimina la referencia antigua y deja un solo `UnityStreamClient`.
 
 ### 4.2 Registrar cámaras desde el Inspector
 
-El Inspector personalizado incluye la sección **GESTIÓN DE CÁMARAS**:
+El Inspector personalizado y el panel de control registran únicamente cámaras con el componente `UnityStreamCaptureCamera`. Los botones **Agregar selección** y **Detectar escena** omiten cámaras normales, cámaras `MainCamera` y cámaras que tengan `AudioListener`.
 
-- **Agregar cámaras seleccionadas:** selecciona GameObjects en Hierarchy; se agregan las cámaras que existan en esos objetos y sus hijos.
-- **Detectar cámaras de escena:** busca las cámaras de la escena, incluidas las inactivas.
-- **Cámaras registradas:** muestra el número de cámaras en la lista.
-- **Limpiar lista de cámaras:** elimina la lista previa después de confirmar.
+No agregues la cámara del jugador a `Available Cameras`. Añade el componente `UnityStreamCaptureCamera` solo a cámaras creadas para transmisión. El componente marca esa cámara como exclusiva de captura y la mantiene deshabilitada mientras no haya espectadores. Durante la captura, UnityStream la habilita y utiliza su `targetTexture`; al liberar la última sesión, restaura el target anterior y vuelve a deshabilitarla.
 
-La lista evita duplicados. Después de agregar cámaras, revisa **Available Cameras**, **Camera Configurations** y **Default Camera**. La cámara predeterminada debe pertenecer a la lista y estar habilitada.
+Después de registrar las cámaras, revisa **Available Cameras**, **Camera Configurations** y **Default Camera**. La cámara predeterminada debe ser una cámara dedicada válida y estar activa en la jerarquía.
 
 ### 4.3 Device ID y nombre
 
@@ -133,13 +130,15 @@ Pulsa **Crear prefabs estándar**. Unity crea la carpeta `Assets/UnityStream/Pre
 
 | Prefab | Uso |
 |---|---|
-| `UnityStream_MainCamera.prefab` | Cámara principal con tag MainCamera |
-| `UnityStream_SecondaryCamera.prefab` | Cámara secundaria sin tag principal |
-| `UnityStream_FourCameraRig.prefab` | Rig de cuatro cámaras orientadas en cuatro direcciones |
+| `UnityStream_CaptureCamera.prefab` | Cámara exclusiva de captura; no usa el tag MainCamera |
+| `UnityStream_SecondaryCaptureCamera.prefab` | Segunda cámara exclusiva de captura |
+| `UnityStream_FourCameraCaptureRig.prefab` | Rig de cuatro cámaras exclusivas orientadas en cuatro direcciones |
 
-Los prefabs son plantillas de componentes Camera; ajusta sus posiciones, rotaciones, clipping planes y parámetros ópticos a la escena real. El rig de cuatro cámaras es una disposición inicial de ejemplo, no un sistema automático de seguimiento ni una garantía de cobertura visual.
+Los prefabs incorporan `UnityStreamCaptureCamera`. Sus cámaras están deshabilitadas en reposo y no participan en el renderizado de la vista del jugador. Al comenzar una captura, el cliente habilita solo la cámara dedicada requerida; al terminar, restaura su target de render y la deshabilita. Ajusta sus posiciones, rotaciones, clipping planes y parámetros ópticos a la escena real. El rig de cuatro cámaras es una disposición inicial de ejemplo, no un sistema automático de seguimiento.
 
-Después de arrastrar las cámaras a la escena, selecciónalas y pulsa **Agregar selección** o **Detectar escena** en el panel. Comprueba que aparecen en **Cámaras disponibles** y selecciona la cámara predeterminada. El generador no modifica ni reemplaza cámaras existentes.
+Después de arrastrar los prefabs a la escena, selecciona sus cámaras y pulsa **Agregar selección** o **Detectar escena**. Comprueba que aparecen en **Cámaras disponibles** y selecciona la cámara predeterminada. Mantén la cámara de juego separada: no le añadas `UnityStreamCaptureCamera` ni la registres en UnityStream.
+
+**Migración desde 0.6.0:** sustituye las antiguas referencias a cámaras de juego por los nuevos prefabs de captura. La cámara `MainCamera` ya no se registra automáticamente; el cliente requiere al menos una cámara con `UnityStreamCaptureCamera`.
 
 ## 5. Configuración del componente
 
@@ -168,7 +167,7 @@ El cliente registra el dispositivo mediante HTTP, abre WebSocket y mantiene hear
 | Width / Height | Resolución de captura general inicial |
 | Max Framerate | Límite de FPS configurado por fuente |
 
-Las cámaras deben estar activas y habilitadas para aparecer como seleccionables. La configuración por cámara permite definir nombre visible, estado enabled, ancho, alto y FPS máximo.
+Cada fuente debe ser un GameObject activo en la jerarquía con `Camera` y `UnityStreamCaptureCamera`. El componente `Camera` permanece deshabilitado cuando no transmite; el estado seleccionable se controla mediante `Camera Configurations`. La configuración por cámara permite definir nombre visible, habilitación, ancho, alto y FPS máximo.
 
 ### 5.3 Perfil de streaming
 
@@ -202,13 +201,13 @@ Cada espectador dispone de su propia `RTCPeerConnection`. El servidor asigna un 
 
 ### 6.2 Captura compartida
 
-La captura de una cámara se reutiliza entre espectadores que ven esa misma fuente/configuración. Cada peer recibe una referencia a la pista de la captura compartida. Cuando el último espectador deja de utilizarla, el cliente libera los recursos y restaura el `targetTexture` anterior.
+La captura de una cámara dedicada se reutiliza entre espectadores que ven esa misma fuente/configuración. Cada peer recibe una referencia a la pista compartida. UnityStream nunca llama a `SetActive`, cambia el tag ni cambia la cámara de juego. Cuando el último espectador deja de utilizar una fuente, libera la pista, restaura el `targetTexture` previo y deshabilita la cámara dedicada.
 
 ### 6.3 Cambio de cámara
 
-El visor solicita una cámara mediante señalización. El publisher valida que la cámara esté registrada y habilitada y actualiza la pista del sender. Cuando el runtime lo permite, usa `RTCRtpSender.ReplaceTrack` para evitar una nueva negociación SDP.
+El visor solicita una cámara mediante señalización. El publisher valida que la cámara dedicada esté registrada y habilitada y actualiza únicamente la pista del sender mediante `RTCRtpSender.ReplaceTrack` cuando está disponible.
 
-Cada visor puede seleccionar una cámara diferente sin cambiar la cámara de los demás.
+La selección no cambia la cámara activa del juego, no modifica `Camera.main` y no activa/desactiva las cámaras de gameplay. Cada visor puede seleccionar una fuente independiente. La cámara de juego y las cámaras de transmisión son objetos distintos.
 
 ### 6.4 Calidad por visor
 
