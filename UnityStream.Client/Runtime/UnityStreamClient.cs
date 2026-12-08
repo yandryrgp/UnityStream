@@ -174,6 +174,8 @@ namespace UnityStream.Client
             foreach (var session in _peers.Values)
                 if (session.CurrentCamera == camera)
                     SelectCameraForViewer(session, GetCameraId(replacementDefault));
+            foreach (var session in _peers.Values)
+                if (session.CurrentCamera == camera) return false;
             ReleaseCamera(camera);
             availableCameras.Remove(camera);
             cameraConfigurations.RemoveAll(x => x == null || x.camera == camera);
@@ -209,9 +211,17 @@ namespace UnityStream.Client
 
             config.enabled = isEnabled;
             if (!isEnabled)
+            {
                 foreach (var session in _peers.Values)
                     if (session.CurrentCamera == camera)
                         SelectCameraForViewer(session, GetCameraId(defaultCamera));
+                foreach (var session in _peers.Values)
+                    if (session.CurrentCamera == camera)
+                    {
+                        config.enabled = true;
+                        return false;
+                    }
+            }
             RefreshCameraCatalogs();
             return true;
         }
@@ -242,8 +252,17 @@ namespace UnityStream.Client
 
         public string GetDiagnosticsSummary()
         {
-            return "State=" + ConnectionState + "; Viewers=" + _peers.Count + "/" + maxViewers +
-                "; Cameras=" + _cameraCaptures.Count + "; AdaptiveBitrate=" + Mathf.RoundToInt(_adaptiveBitrateScale * 100f) + "%";
+            var summary = new StringBuilder();
+            summary.Append("State=").Append(ConnectionState)
+                .Append("; Viewers=").Append(_peers.Count).Append('/').Append(maxViewers)
+                .Append("; Captures=").Append(_cameraCaptures.Count)
+                .Append("; LocalBitrateScale=").Append(Mathf.RoundToInt(_adaptiveBitrateScale * 100f)).Append('%');
+            foreach (var session in _peers.Values)
+                summary.AppendLine().Append(session.ViewerId)
+                    .Append(" | Camera=").Append(session.CurrentCamera != null ? session.CurrentCamera.name : "none")
+                    .Append(" | Quality=").Append(session.Quality)
+                    .Append(" | NetworkScale=").Append(Mathf.RoundToInt(session.NetworkScale * 100f)).Append('%');
+            return summary.ToString();
         }
 
         public IEnumerator TestServerConnection(Action<bool, string> completed)
