@@ -94,11 +94,11 @@ button:focus-visible,select:focus-visible{outline:2px solid #36c2a1;outline-offs
  const message=document.getElementById("message"),video=document.getElementById("remoteVideo"),playButton=document.getElementById("playButton");
  const connection=document.getElementById("connection"),connectionText=document.getElementById("connectionText");
  const statsPanel=document.getElementById("stats"),cameraSelect=document.getElementById("cameraSelect"),qualitySelect=document.getElementById("qualitySelect"),fullscreenButton=document.getElementById("fullscreenButton");
- let socket=null,peer=null,publisherId=null,pendingIce=[],statsTimer=null,lastStats=null,fitMode="contain",lastNetworkReport=0,lastNetworkLost=null,lastNetworkReceived=null,parentClientCount=null;
+ let socket=null,peer=null,publisherId=null,pendingIce=[],statsTimer=null,lastStats=null,fitMode="contain",lastNetworkReport=0,lastNetworkLost=null,lastNetworkReceived=null,parentClientCount=null,streamActive=true;
  const report=(text,state="waiting")=>{
   message.textContent=text;message.classList.toggle("hidden",state==="connected");try{if(window.parent!==window)window.parent.postMessage({type:"unitystream:viewer-status",state,message:text},location.origin);}catch{}
   connection.className="live "+(state==="connected"?"connected":state==="error"?"error":"");
-  connectionText.textContent=state==="connected"?"TRANSMITIENDO":state==="error"?"SIN CONEXIÓN":"CONECTANDO";
+  connectionText.textContent=state==="connected"?"TRANSMITIENDO":state==="error"?"SIN CONEXIÓN":state==="paused"?"EN PAUSA":"CONECTANDO";
   try{window.chrome?.webview?.postMessage(text);}catch{}
  };
  const showPlayButton=()=>playButton.classList.add("visible");
@@ -195,6 +195,16 @@ button:focus-visible,select:focus-visible{outline:2px solid #36c2a1;outline-offs
 
  window.addEventListener("message",event=>{
   if(window.parent===window||event.origin!==location.origin||event.source!==window.parent)return;
+  if(event.data?.type==="unitystream:stream-state"){
+   const nextActive=event.data.active!==false;
+   if(nextActive===streamActive)return;
+   streamActive=nextActive;
+   if(!publisherId)return;
+   send({type:streamActive?"resume_stream":"pause_stream",targetId:publisherId});
+   if(!streamActive){stopStats();video.pause();report("Transmisión pausada por este espectador. La vista múltiple puede reanudarla.","paused");}
+   else{report("Reanudando recepción de vídeo…","waiting");if(video.srcObject){tryPlayVideo();startStats();}}
+   return;
+  }
   if(event.data?.type!=="unitystream:client-count")return;
   const count=Number(event.data.count);
   if(!Number.isFinite(count))return;
@@ -243,7 +253,7 @@ button:focus-visible,select:focus-visible{outline:2px solid #36c2a1;outline-offs
    else if(data.type==="offer"){
     publisherId=data.from;createPeer();await peer.setRemoteDescription({type:"offer",sdp:data.sdp});await flushIce();
     const answer=await peer.createAnswer();await peer.setLocalDescription(answer);
-    send({type:"answer",targetId:publisherId,sdp:peer.localDescription.sdp});report("Oferta recibida. Configurando reproducción…");
+    send({type:"answer",targetId:publisherId,sdp:peer.localDescription.sdp});if(!streamActive)send({type:"pause_stream",targetId:publisherId});report(streamActive?"Oferta recibida. Configurando reproducción…":"Vídeo pausado para este espectador.","waiting");
    }else if(data.type==="ice"){
     const candidate={candidate:data.candidate,sdpMid:data.sdpMid,sdpMLineIndex:data.sdpMLineIndex};
     if(peer?.remoteDescription)await peer.addIceCandidate(candidate);else pendingIce.push(candidate);
