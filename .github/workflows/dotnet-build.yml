@@ -33,3 +33,6 @@ jobs:
 
       - name: Build Windows Forms example
         run: dotnet build .\Examples\WindowsForms\UnityStream.Example.WinForms.csproj --configuration Release
+
+      - name: Build Windows Forms desktop app
+        run: dotnet build .\UnityStream.WinForms\UnityStream.WinForms.csproj --configuration Release
