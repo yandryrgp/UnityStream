@@ -50,6 +50,29 @@ namespace UnityStream.Client
             Quality
         }
 
+        private void OnValidate()
+        {
+            width = Mathf.Clamp(width, 320, 1920);
+            height = Mathf.Clamp(height, 240, 1080);
+            heartbeatIntervalSeconds = Mathf.Clamp(heartbeatIntervalSeconds, 3f, 10f);
+
+            if (availableCameras == null)
+                availableCameras = new List<Camera>();
+
+            var seen = new HashSet<Camera>();
+            for (var i = availableCameras.Count - 1; i >= 0; i--)
+            {
+                var camera = availableCameras[i];
+                if (camera == null || !seen.Add(camera))
+                    availableCameras.RemoveAt(i);
+            }
+
+            if (defaultCamera != null && !availableCameras.Contains(defaultCamera))
+                availableCameras.Insert(0, defaultCamera);
+            else if (defaultCamera == null && availableCameras.Count > 0)
+                defaultCamera = availableCameras[0];
+        }
+
         private readonly ConcurrentQueue<SignalMessage> _incoming = new();
         private readonly SemaphoreSlim _sendLock = new(1, 1);
         private readonly Dictionary<string, PeerSession> _peers = new();
