@@ -84,6 +84,7 @@ El objetivo de validación es 4–10 espectadores simultáneos. No se considera 
 - Los espectadores solo reciben cámaras habilitadas y disponibles.
 - Las fuentes también pueden registrarse o retirarse en tiempo de ejecución mediante `RegisterCamera`, `UnregisterCamera` y `SetCameraEnabled`; `SetDefaultCamera` cambia la cámara inicial para nuevos espectadores.
 - Las capturas de una misma cámara/configuración se reutilizan mientras tengan espectadores.
+- Cuando el último espectador deja de usar una cámara, se libera su pista y se restaura el `targetTexture` anterior; el heartbeat de presencia permanece activo.
 - Cada espectador puede cambiar de cámara sin cambiar la selección de los demás.
 - Las resoluciones distintas de una cámara se configuran por fuente; los espectadores que comparten esa cámara comparten esa captura.
 
@@ -106,6 +107,24 @@ El componente expone eventos `ConnectionStateChanged`, `ViewerConnected`, `Viewe
 - `TestServerConnection(callback)`
 
 El Inspector personalizado muestra estado, espectadores y capturas activas durante Play Mode, permite copiar el Device ID, probar el servidor y solicitar reconexión.
+
+Ejemplo de suscripción a eventos desde otro componente:
+
+```csharp
+private void OnEnable()
+{
+    streamClient.ConnectionStateChanged += OnConnectionStateChanged;
+    streamClient.ViewerConnected += OnViewerConnected;
+    streamClient.ViewerDisconnected += OnViewerDisconnected;
+}
+
+private void OnDisable()
+{
+    streamClient.ConnectionStateChanged -= OnConnectionStateChanged;
+    streamClient.ViewerConnected -= OnViewerConnected;
+    streamClient.ViewerDisconnected -= OnViewerDisconnected;
+}
+```
 
 ### Recomendación de validación 0.5.0
 1. Probar registro con el servidor apagado y encenderlo después; confirmar que el cliente se recupera sin reiniciar Unity.
