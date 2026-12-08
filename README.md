@@ -26,6 +26,7 @@ UnityStream/
 - Relay WebSocket para mensajes SDP offer/answer e ICE candidates.
 - Reproductor web con `RTCPeerConnection`.
 - Cliente Unity para registrar el emisor, publicar cámaras de captura dedicadas (separadas de la cámara de gameplay) y negociar sesiones WebRTC independientes por espectador.
+- En el dashboard, al ampliar un cliente se pausa el vídeo de los demás únicamente para ese espectador; al restaurar la vista múltiple, se reanuda la recepción sin afectar a otros espectadores.
 - Herramientas de Editor Unity: panel de control, Inspector personalizado y generador de prefabs reutilizables de cámara.
 - Ejemplo independiente de integración Windows Forms y guía para Unity 6.
 - El vídeo se transmite directamente entre Unity y WebView2; el servidor no procesa medios.
