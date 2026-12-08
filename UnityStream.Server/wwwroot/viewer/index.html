@@ -74,8 +74,8 @@ button:focus-visible,select:focus-visible{outline:2px solid #36c2a1;outline-offs
  const deviceId=new URLSearchParams(location.search).get("deviceId");
  const message=document.getElementById("message"),video=document.getElementById("remoteVideo"),playButton=document.getElementById("playButton");
  const connection=document.getElementById("connection"),connectionText=document.getElementById("connectionText");
- const statsPanel=document.getElementById("stats"),cameraSelect=document.getElementById("cameraSelect"),qualitySelect=document.getElementById("qualitySelect");
- let socket=null,peer=null,publisherId=null,pendingIce=[],statsTimer=null,lastStats=null,fitMode="contain",lastNetworkReport=0,lastNetworkLost=null,lastNetworkReceived=null;
+ const statsPanel=document.getElementById("stats"),cameraSelect=document.getElementById("cameraSelect"),qualitySelect=document.getElementById("qualitySelect"),fullscreenButton=document.getElementById("fullscreenButton");
+ let socket=null,peer=null,publisherId=null,pendingIce=[],statsTimer=null,lastStats=null,fitMode="contain",lastNetworkReport=0,lastNetworkLost=null,lastNetworkReceived=null,parentClientCount=null;
  const report=(text,state="waiting")=>{
   message.textContent=text;message.classList.toggle("hidden",state==="connected");try{if(window.parent!==window)window.parent.postMessage({type:"unitystream:viewer-status",state,message:text},location.origin);}catch{}
   connection.className="live "+(state==="connected"?"connected":state==="error"?"error":"");
@@ -169,6 +169,15 @@ button:focus-visible,select:focus-visible{outline:2px solid #36c2a1;outline-offs
  document.getElementById("fitButton").addEventListener("click",()=>{
   fitMode=fitMode==="contain"?"cover":"contain";video.style.objectFit=fitMode;
   document.getElementById("fitButton").textContent=fitMode==="contain"?"Ajustar":"Rellenar";
+ });
+ window.addEventListener("message",event=>{
+  if(window.parent===window||event.origin!==location.origin||event.source!==window.parent)return;
+  if(event.data?.type!=="unitystream:client-count")return;
+  const count=Number(event.data.count);
+  if(!Number.isFinite(count))return;
+  parentClientCount=count;
+  fullscreenButton.disabled=count<=1;
+  fullscreenButton.title=count<=1?"Disponible cuando haya más de un cliente conectado":"Pantalla completa";
  });
  document.getElementById("fullscreenButton").addEventListener("click",async()=>{
   try{
