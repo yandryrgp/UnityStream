@@ -126,7 +126,7 @@ public sealed class SignalingBroker
                 _viewers.TryGetValue(targetId, out var viewer) && viewer.DeviceId == sender.DeviceId)
                 target = viewer;
             else if (sender.Role == "viewer" &&
-                     (type is "answer" or "select_camera" or "set_quality") &&
+                     (type is "answer" or "select_camera" or "set_quality" or "network_quality") &&
                      _publishers.TryGetValue(sender.DeviceId, out var publisher) && publisher.Id == targetId)
                 target = publisher;
             else if (type == "ice")
@@ -151,7 +151,7 @@ public sealed class SignalingBroker
                 ["from"] = sender.Id
             };
 
-            foreach (var field in new[] { "sdp", "candidate", "sdpMid", "sdpMLineIndex", "cameraId", "cameras", "quality", "message" })
+            foreach (var field in new[] { "sdp", "candidate", "sdpMid", "sdpMLineIndex", "cameraId", "cameras", "quality", "message", "rttMs", "lossPercent" })
             {
                 if (root.TryGetProperty(field, out var value))
                     forwarded[field] = JsonElementToObject(value);
