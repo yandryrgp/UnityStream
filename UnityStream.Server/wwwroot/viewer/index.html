@@ -95,7 +95,7 @@ button:focus-visible,select:focus-visible{outline:2px solid #36c2a1;outline-offs
  const closePeer=()=>{
   stopStats();
   if(peer){peer.onicecandidate=null;peer.ontrack=null;peer.onconnectionstatechange=null;peer.oniceconnectionstatechange=null;peer.close();peer=null;}
-  pendingIce=[];video.srcObject=null;
+  pendingIce=[];video.srcObject=null;lastNetworkLost=null;lastNetworkReceived=null;lastNetworkReport=0;
  };
  const flushIce=async()=>{if(!peer?.remoteDescription)return;for(const candidate of pendingIce.splice(0))await peer.addIceCandidate(candidate);};
  const createPeer=()=>{
