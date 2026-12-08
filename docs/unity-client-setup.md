@@ -19,13 +19,18 @@ El paquete declara `com.unity.webrtc 3.0.0` y referencia el assembly `Unity.WebR
 
 1. Crea un GameObject vacío llamado `UnityStream`.
 2. Añade el componente `UnityStreamClient`.
-3. Añade el componente `UnityStreamPublisher`.
-4. Arrastra la cámara que quieres transmitir al campo **Capture Camera**. Si se deja vacío, se intenta usar `Camera.main`.
-5. En **Server Base Url**, introduce la IP LAN del servidor, por ejemplo `http://192.168.1.20:5080`.
-6. Mantén inicialmente 1280×720.
-7. Ejecuta el servidor y luego Play en Unity.
+3. Añade únicamente el componente **UnityStreamClient** al GameObject.
+4. En **Available Cameras**, agrega las cámaras que quieras ofrecer a los espectadores.
+5. Selecciona **Default Camera** para elegir la cámara inicial.
+6. En **Server Base Url**, introduce la IP LAN del servidor, por ejemplo `http://192.168.1.20:5080`.
+7. Mantén inicialmente 1280×720 y el perfil **Performance**.
+8. Ejecuta el servidor y luego Play en Unity.
 
-El componente publisher registra el emisor, abre WebSocket en `/ws/signaling`, crea una conexión WebRTC independiente por cada visor y publica la cámara. La captura de vídeo se crea una sola vez y se comparte entre las conexiones; cada visor mantiene su propia negociación SDP/ICE. El servidor solo retransmite señalización; no recibe los paquetes de vídeo.\n\n### Perfil de transmisión\n\nEl perfil se configura en el Inspector, en **Streaming Performance**:\n\n| Perfil | Captura inicial | FPS máximos | Bitrate máximo por espectador |\n|---|---:|---:|---:|\n| Performance (predeterminado) | 1280×720 | 30 | 1.5 Mbps |\n| Balanced | 1280×720 | 30 | 2.5 Mbps |\n| Quality | 1280×720 | 30 | 4 Mbps |\n\nEl límite de bitrate se aplica individualmente a cada `RTCRtpSender`. Por tanto, el tráfico total de subida puede crecer aproximadamente con el número de espectadores (por ejemplo, 4 espectadores con el perfil Performance pueden requerir hasta unos 6 Mbps, sin contar sobrecarga). El límite es un máximo, no una tasa garantizada. El emisor sincroniza la cadencia de vídeo con el bucle de Unity al conectarse ICE.\n\nEstos valores son límites iniciales de configuración, no resultados de benchmarks. Hay que medirlos con una build real y ajustar según GPU/CPU, códec y red.
+El componente único registra el dispositivo, mantiene la presencia, abre WebSocket y publica las cámaras. No agregues el antiguo componente `UnityStreamPublisher`: su funcionalidad ya está integrada en `UnityStreamClient`.
+
+### Selección individual de cámaras
+
+El visor web incluye un selector **CÁMARA**. Cada espectador puede cambiar su cámara sin afectar a los demás. La captura se comparte entre los espectadores que estén viendo la misma cámara y se libera cuando ya nadie la utiliza. El cambio utiliza `RTCRtpSender.ReplaceTrack` sin crear una nueva negociación SDP cuando el runtime lo admite. El servidor solo retransmite señalización; no recibe los paquetes de vídeo.\n\n### Perfil de transmisión\n\nEl perfil se configura en el Inspector, en **Streaming Performance**:\n\n| Perfil | Captura inicial | FPS máximos | Bitrate máximo por espectador |\n|---|---:|---:|---:|\n| Performance (predeterminado) | 1280×720 | 30 | 1.5 Mbps |\n| Balanced | 1280×720 | 30 | 2.5 Mbps |\n| Quality | 1280×720 | 30 | 4 Mbps |\n\nEl límite de bitrate se aplica individualmente a cada `RTCRtpSender`. Por tanto, el tráfico total de subida puede crecer aproximadamente con el número de espectadores (por ejemplo, 4 espectadores con el perfil Performance pueden requerir hasta unos 6 Mbps, sin contar sobrecarga). El límite es un máximo, no una tasa garantizada. El emisor sincroniza la cadencia de vídeo con el bucle de Unity al conectarse ICE.\n\nEstos valores son límites iniciales de configuración, no resultados de benchmarks. Hay que medirlos con una build real y ajustar según GPU/CPU, códec y red.
 
 ## Abrir el vídeo desde WPF
 
