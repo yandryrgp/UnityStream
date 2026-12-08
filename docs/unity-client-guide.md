@@ -447,3 +447,24 @@ Al actualizar el paquete:
 - [Protocolo WebSocket de señalización](signaling-protocol.md)
 - [Ejemplo Unity 6](../Examples/Unity/README.md)
 - [Unity WebRTC](https://github.com/Unity-Technologies/com.unity.webrtc)
+
+## Configuración de conexión mediante INI
+
+El paquete incluye una plantilla en `UnityStream.Client/Runtime/Resources/Config/config.ini`.
+Al iniciar por primera vez, el cliente crea una copia editable en:
+
+`Application.persistentDataPath/Config/config.ini`
+
+Ejemplo:
+
+```ini
+[UnityStream]
+serverUrl=http://localhost:5080
+clientName=Mi proyecto Unity
+```
+
+- `serverUrl`: URL base de `UnityStream.Server`, sin barra final obligatoria.
+- `clientName`: nombre que aparecerá en los paneles de espectadores. Si queda vacío, se usa el nombre automático del dispositivo/proyecto.
+- Los valores se leen automáticamente al iniciar el componente `UnityStreamClient`.
+- Para guardar cambios realizados desde código, llama a `SaveConfiguration()` después de modificar la configuración del componente, o usa `UpdateConnectionConfiguration(url, nombre)` para actualizar y guardar ambos valores.
+- En una compilación, `Resources` es contenido empaquetado y no es escribible. Por eso la copia persistente es el archivo que debe editarse en el equipo donde se ejecuta la aplicación.
