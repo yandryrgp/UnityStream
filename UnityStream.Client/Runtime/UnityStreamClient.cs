@@ -151,41 +151,20 @@ namespace UnityStream.Client
 
         private IEnumerator RegisterAndConnect()
         {
+            if (_connectionLoopRunning) yield break;
+            _connectionLoopRunning = true;
             serverBaseUrl = serverBaseUrl.Trim().TrimEnd('/');
             if (!Uri.TryCreate(serverBaseUrl, UriKind.Absolute, out var serverUri) ||
                 (serverUri.Scheme != Uri.UriSchemeHttp && serverUri.Scheme != Uri.UriSchemeHttps))
             {
                 Debug.LogError("[UnityStream] Server URL must use http or https.");
+                SetConnectionState(UnityStreamConnectionState.Error);
+                _connectionLoopRunning = false;
                 yield break;
             }
 
-            var register = new RegisterRequest
-            {
-                deviceId = _deviceId,
-                deviceName = string.IsNullOrWhiteSpace(deviceNameOverride)
-                    ? GetDefaultDeviceName()
-                    : deviceNameOverride.Trim(),
-                applicationVersion = Application.version
-            };
-
-            var json = JsonUtility.ToJson(register);
-            using (var request = new UnityWebRequest(serverBaseUrl + "/api/devices/register", "POST"))
-            {
-                request.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(json));
-                request.downloadHandler = new DownloadHandlerBuffer();
-                request.SetRequestHeader("Content-Type", "application/json");
-                request.timeout = 8;
-                yield return request.SendWebRequest();
-
-                if (request.result != UnityWebRequest.Result.Success)
-                {
-                    Debug.LogError("[UnityStream] Device registration failed: " + request.error);
-                    yield break;
-                }
-            }
-
-            StartCoroutine(HeartbeatLoop());
-
+            var delay = Mathf.Max(1f, reconnectInitialDelaySeconds);
+            var hadConnected = false;
             var builder = new UriBuilder(serverUri)
             {
                 Scheme = serverUri.Scheme == Uri.UriSchemeHttps ? "wss" : "ws",
@@ -193,20 +172,79 @@ namespace UnityStream.Client
                 Query = "role=publisher&deviceId=" + Uri.EscapeDataString(_deviceId)
             };
 
-            _socket = new ClientWebSocket();
-            var connectTask = _socket.ConnectAsync(builder.Uri, _cancellation.Token);
-            while (!connectTask.IsCompleted)
-                yield return null;
-
-            if (connectTask.IsFaulted || connectTask.IsCanceled)
+            while (_cancellation != null && !_cancellation.IsCancellationRequested)
             {
-                Debug.LogError("[UnityStream] Signaling connection failed: " +
-                    (connectTask.Exception?.GetBaseException().Message ?? "Connection cancelled."));
-                yield break;
+                SetConnectionState(hadConnected ? UnityStreamConnectionState.Reconnecting : UnityStreamConnectionState.Connecting);
+                var register = new RegisterRequest
+                {
+                    deviceId = _deviceId,
+                    deviceName = string.IsNullOrWhiteSpace(deviceNameOverride) ? GetDefaultDeviceName() : deviceNameOverride.Trim(),
+                    applicationVersion = Application.version
+                };
+
+                using (var request = new UnityWebRequest(serverBaseUrl + "/api/devices/register", "POST"))
+                {
+                    request.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(JsonUtility.ToJson(register)));
+                    request.downloadHandler = new DownloadHandlerBuffer();
+                    request.SetRequestHeader("Content-Type", "application/json");
+                    request.timeout = 8;
+                    yield return request.SendWebRequest();
+                    if (request.result != UnityWebRequest.Result.Success)
+                    {
+                        Debug.LogWarning("[UnityStream] Registration failed: " + request.error);
+                        if (!automaticReconnection) break;
+                        yield return new WaitForSecondsRealtime(delay);
+                        delay = Mathf.Min(delay * 2f, reconnectMaximumDelaySeconds);
+                        continue;
+                    }
+                }
+
+                if (!_heartbeatStarted)
+                {
+                    _heartbeatStarted = true;
+                    StartCoroutine(HeartbeatLoop());
+                }
+
+                var socket = new ClientWebSocket();
+                var connectTask = socket.ConnectAsync(builder.Uri, _cancellation.Token);
+                while (!connectTask.IsCompleted && !_cancellation.IsCancellationRequested) yield return null;
+
+                if (connectTask.IsFaulted || connectTask.IsCanceled || socket.State != WebSocketState.Open)
+                {
+                    Debug.LogWarning("[UnityStream] Signaling connection failed: " +
+                        (connectTask.Exception?.GetBaseException().Message ?? "Connection cancelled."));
+                    socket.Dispose();
+                    if (!automaticReconnection) break;
+                    yield return new WaitForSecondsRealtime(delay);
+                    delay = Mathf.Min(delay * 2f, reconnectMaximumDelaySeconds);
+                    continue;
+                }
+
+                _socket = socket;
+                hadConnected = true;
+                delay = Mathf.Max(1f, reconnectInitialDelaySeconds);
+                SetConnectionState(UnityStreamConnectionState.Connected);
+                Debug.Log("[UnityStream] Publisher connected. DeviceId: " + _deviceId + ". Waiting for viewers.");
+                _ = ReceiveLoopAsync(socket, _cancellation.Token);
+
+                while (socket.State == WebSocketState.Open && _cancellation != null && !_cancellation.IsCancellationRequested)
+                    yield return null;
+
+                if (_cancellation == null || _cancellation.IsCancellationRequested) break;
+                SetConnectionState(UnityStreamConnectionState.Reconnecting);
+                foreach (var viewerId in new List<string>(_peers.Keys)) RemovePeer(viewerId);
+                try { socket.Abort(); socket.Dispose(); } catch { }
+                if (ReferenceEquals(_socket, socket)) _socket = null;
+                if (!automaticReconnection) break;
+                yield return new WaitForSecondsRealtime(delay);
+                delay = Mathf.Min(delay * 2f, reconnectMaximumDelaySeconds);
             }
 
-            Debug.Log("[UnityStream] Publisher connected. DeviceId: " + _deviceId + ". Waiting for viewers.");
-            _ = ReceiveLoopAsync(_cancellation.Token);
+            _connectionLoopRunning = false;
+            if (_cancellation == null || _cancellation.IsCancellationRequested)
+                SetConnectionState(UnityStreamConnectionState.Stopped);
+            else if (!automaticReconnection)
+                SetConnectionState(UnityStreamConnectionState.Error);
         }
 
         private IEnumerator HeartbeatLoop()
@@ -706,20 +744,20 @@ namespace UnityStream.Client
             _cameraCaptures.Clear();
         }
 
-        private async Task ReceiveLoopAsync(CancellationToken cancellationToken)
+        private async Task ReceiveLoopAsync(ClientWebSocket socket, CancellationToken cancellationToken)
         {
             var buffer = new byte[8192];
 
             try
             {
-                while (_socket != null && _socket.State == WebSocketState.Open && !cancellationToken.IsCancellationRequested)
+                while (socket != null && socket.State == WebSocketState.Open && !cancellationToken.IsCancellationRequested)
                 {
                     using var stream = new MemoryStream();
                     WebSocketReceiveResult result;
 
                     do
                     {
-                        result = await _socket.ReceiveAsync(new ArraySegment<byte>(buffer), cancellationToken);
+                        result = await socket.ReceiveAsync(new ArraySegment<byte>(buffer), cancellationToken);
                         if (result.MessageType == WebSocketMessageType.Close)
                             return;
 
@@ -739,7 +777,10 @@ namespace UnityStream.Client
             catch (Exception ex)
             {
                 if (!cancellationToken.IsCancellationRequested)
+                {
                     Debug.LogWarning("[UnityStream] Signaling receive loop ended: " + ex.Message);
+                    try { socket?.Abort(); } catch { }
+                }
             }
         }
 
@@ -790,6 +831,7 @@ namespace UnityStream.Client
                 _socket.Dispose();
                 _socket = null;
             }
+            SetConnectionState(UnityStreamConnectionState.Stopped);
 
             // Do not dispose the semaphore here: an in-flight async send may still
             // execute its finally block and release it after this component is destroyed.
