@@ -283,6 +283,33 @@ namespace UnityStream.Client
             return summary.ToString();
         }
 
+        /// <summary>
+        /// Guarda la URL del servidor y el nombre visible del cliente en Config/config.ini.
+        /// </summary>
+        public void SaveConfiguration()
+        {
+            UnityStreamConfiguration.Save(serverBaseUrl, deviceNameOverride);
+        }
+
+        /// <summary>
+        /// Actualiza y persiste la configuración de conexión.
+        /// </summary>
+        public bool UpdateConnectionConfiguration(string serverUrl, string clientName)
+        {
+            if (!Uri.TryCreate((serverUrl ?? string.Empty).Trim(), UriKind.Absolute, out var uri) ||
+                (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
+            {
+                Debug.LogError("[UnityStream] La URL debe comenzar con http:// o https://.");
+                return false;
+            }
+
+            serverBaseUrl = uri.ToString().TrimEnd('/');
+            deviceNameOverride = (clientName ?? string.Empty).Trim();
+            UnityStreamConfiguration.Save(serverBaseUrl, deviceNameOverride);
+            Diagnostic?.Invoke("Configuración guardada en Config/config.ini.");
+            return true;
+        }
+
         public IEnumerator TestServerConnection(Action<bool, string> completed)
         {
             var baseUrl = (serverBaseUrl ?? string.Empty).Trim().TrimEnd('/');
@@ -299,6 +326,10 @@ namespace UnityStream.Client
 
         private void Start()
         {
+            var savedConfiguration = UnityStreamConfiguration.Load(serverBaseUrl, deviceNameOverride);
+            serverBaseUrl = savedConfiguration.ServerUrl;
+            deviceNameOverride = savedConfiguration.ClientName;
+
             if (availableCameras == null) availableCameras = new List<Camera>();
             if (cameraConfigurations == null) cameraConfigurations = new List<CameraConfiguration>();
             for (var i = availableCameras.Count - 1; i >= 0; i--)
