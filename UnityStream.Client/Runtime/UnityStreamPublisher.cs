@@ -203,47 +203,61 @@ namespace UnityStream.Client
                 });
             };
 
+            RTCSessionDescriptionAsyncOperation offerOperation;
             try
             {
                 // The same captured video track is attached to each independent peer.
                 peer.AddTrack(_videoTrack);
-
-                var offerOperation = peer.CreateOffer();
-                yield return offerOperation;
-
-                if (offerOperation.IsError)
-                {
-                    Debug.LogError("[UnityStream] CreateOffer failed for " + viewerId + ": " + offerOperation.Error.message);
-                    RemovePeer(viewerId);
-                    yield break;
-                }
-
-                var description = offerOperation.Desc;
-                var localOperation = peer.SetLocalDescription(ref description);
-                yield return localOperation;
-
-                if (localOperation.IsError)
-                {
-                    Debug.LogError("[UnityStream] SetLocalDescription failed for " + viewerId + ": " + localOperation.Error.message);
-                    RemovePeer(viewerId);
-                    yield break;
-                }
-
-                SendSignal(new SignalMessage
-                {
-                    type = "offer",
-                    targetId = viewerId,
-                    sdp = description.sdp
-                });
-
-                Debug.Log("[UnityStream] WebRTC offer sent to viewer " + viewerId +
-                    ". Active viewers: " + _peers.Count);
+                offerOperation = peer.CreateOffer();
             }
             catch (Exception ex)
             {
-                Debug.LogError("[UnityStream] Could not create viewer session " + viewerId + ": " + ex.Message);
+                Debug.LogError("[UnityStream] Could not start offer creation for " + viewerId + ": " + ex.Message);
                 RemovePeer(viewerId);
+                yield break;
             }
+
+            // Unity coroutines cannot yield inside a try block that has a catch clause.
+            yield return offerOperation;
+
+            if (offerOperation.IsError)
+            {
+                Debug.LogError("[UnityStream] CreateOffer failed for " + viewerId + ": " + offerOperation.Error.message);
+                RemovePeer(viewerId);
+                yield break;
+            }
+
+            var description = offerOperation.Desc;
+            RTCSetSessionDescriptionAsyncOperation localOperation;
+            try
+            {
+                localOperation = peer.SetLocalDescription(ref description);
+            }
+            catch (Exception ex)
+            {
+                Debug.LogError("[UnityStream] Could not set local description for " + viewerId + ": " + ex.Message);
+                RemovePeer(viewerId);
+                yield break;
+            }
+
+            yield return localOperation;
+
+            if (localOperation.IsError)
+            {
+                Debug.LogError("[UnityStream] SetLocalDescription failed for " + viewerId + ": " + localOperation.Error.message);
+                RemovePeer(viewerId);
+                yield break;
+            }
+
+            SendSignal(new SignalMessage
+            {
+                type = "offer",
+                targetId = viewerId,
+                sdp = description.sdp
+            });
+
+            Debug.Log("[UnityStream] WebRTC offer sent to viewer " + viewerId +
+                ". Active viewers: " + _peers.Count);
         }
 
         private IEnumerator ApplyAnswer(PeerSession session, string sdp)
