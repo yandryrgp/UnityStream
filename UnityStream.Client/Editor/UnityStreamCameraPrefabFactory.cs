@@ -10,9 +10,9 @@ namespace UnityStream.Client.Editor
 
         public static void CreateStandardPrefabs()
         {
-            var mainPath = PrefabFolder + "/UnityStream_MainCamera.prefab";
-            var secondaryPath = PrefabFolder + "/UnityStream_SecondaryCamera.prefab";
-            var rigPath = PrefabFolder + "/UnityStream_FourCameraRig.prefab";
+            var mainPath = PrefabFolder + "/UnityStream_CaptureCamera.prefab";
+            var secondaryPath = PrefabFolder + "/UnityStream_SecondaryCaptureCamera.prefab";
+            var rigPath = PrefabFolder + "/UnityStream_FourCameraCaptureRig.prefab";
             var hasExisting = AssetDatabase.LoadAssetAtPath<GameObject>(mainPath) != null ||
                               AssetDatabase.LoadAssetAtPath<GameObject>(secondaryPath) != null ||
                               AssetDatabase.LoadAssetAtPath<GameObject>(rigPath) != null;
@@ -24,8 +24,8 @@ namespace UnityStream.Client.Editor
             EnsureFolder("Assets/UnityStream");
             EnsureFolder(PrefabFolder);
 
-            CreateCameraPrefab("UnityStream_MainCamera", "MainCamera", 0f, 60f);
-            CreateCameraPrefab("UnityStream_SecondaryCamera", "Untagged", 1f, 60f);
+            CreateCameraPrefab("UnityStream_CaptureCamera", 0f, 60f);
+            CreateCameraPrefab("UnityStream_SecondaryCaptureCamera", 1f, 60f);
             CreateCameraRigPrefab();
 
             AssetDatabase.SaveAssets();
@@ -35,20 +35,20 @@ namespace UnityStream.Client.Editor
             if (createdPrefab != null) EditorGUIUtility.PingObject(createdPrefab);
         }
 
-        private static void CreateCameraPrefab(string assetName, string tag, float depth, float fieldOfView)
+        private static void CreateCameraPrefab(string assetName, float depth, float fieldOfView)
         {
             var path = PrefabFolder + "/" + assetName + ".prefab";
             var root = new GameObject(assetName);
             try
             {
                 var camera = root.AddComponent<Camera>();
-                camera.tag = tag;
                 camera.depth = depth;
                 camera.fieldOfView = fieldOfView;
                 camera.clearFlags = CameraClearFlags.Skybox;
                 camera.nearClipPlane = 0.1f;
                 camera.farClipPlane = 1000f;
-                camera.enabled = true;
+                camera.enabled = false;
+                root.AddComponent<UnityStreamCaptureCamera>();
                 PrefabUtility.SaveAsPrefabAsset(root, path);
             }
             finally
@@ -82,6 +82,8 @@ namespace UnityStream.Client.Editor
                     camera.nearClipPlane = 0.1f;
                     camera.farClipPlane = 1000f;
                     camera.depth = i;
+                    camera.enabled = false;
+                    cameraObject.AddComponent<UnityStreamCaptureCamera>();
                 }
                 PrefabUtility.SaveAsPrefabAsset(root, PrefabFolder + "/" + assetName + ".prefab");
             }
