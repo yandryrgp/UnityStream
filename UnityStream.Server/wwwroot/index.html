@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark">
+<title>UnityStream · Centro de monitoreo</title>
+<style>
+:root{font-family:Inter,"Segoe UI",Arial,sans-serif;color:#e8eef6;background:#080d14}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -20%,#18283a,#080d14 65%)}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:15px 22px;background:#0b1420ed;border-bottom:1px solid #243449;backdrop-filter:blur(16px)}
+.brand{font-weight:800;letter-spacing:.09em}.brand span{color:#37c5aa}.sub{display:block;color:#8194aa;font-size:11px;font-weight:500;letter-spacing:0;margin-top:3px}
+.toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}button,select{border:1px solid #30445b;border-radius:9px;padding:9px 12px;background:#111e2d;color:#e5edf6;font:600 12px "Segoe UI",sans-serif}button{cursor:pointer}button:hover{background:#1b3046}.primary{background:#176b62;border-color:#238b7e}
+main{padding:18px 20px}.summary{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:15px}.pill{padding:8px 11px;border:1px solid #26394e;border-radius:9px;background:#0d1724;color:#9fb0c3;font-size:12px}.pill strong{color:#e8f1fa;margin-left:5px}.hint{margin-left:auto;color:#74879d;font-size:11px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(260px,calc((100vh - 190px)/2));gap:12px;min-height:300px}
+.grid.layout-1{grid-template-columns:1fr;grid-auto-rows:minmax(65vh,1fr)}.grid.layout-2{grid-template-columns:repeat(2,minmax(0,1fr))}.grid.layout-4{grid-template-columns:repeat(2,minmax(0,1fr))}.grid.layout-6{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(220px,calc((100vh - 190px)/2))}.grid.layout-9{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(190px,calc((100vh - 190px)/3))}.grid.layout-16{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(160px,calc((100vh - 190px)/4))}
+.tile{position:relative;min-width:0;min-height:0;overflow:hidden;border:1px solid #26384c;border-radius:13px;background:#05090f;box-shadow:0 12px 32px #0004;transition:grid-column .18s,grid-row .18s,border-color .18s}
+.tile.focused{grid-column:1/-1;grid-row:span 2;min-height:65vh;border-color:#39bda8}
+.tile iframe{display:block;width:100%;height:100%;min-height:inherit;border:0;background:#070b12}
+.tile-label{position:absolute;top:9px;left:9px;z-index:3;max-width:70%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:6px 9px;border:1px solid #31465d;border-radius:7px;background:#091321dd;color:#dce8f5;font-size:11px;font-weight:700;pointer-events:none}
+.tile-tools{position:absolute;top:8px;right:8px;z-index:4;display:flex;gap:5px}.tile-tools button{padding:6px 8px;background:#0b1725e8;font-size:10px}
+.empty{grid-column:1/-1;display:grid;place-items:center;min-height:45vh;border:1px dashed #34475d;border-radius:14px;color:#8fa2b8;text-align:center;padding:30px}
+@media(max-width:900px){.grid.layout-6,.grid.layout-9{grid-template-columns:repeat(2,minmax(0,1fr))}.grid.layout-16{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){header{align-items:flex-start;flex-direction:column;padding:12px}.grid,.grid.layout-2,.grid.layout-4,.grid.layout-6,.grid.layout-9,.grid.layout-16{grid-template-columns:1fr;grid-auto-rows:55vh}.tile.focused{grid-column:auto;grid-row:auto}.hint{margin-left:0}}
+</style></head>
+<body>
+<header><div class="brand">UNITY<span>STREAM</span><span class="sub">CENTRO DE MONITOREO · SERVIDOR</span></div>
+<div class="toolbar"><label style="font-size:11px;color:#91a4b9">DISTRIBUCIÓN</label><select id="layout"><option value="1">1 pantalla</option><option value="2">2 pantallas</option><option value="4" selected>4 pantallas</option><option value="6">6 pantallas</option><option value="9">9 pantallas</option><option value="16">16 pantallas</option></select><button id="refresh">Actualizar</button><button id="fullscreen" class="primary">Pantalla completa</button></div></header>
+<main><div class="summary"><div class="pill">Clientes conectados<strong id="onlineCount">0</strong></div><div class="pill">Registrados<strong id="totalCount">0</strong></div><div class="pill">Diseño<strong id="layoutLabel">4 vistas</strong></div><span class="hint" id="status">Consultando servidor…</span></div><section id="grid" class="grid layout-4"><div class="empty">Cargando dispositivos registrados…</div></section></main>
+<script>
+(()=>{const grid=document.getElementById('grid'),layout=document.getElementById('layout'),status=document.getElementById('status');let devices=[],focusedId=null;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function applyLayout(){const n=layout.value;grid.className='grid layout-'+n;document.getElementById('layoutLabel').textContent=n+' vistas';}
+function render(){applyLayout();const visible=devices.filter(d=>d.status==='Online').slice(0,Number(layout.value));document.getElementById('onlineCount').textContent=devices.filter(d=>d.status==='Online').length;document.getElementById('totalCount').textContent=devices.length;
+if(!visible.length){grid.innerHTML='<div class="empty"><div><strong>No hay emisores conectados</strong><br><br>Inicia UnityStreamClient en una aplicación Unity registrada para que aparezca aquí.</div></div>';return;}
+grid.innerHTML=visible.map(d=>'<article class="tile '+(focusedId===d.id?'focused':'')+'" data-id="'+esc(d.id)+'"><div class="tile-label">'+esc(d.name)+' · '+esc(d.ipAddress)+'</div><div class="tile-tools"><button data-action="focus" title="Ampliar esta vista">'+(focusedId===d.id?'Restaurar':'Ampliar')+'</button></div><iframe title="Vista '+esc(d.name)+'" allow="autoplay; fullscreen" src="/viewer/?deviceId='+encodeURIComponent(d.id)+'"></iframe></article>').join('');}
+async function load(){try{const r=await fetch('/api/devices',{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);const data=await r.json();devices=Array.isArray(data)?data:[];render();status.textContent='Actualizado '+new Date().toLocaleTimeString();}catch(e){status.textContent='Error consultando el servidor: '+e.message;}}
+grid.addEventListener('click',e=>{const b=e.target.closest('button[data-action="focus"]');if(!b)return;const tile=b.closest('.tile');focusedId=focusedId===tile.dataset.id?null:tile.dataset.id;render();});
+layout.addEventListener('change',()=>{focusedId=null;render();});document.getElementById('refresh').addEventListener('click',load);
+document.getElementById('fullscreen').addEventListener('click',async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen();}catch(e){status.textContent='El navegador bloqueó pantalla completa: '+e.message;}});
+document.addEventListener('fullscreenchange',()=>document.getElementById('fullscreen').textContent=document.fullscreenElement?'Salir de pantalla completa':'Pantalla completa');
+load();setInterval(load,4000);
+})();
+</script></body></html>
