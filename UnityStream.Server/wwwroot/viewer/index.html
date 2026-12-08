@@ -75,7 +75,7 @@ button:focus-visible,select:focus-visible{outline:2px solid #36c2a1;outline-offs
  const message=document.getElementById("message"),video=document.getElementById("remoteVideo"),playButton=document.getElementById("playButton");
  const connection=document.getElementById("connection"),connectionText=document.getElementById("connectionText");
  const statsPanel=document.getElementById("stats"),cameraSelect=document.getElementById("cameraSelect"),qualitySelect=document.getElementById("qualitySelect");
- let socket=null,peer=null,publisherId=null,pendingIce=[],statsTimer=null,lastStats=null,fitMode="contain";
+ let socket=null,peer=null,publisherId=null,pendingIce=[],statsTimer=null,lastStats=null,fitMode="contain",lastNetworkReport=0;
  const report=(text,state="waiting")=>{
   message.textContent=text;message.classList.toggle("hidden",state==="connected");try{if(window.parent!==window)window.parent.postMessage({type:"unitystream:viewer-status",state,message:text},location.origin);}catch{}
   connection.className="live "+(state==="connected"?"connected":state==="error"?"error":"");
@@ -140,7 +140,10 @@ button:focus-visible,select:focus-visible{outline:2px solid #36c2a1;outline-offs
     document.getElementById("resolution").textContent=(inbound.frameWidth||video.videoWidth||0)+" × "+(inbound.frameHeight||video.videoHeight||0);
     const lost=inbound.packetsLost||0,received=inbound.packetsReceived||0,total=lost+received;
     document.getElementById("loss").textContent=total?((lost/total)*100).toFixed(2)+"%":"0%";
-    document.getElementById("rtt").textContent=pair?.currentRoundTripTime!=null?Math.round(pair.currentRoundTripTime*1000)+" ms":"—";
+    const rttMs=pair?.currentRoundTripTime!=null?pair.currentRoundTripTime*1000:0;
+    const lossPercent=total?(lost/total)*100:0;
+    document.getElementById("rtt").textContent=rttMs?Math.round(rttMs)+" ms":"—";
+    if(publisherId&&now-lastNetworkReport>=5000){send({type:"network_quality",targetId:publisherId,rttMs,lossPercent});lastNetworkReport=now;}
    }catch{}
   },1000);
  };
