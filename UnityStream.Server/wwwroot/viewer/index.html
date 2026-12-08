@@ -19,7 +19,7 @@ video{width:100%;height:100%;object-fit:contain;background:#05080d}
 .dot{width:7px;height:7px;border-radius:50%;background:#e4a64b}
 .live.connected .dot{background:#36c2a1;box-shadow:0 0 10px #36c2a188}
 .live.error .dot{background:#e47777}
-.overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;padding:24px}
+.overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;padding:24px}.play-button{pointer-events:auto;display:none;align-items:center;gap:10px;padding:15px 22px;border:1px solid #39b9a7;border-radius:14px;background:#11796d;color:#fff;font-size:14px;font-weight:700;box-shadow:0 12px 36px #0008}.play-button.visible{display:flex}.play-button .play-icon{font-size:18px;line-height:1}
 .message{max-width:min(520px,90%);padding:16px 20px;border:1px solid #26374a;border-radius:14px;background:#0c1522e8;color:#c0ccda;text-align:center;font-size:13px;line-height:1.55;box-shadow:0 18px 50px #0006}
 .message.hidden{display:none}
 .bottom{position:absolute;z-index:3;left:14px;right:14px;bottom:14px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;pointer-events:none}
@@ -47,7 +47,7 @@ button:focus-visible,select:focus-visible{outline:2px solid #36c2a1;outline-offs
   <div class="brand"><span class="brand-mark"></span> UNITYSTREAM <span style="color:#71869e;font-weight:500">/ LIVE VIEW</span></div>
   <div class="live" id="connection"><span class="dot"></span><span id="connectionText">ESPERANDO EMISOR</span></div>
  </div>
- <div class="overlay"><div class="message" id="message">Esperando al emisor Unity…</div></div>
+ <div class="overlay"><div style="display:flex;flex-direction:column;align-items:center;gap:14px"><div class="message" id="message">Esperando al emisor Unity…</div><button id="playButton" class="play-button" type="button"><span class="play-icon">▶</span> REPRODUCIR VÍDEO</button></div></div>
  <div class="bottom">
   <div class="stats" id="stats">
    <div class="metric"><small>FPS</small><strong id="fps">—</strong></div>
@@ -69,7 +69,7 @@ button:focus-visible,select:focus-visible{outline:2px solid #36c2a1;outline-offs
 <script>
 (() => {
  const deviceId=new URLSearchParams(location.search).get("deviceId");
- const message=document.getElementById("message"),video=document.getElementById("remoteVideo");
+ const message=document.getElementById("message"),video=document.getElementById("remoteVideo"),playButton=document.getElementById("playButton");
  const connection=document.getElementById("connection"),connectionText=document.getElementById("connectionText");
  const statsPanel=document.getElementById("stats"),cameraSelect=document.getElementById("cameraSelect");
  let socket=null,peer=null,publisherId=null,pendingIce=[],statsTimer=null,lastStats=null,fitMode="contain";
@@ -78,6 +78,13 @@ button:focus-visible,select:focus-visible{outline:2px solid #36c2a1;outline-offs
   connection.className="live "+(state==="connected"?"connected":state==="error"?"error":"");
   connectionText.textContent=state==="connected"?"TRANSMITIENDO":state==="error"?"SIN CONEXIÓN":"CONECTANDO";
   try{window.chrome?.webview?.postMessage(text);}catch{}
+ };
+ const showPlayButton=()=>playButton.classList.add("visible");
+ const hidePlayButton=()=>playButton.classList.remove("visible");
+ const tryPlayVideo=async()=>{
+  if(!video.srcObject)return;
+  try{await video.play();hidePlayButton();report("Vídeo reproduciéndose.","connected");}
+  catch{showPlayButton();report("Vídeo recibido. Pulsa REPRODUCIR VÍDEO para comenzar.","connected");}
  };
  const send=data=>{if(socket?.readyState===WebSocket.OPEN)socket.send(JSON.stringify(data));};
  const resetMetrics=()=>{lastStats=null;for(const id of ["fps","bitrate","resolution","loss","rtt"])document.getElementById(id).textContent="—";};
@@ -92,8 +99,8 @@ button:focus-visible,select:focus-visible{outline:2px solid #36c2a1;outline-offs
   closePeer();peer=new RTCPeerConnection({iceServers:[]});
   peer.ontrack=event=>{
    video.srcObject=event.streams[0]||new MediaStream([event.track]);
-   video.play().then(()=>report("Vídeo recibido correctamente.","connected"))
-    .catch(()=>report("Vídeo recibido. Pulsa reproducir para iniciar la reproducción.","connected"));
+   report("Vídeo recibido. Iniciando reproducción…","connected");
+   tryPlayVideo();
    startStats();
   };
   peer.onicecandidate=event=>{
@@ -134,6 +141,9 @@ button:focus-visible,select:focus-visible{outline:2px solid #36c2a1;outline-offs
    }catch{}
   },1000);
  };
+ playButton.addEventListener("click",tryPlayVideo);
+ video.addEventListener("playing",hidePlayButton);
+ video.addEventListener("waiting",()=>{if(video.srcObject)showPlayButton();});
  cameraSelect.addEventListener("change",()=>{
   if(!cameraSelect.value||!publisherId)return;
   send({type:"select_camera",targetId:publisherId,cameraId:cameraSelect.value});
