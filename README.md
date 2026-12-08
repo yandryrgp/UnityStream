@@ -69,13 +69,13 @@ Consulta [Examples/Unity/README.md](Examples/Unity/README.md) y [docs/unity-clie
 - [x] Aplicación principal WPF y WebView2.
 - [x] Relay WebSocket de señalización.
 - [x] Receptor WebRTC en navegador.
-- [x] Primer publisher Unity con captura de cámara y SDP/ICE.
+- [x] Publisher Unity con captura compartida y una conexión WebRTC independiente por espectador.
 - [x] Ejemplo Windows Forms.
 - [x] Guía de integración Unity 6.
 - [ ] Prueba real Editor Unity 6000.0 + build Windows.
 - [ ] Prueba de red con 4–10 emisores.
 - [ ] Emparejamiento/autenticación y controles de acceso.
-- [ ] Escalado de varios espectadores por emisor.
+- [ ] Validación de 4–10 espectadores simultáneos y medición de rendimiento.
 
 ## Dependencia WebRTC
 
