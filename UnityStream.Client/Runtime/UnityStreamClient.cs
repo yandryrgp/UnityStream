@@ -43,6 +43,8 @@ namespace UnityStream.Client
         [SerializeField] private bool automaticReconnection = true;
         [SerializeField, Min(1f)] private float reconnectInitialDelaySeconds = 2f;
         [SerializeField, Min(5f)] private float reconnectMaximumDelaySeconds = 30f;
+        [Tooltip("Frecuencia con la que se buscan cámaras de captura disponibles. El cliente espera indefinidamente si todavía no hay ninguna activa.")]
+        [SerializeField, Min(0.25f)] private float cameraRetryIntervalSeconds = 1f;
 
         [Header("02 · CAMERA SOURCES")]
         [Tooltip("Cámaras que podrán seleccionar individualmente los espectadores. Arrastra aquí las cámaras de la escena.")]
@@ -85,6 +87,7 @@ namespace UnityStream.Client
             maxViewers = Mathf.Clamp(maxViewers, 1, 32);
             adaptationIntervalSeconds = Mathf.Clamp(adaptationIntervalSeconds, 1f, 15f);
             minimumAdaptiveBitrateScale = Mathf.Clamp(minimumAdaptiveBitrateScale, 0.25f, 1f);
+            cameraRetryIntervalSeconds = Mathf.Clamp(cameraRetryIntervalSeconds, 0.25f, 10f);
 
             if (availableCameras == null)
                 availableCameras = new List<Camera>();
@@ -135,6 +138,9 @@ namespace UnityStream.Client
         private float _adaptationElapsed;
         private float _frameTimeAccumulator;
         private int _frameTimeSamples;
+        private readonly HashSet<string> _pendingViewerOffers = new();
+        private float _nextCameraRetryAt;
+        private float _nextCameraDiagnosticAt;
 
         private void SetConnectionState(UnityStreamConnectionState state)
         {
@@ -301,14 +307,10 @@ namespace UnityStream.Client
             foreach (var camera in availableCameras)
                 if (camera != null && cameraConfigurations.Find(x => x != null && x.camera == camera) == null)
                     cameraConfigurations.Add(new CameraConfiguration { camera = camera });
-            if (defaultCamera == null || !availableCameras.Contains(defaultCamera) || !IsCameraEnabled(defaultCamera))
-                defaultCamera = availableCameras.Find(IsCameraEnabled);
+            RefreshAvailableCaptureCameras();
+            SelectAvailableDefaultCamera();
             if (defaultCamera == null)
-            {
-                Debug.LogError("[UnityStream] Add at least one dedicated camera with UnityStreamCaptureCamera. Do not use the gameplay/MainCamera.");
-                enabled = false;
-                return;
-            }
+                Debug.LogWarning("[UnityStream] No hay cámaras de captura activas. El cliente permanecerá conectado y reintentará hasta detectar una UnityStreamCaptureCamera activa.");
             _deviceId = GetOrCreateDeviceId();
             _cancellation = new CancellationTokenSource();
             StartCoroutine(WebRTC.Update());
@@ -444,6 +446,7 @@ namespace UnityStream.Client
 
         private void Update()
         {
+            MaintainCameraAvailability();
             while (_incoming.TryDequeue(out var message))
                 HandleSignal(message);
             while (_failedPeers.TryDequeue(out var failedViewerId))
@@ -522,7 +525,10 @@ namespace UnityStream.Client
 
                 case "viewer_disconnected":
                     if (!string.IsNullOrWhiteSpace(message.viewerId))
+                    {
+                        _pendingViewerOffers.Remove(message.viewerId);
                         RemovePeer(message.viewerId);
+                    }
                     break;
                 case "pause_stream":
                     if (!string.IsNullOrWhiteSpace(message.from) && _peers.TryGetValue(message.from, out var pausingPeer))
@@ -673,6 +679,118 @@ namespace UnityStream.Client
             camera.GetComponent<UnityStreamCaptureCamera>() != null &&
             !camera.CompareTag("MainCamera") &&
             camera.GetComponent<AudioListener>() == null;
+
+        private void RefreshAvailableCaptureCameras()
+        {
+            if (availableCameras == null) availableCameras = new List<Camera>();
+            if (cameraConfigurations == null) cameraConfigurations = new List<CameraConfiguration>();
+
+            // Discover marked capture cameras even when their GameObjects are initially inactive.
+            // Ordinary gameplay cameras are never added to this catalog.
+            var captureMarkers = FindObjectsOfType<UnityStreamCaptureCamera>(true);
+            foreach (var marker in captureMarkers)
+            {
+                if (marker == null) continue;
+                var camera = marker.GetComponent<Camera>();
+                if (!IsDedicatedCaptureCamera(camera) || availableCameras.Contains(camera)) continue;
+
+                availableCameras.Add(camera);
+                cameraConfigurations.Add(new CameraConfiguration { camera = camera });
+                Diagnostic?.Invoke("Cámara de captura detectada: " + camera.name);
+            }
+        }
+
+        private void SelectAvailableDefaultCamera()
+        {
+            if (IsCameraEnabled(defaultCamera) && availableCameras.Contains(defaultCamera))
+                return;
+
+            defaultCamera = GetAvailableCaptureCamera();
+        }
+
+        private Camera GetAvailableCaptureCamera()
+        {
+            if (IsCameraEnabled(defaultCamera) && availableCameras.Contains(defaultCamera))
+                return defaultCamera;
+
+            return availableCameras != null ? availableCameras.Find(IsCameraEnabled) : null;
+        }
+
+        private void MaintainCameraAvailability()
+        {
+            if (Time.realtimeSinceStartup < _nextCameraRetryAt)
+                return;
+
+            _nextCameraRetryAt = Time.realtimeSinceStartup + Mathf.Clamp(cameraRetryIntervalSeconds, 0.25f, 10f);
+            RefreshAvailableCaptureCameras();
+            SelectAvailableDefaultCamera();
+
+            var availableCamera = GetAvailableCaptureCamera();
+            foreach (var session in _peers.Values)
+            {
+                if (session.IsPaused || session.Sender == null)
+                    continue;
+
+                if (session.CurrentCamera != null && IsCameraEnabled(session.CurrentCamera))
+                    continue;
+
+                if (session.CurrentCamera != null)
+                {
+                    try
+                    {
+                        if (!session.Sender.ReplaceTrack(null))
+                        {
+                            Diagnostic?.Invoke("La cámara de " + session.ViewerId + " dejó de estar activa; esperando para recuperar el vídeo.");
+                            continue;
+                        }
+                        ReleaseCamera(session.CurrentCamera);
+                        session.CurrentCamera = null;
+                        session.WaitingForCamera = true;
+                    }
+                    catch (Exception ex)
+                    {
+                        Debug.LogWarning("[UnityStream] No se pudo liberar la cámara inactiva de " + session.ViewerId + ": " + ex.Message);
+                        continue;
+                    }
+                }
+
+                if (availableCamera == null)
+                {
+                    if (!session.WaitingForCamera)
+                        Diagnostic?.Invoke("Sin cámara activa para " + session.ViewerId + ". Reintentando...");
+                    session.WaitingForCamera = true;
+                    continue;
+                }
+
+                CameraCapture capture = null;
+                try
+                {
+                    capture = AcquireCamera(availableCamera);
+                    if (!session.Sender.ReplaceTrack(capture.Track))
+                    {
+                        ReleaseCamera(availableCamera);
+                        continue;
+                    }
+
+                    session.CurrentCamera = availableCamera;
+                    session.WaitingForCamera = false;
+                    ApplyStreamingProfile(session.Sender, session.ViewerId, session.Quality);
+                    SendSignal(new SignalMessage
+                    {
+                        type = "camera_selected",
+                        targetId = session.ViewerId,
+                        cameraId = GetCameraId(availableCamera)
+                    });
+                    Diagnostic?.Invoke("Cámara activa recuperada para " + session.ViewerId + ": " + availableCamera.name);
+                }
+                catch (Exception ex)
+                {
+                    if (capture != null) ReleaseCamera(availableCamera);
+                    session.WaitingForCamera = true;
+                    Debug.LogWarning("[UnityStream] Reintento de cámara para " + session.ViewerId + " fallido: " + ex.Message);
+                }
+            }
+        }
 
         private bool IsCameraEnabled(Camera camera)
         {
@@ -832,9 +950,33 @@ namespace UnityStream.Client
 
         private IEnumerator CreateOffer(string viewerId, int recoveryAttempts = 0)
         {
-            if (_peers.ContainsKey(viewerId))
+            if (_peers.ContainsKey(viewerId) || !_pendingViewerOffers.Add(viewerId))
                 yield break;
 
+            Camera initialCamera = null;
+            while (_cancellation != null && !_cancellation.IsCancellationRequested &&
+                   _pendingViewerOffers.Contains(viewerId) && initialCamera == null)
+            {
+                RefreshAvailableCaptureCameras();
+                SelectAvailableDefaultCamera();
+                initialCamera = GetAvailableCaptureCamera();
+                if (initialCamera == null)
+                {
+                    if (Time.realtimeSinceStartup >= _nextCameraDiagnosticAt)
+                    {
+                        Diagnostic?.Invoke("Esperando una cámara UnityStreamCaptureCamera activa. Se reintentará automáticamente.");
+                        _nextCameraDiagnosticAt = Time.realtimeSinceStartup + Mathf.Max(2f, cameraRetryIntervalSeconds * 3f);
+                    }
+                    yield return new WaitForSecondsRealtime(cameraRetryIntervalSeconds);
+                }
+            }
+
+            _pendingViewerOffers.Remove(viewerId);
+            if (initialCamera == null || _cancellation == null || _cancellation.IsCancellationRequested ||
+                _peers.ContainsKey(viewerId))
+                yield break;
+
+            defaultCamera = initialCamera;
             RTCConfiguration configuration = default;
             configuration.iceServers = Array.Empty<RTCIceServer>();
             RTCPeerConnection peer;
@@ -848,7 +990,7 @@ namespace UnityStream.Client
                 yield break;
             }
 
-            var session = new PeerSession(viewerId, peer) { CurrentCamera = defaultCamera, Quality = streamingProfile, RecoveryAttempts = recoveryAttempts };
+            var session = new PeerSession(viewerId, peer) { CurrentCamera = initialCamera, Quality = streamingProfile, RecoveryAttempts = recoveryAttempts };
             _peers.Add(viewerId, session);
 
             peer.OnIceCandidate = candidate =>
@@ -869,7 +1011,7 @@ namespace UnityStream.Client
             RTCSessionDescriptionAsyncOperation offerOperation;
             try
             {
-                var initialCapture = AcquireCamera(defaultCamera);
+                var initialCapture = AcquireCamera(initialCamera);
                 var sender = peer.AddTrack(initialCapture.Track);
                 session.Sender = sender;
                 ApplyStreamingProfile(sender, viewerId, session.Quality);
@@ -1270,6 +1412,7 @@ namespace UnityStream.Client
             public Queue<SignalMessage> PendingIce { get; } = new();
             public bool RemoteDescriptionSet { get; set; }
             public bool IsPaused { get; set; }
+            public bool WaitingForCamera { get; set; }
             public RTCRtpSender Sender { get; set; }
             public Camera CurrentCamera { get; set; }
             public StreamingProfile Quality { get; set; } = StreamingProfile.Performance;
