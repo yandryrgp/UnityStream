@@ -121,10 +121,12 @@ public sealed class SignalingBroker
                 continue;
 
             ClientSession? target = null;
-            if (sender.Role == "publisher" && type == "offer" &&
+            if (sender.Role == "publisher" &&
+                type is "offer" or "camera_catalog" or "camera_selected" or "camera_error" &&
                 _viewers.TryGetValue(targetId, out var viewer) && viewer.DeviceId == sender.DeviceId)
                 target = viewer;
-            else if (sender.Role == "viewer" && type == "answer" &&
+            else if (sender.Role == "viewer" &&
+                     type is "answer" or "select_camera" &&
                      _publishers.TryGetValue(sender.DeviceId, out var publisher) && publisher.Id == targetId)
                 target = publisher;
             else if (type == "ice")
@@ -149,7 +151,7 @@ public sealed class SignalingBroker
                 ["from"] = sender.Id
             };
 
-            foreach (var field in new[] { "sdp", "candidate", "sdpMid", "sdpMLineIndex" })
+            foreach (var field in new[] { "sdp", "candidate", "sdpMid", "sdpMLineIndex", "cameraId", "cameras" })
             {
                 if (root.TryGetProperty(field, out var value))
                     forwarded[field] = JsonElementToObject(value);
@@ -197,6 +199,7 @@ public sealed class SignalingBroker
         JsonValueKind.True => true,
         JsonValueKind.False => false,
         JsonValueKind.Null => null,
+        JsonValueKind.Array or JsonValueKind.Object => value.Clone(),
         _ => value.GetRawText()
     };
 
