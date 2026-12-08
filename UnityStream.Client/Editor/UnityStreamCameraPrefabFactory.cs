@@ -39,8 +39,6 @@ namespace UnityStream.Client.Editor
                 camera.nearClipPlane = 0.1f;
                 camera.farClipPlane = 1000f;
                 camera.enabled = true;
-                var marker = root.AddComponent<UnityStreamCameraPreset>();
-                marker.Description = description;
                 PrefabUtility.SaveAsPrefabAsset(root, path);
             }
             finally
@@ -74,8 +72,6 @@ namespace UnityStream.Client.Editor
                     camera.nearClipPlane = 0.1f;
                     camera.farClipPlane = 1000f;
                     camera.depth = i;
-                    cameraObject.AddComponent<UnityStreamCameraPreset>().Description =
-                        "Vista " + (i + 1) + " del rig de cuatro cámaras. Ajusta posición y rotación a tu escena.";
                 }
                 PrefabUtility.SaveAsPrefabAsset(root, PrefabFolder + "/" + assetName + ".prefab");
             }
@@ -96,10 +92,4 @@ namespace UnityStream.Client.Editor
         }
     }
 
-    /// <summary>Editor metadata for generated camera templates; it has no runtime streaming behavior.</summary>
-    public sealed class UnityStreamCameraPreset : MonoBehaviour
-    {
-        [SerializeField, TextArea] private string description;
-        public string Description { get => description; set => description = value; }
-    }
 }
