@@ -18,9 +18,19 @@ namespace UnityStream.Client
     /// Registers this Unity project and publishes selectable cameras to UnityStream viewers.
     /// Each viewer has an independent peer connection and may select a different camera.
     /// </summary>
+    public enum UnityStreamConnectionState { Stopped, Connecting, Connected, Reconnecting, Error }
+
     [DisallowMultipleComponent]
     public sealed class UnityStreamClient : MonoBehaviour
     {
+        public event Action<UnityStreamConnectionState> ConnectionStateChanged;
+        public event Action<string> ViewerConnected;
+        public event Action<string> ViewerDisconnected;
+        public event Action<string> Diagnostic;
+        public UnityStreamConnectionState ConnectionState { get; private set; } = UnityStreamConnectionState.Stopped;
+        public int ConnectedViewerCount => _peers.Count;
+        public int ActiveCameraCount => _cameraCaptures.Count;
+        public string DeviceId => _deviceId;
         [Header("01 · SERVER CONNECTION")]
         [Tooltip("Base URL del UnityStream.Server. Usa la IP LAN si el servidor está en otro equipo.")]
         [SerializeField] private string serverBaseUrl = "http://localhost:5080";
@@ -28,6 +38,10 @@ namespace UnityStream.Client
         [SerializeField] private string deviceNameOverride = "";
         [Tooltip("Intervalo para renovar la presencia del dispositivo. El servidor lo marca Offline después de 15 segundos.")]
         [SerializeField, Min(3f)] private float heartbeatIntervalSeconds = 5f;
+        [Tooltip("Reconexión automática si el servidor o la red dejan de estar disponibles.")]
+        [SerializeField] private bool automaticReconnection = true;
+        [SerializeField, Min(1f)] private float reconnectInitialDelaySeconds = 2f;
+        [SerializeField, Min(5f)] private float reconnectMaximumDelaySeconds = 30f;
 
         [Header("02 · CAMERA SOURCES")]
         [Tooltip("Cámaras que podrán seleccionar individualmente los espectadores. Arrastra aquí las cámaras de la escena.")]
@@ -42,6 +56,14 @@ namespace UnityStream.Client
         [Header("03 · STREAMING PERFORMANCE")]
         [Tooltip("Performance: 1.5 Mbps por espectador. Balanced: 2.5 Mbps. Quality: 4 Mbps. Son límites máximos, no tasas garantizadas.")]
         [SerializeField] private StreamingProfile streamingProfile = StreamingProfile.Performance;
+        [Tooltip("Máximo de espectadores simultáneos admitidos por este emisor.")]
+        [SerializeField, Range(1, 32)] private int maxViewers = 10;
+        [Tooltip("Reduce progresivamente el bitrate cuando el bucle de Unity detecta carga elevada.")]
+        [SerializeField] private bool adaptivePerformance = true;
+        [SerializeField, Range(20f, 100f)] private float adaptationSlowFrameThresholdMs = 40f;
+        [SerializeField, Range(10f, 50f)] private float adaptationRecoveryFrameThresholdMs = 25f;
+        [SerializeField, Range(1f, 15f)] private float adaptationIntervalSeconds = 3f;
+        [SerializeField, Range(0.25f, 1f)] private float minimumAdaptiveBitrateScale = 0.5f;
 
         private enum StreamingProfile
         {
@@ -55,6 +77,11 @@ namespace UnityStream.Client
             width = Mathf.Clamp(width, 320, 1920);
             height = Mathf.Clamp(height, 240, 1080);
             heartbeatIntervalSeconds = Mathf.Clamp(heartbeatIntervalSeconds, 3f, 10f);
+            reconnectInitialDelaySeconds = Mathf.Max(1f, reconnectInitialDelaySeconds);
+            reconnectMaximumDelaySeconds = Mathf.Max(reconnectInitialDelaySeconds, reconnectMaximumDelaySeconds);
+            maxViewers = Mathf.Clamp(maxViewers, 1, 32);
+            adaptationIntervalSeconds = Mathf.Clamp(adaptationIntervalSeconds, 1f, 15f);
+            minimumAdaptiveBitrateScale = Mathf.Clamp(minimumAdaptiveBitrateScale, 0.25f, 1f);
 
             if (availableCameras == null)
                 availableCameras = new List<Camera>();
@@ -81,6 +108,26 @@ namespace UnityStream.Client
         private CancellationTokenSource _cancellation;
         private readonly Dictionary<Camera, CameraCapture> _cameraCaptures = new();
         private string _deviceId;
+        private bool _heartbeatStarted;
+        private bool _connectionLoopRunning;
+        private float _adaptiveBitrateScale = 1f;
+        private float _adaptationElapsed;
+        private float _frameTimeAccumulator;
+        private int _frameTimeSamples;
+
+        private void SetConnectionState(UnityStreamConnectionState state)
+        {
+            if (ConnectionState == state) return;
+            ConnectionState = state;
+            ConnectionStateChanged?.Invoke(state);
+            Diagnostic?.Invoke("Estado de conexión: " + state);
+        }
+
+        public void Reconnect()
+        {
+            if (!isActiveAndEnabled || _cancellation == null || _cancellation.IsCancellationRequested) return;
+            if (!_connectionLoopRunning) StartCoroutine(RegisterAndConnect());
+        }
 
         private void Start()
         {
