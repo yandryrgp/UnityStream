@@ -1,34 +1,44 @@
-# Ejemplo Unity 6: publicar una cámara
+# Ejemplo Unity 6: publicar cámaras con UnityStream
 
-Este ejemplo utiliza el paquete UPM que ya existe en `UnityStream.Client`; no duplica el código del SDK.
+Este ejemplo muestra la integración del paquete oficial `UnityStream.Client`. La publicación y el registro están concentrados en un solo componente: `UnityStreamClient`.
 
 ## Requisitos
 
-- Unity 6 (6000.0)
-- Paquete `com.unity.webrtc` 3.0.0 instalado en el proyecto
-- Paquete local `UnityStream.Client`
-- Servidor UnityStream ejecutándose en la misma LAN
+- Unity 6 (6000.0).
+- Paquete `com.unity.webrtc 3.0.0`.
+- Paquete local `UnityStream.Client`.
+- UnityStream.Server ejecutándose y accesible en la misma LAN.
 
 ## Instalación
 
 1. Abre el proyecto en Unity 6.
-2. Abre **Window > Package Manager**.
-3. Pulsa **+ > Add package from disk...** y selecciona `UnityStream.Client/package.json`.
-4. Si Unity no puede descargar `com.unity.webrtc`, revisa la conectividad HTTPS hacia `download.packages.unity.com`, proxy y firewall. El paquete debe estar instalado antes de compilar los scripts.
-5. En la escena crea un GameObject llamado `UnityStreamPublisher`.
-6. Añade los componentes `UnityStreamClient` y `UnityStreamPublisher` desde **Add Component**.
-7. En el componente `UnityStreamClient`, configura Server Base Url con la URL del servidor, por ejemplo `http://192.168.1.50:5080`.
-8. En `UnityStreamPublisher`, configura la misma URL y asigna la cámara que deseas transmitir. Si dejas la cámara vacía, el componente intenta usar `Camera.main`.
-9. Configura la resolución de captura (por defecto 1280 × 720).
-10. Ejecuta la escena. La consola debe mostrar que el publisher se conectó al servidor.
+2. Abre **Window → Package Manager**.
+3. Pulsa **+ → Add package from disk...** y selecciona `UnityStream.Client/package.json`.
+4. Espera a que Unity resuelva la dependencia WebRTC.
+5. Crea un GameObject vacío llamado `UnityStream`.
+6. Añade únicamente el componente **UnityStreamClient**.
+7. Configura **Server Base Url**, por ejemplo `http://192.168.1.50:5080`.
+8. Registra las cámaras desde la sección **GESTIÓN DE CÁMARAS** del Inspector.
+9. Selecciona **Default Camera** y ejecuta la escena.
 
-## Visualizar el stream
+## Visualizar
 
-En el WPF oficial o Windows Forms, conecta a la misma URL del servidor y pulsa **Ver vídeo** en el dispositivo Unity. Para probar el modo multi-viewer, abre el mismo dispositivo desde dos o más clientes de escritorio al mismo tiempo.
+1. Inicia UnityStream.Server.
+2. Ejecuta la escena Unity y confirma que el emisor aparece Online.
+3. Abre el centro de monitoreo en `http://<servidor>:5080/` o utiliza la aplicación de escritorio.
+4. Selecciona el dispositivo para abrir su visor.
+5. Para probar multi-viewer, abre el mismo emisor en varios visores y cambia la cámara de forma independiente.
 
-## Notas
+## Importante
 
-- `localhost` solo funciona si Unity y el servidor se ejecutan en la misma máquina. Para otros equipos utiliza la IP LAN del servidor.
-- El servidor utiliza TCP 5080 para API y señalización WebSocket. WebRTC negocia además tráfico UDP dinámico entre emisor y visor.
-- El publisher crea una conexión WebRTC independiente por espectador y reutiliza la captura de cámara. El objetivo de 4–10 espectadores simultáneos aún debe medirse con una build real; no es una garantía de rendimiento.
-- Esta integración es un prototipo. La dependencia Unity WebRTC 3.0.0 está deprecated; valida compatibilidad y mantenimiento antes de usarla en producción.
+- No agregues un componente separado `UnityStreamPublisher`: su funcionalidad ya forma parte de `UnityStreamClient`.
+- `localhost` solo funciona cuando Unity y el servidor están en el mismo equipo. En otros equipos utiliza la IP LAN del servidor.
+- TCP 5080 se utiliza como puerto HTTP y señalización del ejemplo. WebRTC negocia además tráfico UDP dinámico entre emisor y visor.
+- El objetivo de 4–10 espectadores requiere pruebas de capacidad en una build real; no es una garantía.
+- Unity WebRTC 3.0.0 está deprecated. Evalúa una alternativa mantenida antes de producción.
+
+## Manuales oficiales
+
+- [Manual del cliente Unity 6](../../docs/unity-client-guide.md)
+- [Manual del servidor](../../docs/server-guide.md)
+- [Protocolo de señalización](../../docs/signaling-protocol.md)
