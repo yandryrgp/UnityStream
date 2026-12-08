@@ -4,7 +4,7 @@
 **Producto:** UnityStream  
 **Componente:** UnityStream.Client  
 **Paquete UPM:** `com.yandryrgp.unitystream-client`  
-**Versión del paquete:** 0.5.0  
+**Versión del paquete:** 0.6.0  
 **Motor objetivo declarado:** Unity 6000.0  
 **Dependencia WebRTC:** `com.unity.webrtc 3.0.0`
 
@@ -67,7 +67,7 @@ El paquete declara:
 ```json
 {
   "name": "com.yandryrgp.unitystream-client",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "displayName": "UnityStream Client",
   "unity": "6000.0",
   "dependencies": {
@@ -114,6 +114,32 @@ El cliente mantiene un identificador GUID persistente en PlayerPrefs con un ámb
 No copies manualmente el mismo Device ID entre proyectos distintos: cada emisor debe tener una identidad propia.
 
 ---
+
+## 4.4 Prefabs y panel de control del Editor
+
+El paquete incluye herramientas de Editor para crear plantillas de cámara y administrar el emisor sin agregar componentes runtime adicionales.
+
+Abre **Tools → UnityStream → Panel de control** para acceder al panel con tres secciones:
+
+- **Resumen:** URL del servidor, nombre del emisor, máximo de espectadores, perfil de calidad y rendimiento adaptativo.
+- **Cámaras:** cámara predeterminada, lista de cámaras, detección de cámaras de escena, registro de la selección y generación de prefabs.
+- **Herramientas:** reconexión, prueba HTTP del servidor, copia del Device ID y selección del objeto emisor.
+
+El Inspector de `UnityStreamClient` también ofrece botones para agregar cámaras seleccionadas, detectar cámaras de escena, abrir el panel y generar las plantillas.
+
+### Generar prefabs
+
+Pulsa **Crear prefabs estándar**. Unity crea la carpeta `Assets/UnityStream/Prefabs` y guarda:
+
+| Prefab | Uso |
+|---|---|
+| `UnityStream_MainCamera.prefab` | Cámara principal con tag MainCamera |
+| `UnityStream_SecondaryCamera.prefab` | Cámara secundaria sin tag principal |
+| `UnityStream_FourCameraRig.prefab` | Rig de cuatro cámaras orientadas en cuatro direcciones |
+
+Los prefabs son plantillas de componentes Camera; ajusta sus posiciones, rotaciones, clipping planes y parámetros ópticos a la escena real. El rig de cuatro cámaras es una disposición inicial de ejemplo, no un sistema automático de seguimiento ni una garantía de cobertura visual.
+
+Después de arrastrar las cámaras a la escena, selecciónalas y pulsa **Agregar selección** o **Detectar escena** en el panel. Comprueba que aparecen en **Cámaras disponibles** y selecciona la cámara predeterminada. El generador no modifica ni reemplaza cámaras existentes.
 
 ## 5. Configuración del componente
 
