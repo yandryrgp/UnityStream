@@ -7,7 +7,7 @@ namespace UnityStream.Client
 {
     /// <summary>
     /// Reads and writes the UnityStream connection settings.
-    /// Resources provides the first-run template; persistentDataPath stores editable settings.
+    /// The package includes an INI example; persistentDataPath stores editable settings.
     /// </summary>
     internal static class UnityStreamConfiguration
     {
