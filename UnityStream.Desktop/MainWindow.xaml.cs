@@ -74,6 +74,29 @@ public partial class MainWindow : Window
         await streamWindow.InitializeViewerAsync();
     }
 
+    private async void ViewSelectedStreamsButton_Click(object sender, RoutedEventArgs e)
+    {
+        var selectedDevices = DevicesGrid.SelectedItems
+            .OfType<DeviceRow>()
+            .DistinctBy(device => device.Id)
+            .ToList();
+
+        if (selectedDevices.Count == 0)
+        {
+            MessageBox.Show("Selecciona al menos un dispositivo. Usa Ctrl o Shift para seleccionar varios.",
+                "UnityStream", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        var multiWindow = new MultiStreamWindow(_serverBaseUrl, selectedDevices)
+        {
+            Owner = this
+        };
+
+        multiWindow.Show();
+        await multiWindow.InitializeViewersAsync();
+    }
+
     private async Task LoadDevicesAsync()
     {
         if (_isRefreshing)
