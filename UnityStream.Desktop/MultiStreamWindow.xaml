@@ -3,45 +3,52 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="UnityStream | Multistream"
         Width="1500" Height="900" MinWidth="900" MinHeight="600"
-        WindowStartupLocation="CenterOwner" Background="#0B111B">
-    <Grid Margin="18">
+        WindowStartupLocation="CenterOwner" Background="#0A101A">
+    <Window.Resources>
+        <SolidColorBrush x:Key="PanelBrush" Color="#141F2D"/>
+        <SolidColorBrush x:Key="AccentBrush" Color="#36C2A1"/>
+        <SolidColorBrush x:Key="MutedBrush" Color="#9AAABD"/>
+        <Style TargetType="Button">
+            <Setter Property="Padding" Value="13,8"/>
+            <Setter Property="Background" Value="#203A43"/>
+            <Setter Property="Foreground" Value="#F3F6FA"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+    </Window.Resources>
+    <Grid Margin="20">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
-
-        <Border Grid.Row="0" Background="#141F2D" CornerRadius="10"
-                Padding="16" Margin="0,0,0,14">
-            <DockPanel>
+        <Border Grid.Row="0" Background="{StaticResource PanelBrush}" CornerRadius="12"
+                Padding="20" Margin="0,0,0,16" BorderBrush="#26384C" BorderThickness="1">
+            <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                 <StackPanel>
-                    <TextBlock Text="UNITYSTREAM / MULTIVIEW"
-                               Foreground="#36C2A1" FontSize="10" FontWeight="Bold"/>
-                    <TextBlock x:Name="HeaderText" Text="Transmisiones en directo"
-                               Foreground="#F3F6FA" FontSize="21"
-                               FontWeight="SemiBold" Margin="0,5,0,0"/>
-                    <TextBlock Text="Cada panel mantiene su propia conexión WebRTC."
-                               Foreground="#9AAABD" FontSize="11" Margin="0,4,0,0"/>
+                    <TextBlock Text="UNITYSTREAM  /  MULTIVIEW" Foreground="{StaticResource AccentBrush}"
+                               FontSize="10" FontWeight="Bold" />
+                    <TextBlock x:Name="HeaderText" Text="Transmisiones en directo" Foreground="#F3F6FA"
+                               FontSize="24" FontWeight="SemiBold" Margin="0,6,0,0"/>
+                    <TextBlock Text="Selecciona «Ampliar» en cualquier panel para abrir ese emisor en una ventana grande. Las demás transmisiones siguen activas."
+                               Foreground="{StaticResource MutedBrush}" FontSize="11" Margin="0,5,0,0" TextWrapping="Wrap"/>
                 </StackPanel>
-                <Button DockPanel.Dock="Right" Content="Cerrar vista"
-                        VerticalAlignment="Center" Click="CloseButton_Click"/>
-            </DockPanel>
+                <Button Grid.Column="1" Content="Cerrar multivisor" VerticalAlignment="Center"
+                        Click="CloseButton_Click"/>
+            </Grid>
         </Border>
-
-        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"
-                      HorizontalScrollBarVisibility="Disabled">
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <UniformGrid x:Name="TilesPanel" Columns="2"/>
         </ScrollViewer>
-
-        <Border Grid.Row="2" Background="#141F2D" CornerRadius="8"
-                Padding="12" Margin="0,14,0,0">
+        <Border Grid.Row="2" Background="{StaticResource PanelBrush}" CornerRadius="9"
+                Padding="13" Margin="0,16,0,0" BorderBrush="#26384C" BorderThickness="1">
             <DockPanel>
-                <TextBlock x:Name="SummaryText" Text="Preparando reproductores…"
-                           Foreground="#9AAABD" FontSize="11"
-                           VerticalAlignment="Center"/>
-                <TextBlock Text="WEBRTC · LAN" Foreground="#36C2A1"
-                           FontSize="10" DockPanel.Dock="Right"
-                           VerticalAlignment="Center"/>
+                <TextBlock x:Name="SummaryText" Text="Preparando reproductores…" Foreground="{StaticResource MutedBrush}"
+                           FontSize="11" VerticalAlignment="Center"/>
+                <TextBlock Text="WEBRTC  ·  LAN" Foreground="{StaticResource AccentBrush}" FontSize="10"
+                           FontWeight="Bold" DockPanel.Dock="Right" VerticalAlignment="Center"/>
             </DockPanel>
         </Border>
     </Grid>
