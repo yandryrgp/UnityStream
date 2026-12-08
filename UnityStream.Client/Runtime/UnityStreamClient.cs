@@ -524,6 +524,16 @@ namespace UnityStream.Client
                     if (!string.IsNullOrWhiteSpace(message.viewerId))
                         RemovePeer(message.viewerId);
                     break;
+                case "pause_stream":
+                    if (!string.IsNullOrWhiteSpace(message.from) && _peers.TryGetValue(message.from, out var pausingPeer))
+                        PauseViewerStream(pausingPeer);
+                    break;
+
+                case "resume_stream":
+                    if (!string.IsNullOrWhiteSpace(message.from) && _peers.TryGetValue(message.from, out var resumingPeer))
+                        ResumeViewerStream(resumingPeer);
+                    break;
+
                 case "select_camera":
                     if (!string.IsNullOrWhiteSpace(message.from) && _peers.TryGetValue(message.from, out var selectingPeer))
                         SelectCameraForViewer(selectingPeer, message.cameraId);
@@ -709,6 +719,59 @@ namespace UnityStream.Client
             });
         }
 
+        private bool PauseViewerStream(PeerSession session)
+        {
+            if (session == null || session.IsPaused) return true;
+            try
+            {
+                if (session.Sender == null || !session.Sender.ReplaceTrack(null))
+                {
+                    Diagnostic?.Invoke("No se pudo pausar el vídeo para " + session.ViewerId);
+                    return false;
+                }
+                ReleaseCamera(session.CurrentCamera);
+                session.IsPaused = true;
+                Diagnostic?.Invoke("Vídeo pausado para " + session.ViewerId + "; conexión WebRTC conservada.");
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning("[UnityStream] Could not pause viewer " + session.ViewerId + ": " + ex.Message);
+                return false;
+            }
+        }
+
+        private bool ResumeViewerStream(PeerSession session)
+        {
+            if (session == null || !session.IsPaused) return true;
+            CameraCapture capture = null;
+            try
+            {
+                if (!IsCameraEnabled(session.CurrentCamera))
+                {
+                    Diagnostic?.Invoke("No se puede reanudar " + session.ViewerId + ": su cámara seleccionada ya no está disponible.");
+                    return false;
+                }
+                capture = AcquireCamera(session.CurrentCamera);
+                if (session.Sender == null || !session.Sender.ReplaceTrack(capture.Track))
+                {
+                    ReleaseCamera(session.CurrentCamera);
+                    Diagnostic?.Invoke("No se pudo reanudar el vídeo para " + session.ViewerId);
+                    return false;
+                }
+                session.IsPaused = false;
+                ApplyStreamingProfile(session.Sender, session.ViewerId, session.Quality);
+                Diagnostic?.Invoke("Vídeo reanudado para " + session.ViewerId);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                if (capture != null) ReleaseCamera(session.CurrentCamera);
+                Debug.LogWarning("[UnityStream] Could not resume viewer " + session.ViewerId + ": " + ex.Message);
+                return false;
+            }
+        }
+
         private bool SelectCameraForViewer(PeerSession session, string cameraId)
         {
             var camera = ResolveCamera(cameraId);
@@ -723,6 +786,13 @@ namespace UnityStream.Client
                 return false;
             }
             if (session.CurrentCamera == camera) return true;
+            if (session.IsPaused)
+            {
+                session.CurrentCamera = camera;
+                SendSignal(new SignalMessage { type = "camera_selected", targetId = session.ViewerId, cameraId = cameraId });
+                Diagnostic?.Invoke("Cámara seleccionada mientras el vídeo está pausado para " + session.ViewerId);
+                return true;
+            }
 
             var acquiredCamera = false;
             try
@@ -1199,6 +1269,7 @@ namespace UnityStream.Client
             public RTCPeerConnection Peer { get; }
             public Queue<SignalMessage> PendingIce { get; } = new();
             public bool RemoteDescriptionSet { get; set; }
+            public bool IsPaused { get; set; }
             public RTCRtpSender Sender { get; set; }
             public Camera CurrentCamera { get; set; }
             public StreamingProfile Quality { get; set; } = StreamingProfile.Performance;
