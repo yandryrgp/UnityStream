@@ -166,15 +166,18 @@ namespace UnityStream.Client
         public bool UnregisterCamera(Camera camera)
         {
             if (camera == null || !availableCameras.Contains(camera) || availableCameras.Count <= 1) return false;
+            var replacementDefault = defaultCamera == camera
+                ? availableCameras.Find(x => x != null && x != camera && IsCameraEnabled(x))
+                : defaultCamera;
+            if (replacementDefault == null) return false;
+
             foreach (var session in _peers.Values)
                 if (session.CurrentCamera == camera)
-                    SelectCameraForViewer(session, GetCameraId(defaultCamera == camera
-                        ? availableCameras.Find(x => x != null && x != camera && IsCameraEnabled(x))
-                        : defaultCamera));
+                    SelectCameraForViewer(session, GetCameraId(replacementDefault));
             ReleaseCamera(camera);
             availableCameras.Remove(camera);
             cameraConfigurations.RemoveAll(x => x == null || x.camera == camera);
-            if (defaultCamera == camera) defaultCamera = availableCameras.Find(IsCameraEnabled);
+            defaultCamera = replacementDefault;
             RefreshCameraCatalogs();
             Diagnostic?.Invoke("Cámara retirada: " + camera.name);
             return true;
@@ -182,16 +185,26 @@ namespace UnityStream.Client
 
         public bool SetCameraEnabled(Camera camera, bool isEnabled)
         {
-            var config = cameraConfigurations.Find(x => x != null && x.camera == camera);
             if (camera == null || !availableCameras.Contains(camera)) return false;
+            var config = cameraConfigurations.Find(x => x != null && x.camera == camera);
             if (config == null)
             {
                 config = new CameraConfiguration { camera = camera };
                 cameraConfigurations.Add(config);
             }
-            config.enabled = isEnabled;
+
             if (!isEnabled && defaultCamera == camera)
-                defaultCamera = availableCameras.Find(x => x != null && x != camera && IsCameraEnabled(x));
+            {
+                var replacementDefault = availableCameras.Find(x => x != null && x != camera && IsCameraEnabled(x));
+                if (replacementDefault == null) return false;
+                defaultCamera = replacementDefault;
+            }
+
+            config.enabled = isEnabled;
+            if (!isEnabled)
+                foreach (var session in _peers.Values)
+                    if (session.CurrentCamera == camera)
+                        SelectCameraForViewer(session, GetCameraId(defaultCamera));
             RefreshCameraCatalogs();
             return true;
         }
