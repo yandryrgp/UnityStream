@@ -25,7 +25,7 @@ El paquete declara `com.unity.webrtc 3.0.0` y referencia el assembly `Unity.WebR
 6. Mantén inicialmente 1280×720.
 7. Ejecuta el servidor y luego Play en Unity.
 
-El componente publisher registra el emisor, abre WebSocket en `/ws/signaling`, crea una conexión WebRTC independiente por cada visor y publica la cámara. La captura de vídeo se crea una sola vez y se comparte entre las conexiones; cada visor mantiene su propia negociación SDP/ICE. El servidor solo retransmite señalización; no recibe los paquetes de vídeo.
+El componente publisher registra el emisor, abre WebSocket en `/ws/signaling`, crea una conexión WebRTC independiente por cada visor y publica la cámara. La captura de vídeo se crea una sola vez y se comparte entre las conexiones; cada visor mantiene su propia negociación SDP/ICE. El servidor solo retransmite señalización; no recibe los paquetes de vídeo.\n\n### Perfil de transmisión\n\nEl perfil se configura en el Inspector, en **Streaming Performance**:\n\n| Perfil | Captura inicial | FPS máximos | Bitrate máximo por espectador |\n|---|---:|---:|---:|\n| Performance (predeterminado) | 1280×720 | 30 | 1.5 Mbps |\n| Balanced | 1280×720 | 30 | 2.5 Mbps |\n| Quality | 1280×720 | 30 | 4 Mbps |\n\nEl límite de bitrate se aplica individualmente a cada `RTCRtpSender`. Por tanto, el tráfico total de subida puede crecer aproximadamente con el número de espectadores (por ejemplo, 4 espectadores con el perfil Performance pueden requerir hasta unos 6 Mbps, sin contar sobrecarga). El límite es un máximo, no una tasa garantizada. El emisor sincroniza la cadencia de vídeo con el bucle de Unity al conectarse ICE.\n\nEstos valores son límites iniciales de configuración, no resultados de benchmarks. Hay que medirlos con una build real y ajustar según GPU/CPU, códec y red.
 
 ## Abrir el vídeo desde WPF
 
@@ -40,7 +40,7 @@ La primera prueba utiliza ICE sin servidores STUN/TURN, para conexiones directas
 
 Permite el puerto TCP 5080 en el firewall de Windows solo para el perfil de red privada y la subred local. El transporte de medios WebRTC usa puertos UDP dinámicos negociados por ICE; el puerto HTTP del servidor no es el puerto de vídeo.
 
-El objetivo de validación es 4–10 espectadores simultáneos. No se considera una capacidad garantizada hasta medir en una build real: prueba primero 2, luego 4 y finalmente aumenta gradualmente. Registra FPS del emisor, CPU/GPU, memoria, tráfico de red y estabilidad de cada visor. Si el rendimiento cae, reduce resolución o configura bitrate antes de aumentar espectadores.
+El objetivo de validación es 4–10 espectadores simultáneos. No se considera una capacidad garantizada hasta medir en una build real: prueba primero 2, luego 4 y finalmente aumenta gradualmente. Registra FPS del emisor, CPU/GPU, memoria, tráfico de red y estabilidad de cada visor. Si el rendimiento cae, reduce resolución o bitrate antes de aumentar espectadores. La implementación actual limita bitrate y FPS; la adaptación automática de calidad y las estadísticas de carga del emisor quedan para la siguiente fase.
 
 ## Limitaciones
 
