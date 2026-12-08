@@ -75,7 +75,7 @@ button:focus-visible,select:focus-visible{outline:2px solid #36c2a1;outline-offs
  const message=document.getElementById("message"),video=document.getElementById("remoteVideo"),playButton=document.getElementById("playButton");
  const connection=document.getElementById("connection"),connectionText=document.getElementById("connectionText");
  const statsPanel=document.getElementById("stats"),cameraSelect=document.getElementById("cameraSelect"),qualitySelect=document.getElementById("qualitySelect");
- let socket=null,peer=null,publisherId=null,pendingIce=[],statsTimer=null,lastStats=null,fitMode="contain",lastNetworkReport=0;
+ let socket=null,peer=null,publisherId=null,pendingIce=[],statsTimer=null,lastStats=null,fitMode="contain",lastNetworkReport=0,lastNetworkLost=null,lastNetworkReceived=null;
  const report=(text,state="waiting")=>{
   message.textContent=text;message.classList.toggle("hidden",state==="connected");try{if(window.parent!==window)window.parent.postMessage({type:"unitystream:viewer-status",state,message:text},location.origin);}catch{}
   connection.className="live "+(state==="connected"?"connected":state==="error"?"error":"");
@@ -143,7 +143,14 @@ button:focus-visible,select:focus-visible{outline:2px solid #36c2a1;outline-offs
     const rttMs=pair?.currentRoundTripTime!=null?pair.currentRoundTripTime*1000:0;
     const lossPercent=total?(lost/total)*100:0;
     document.getElementById("rtt").textContent=rttMs?Math.round(rttMs)+" ms":"—";
-    if(publisherId&&now-lastNetworkReport>=5000){send({type:"network_quality",targetId:publisherId,rttMs,lossPercent});lastNetworkReport=now;}
+    if(publisherId&&now-lastNetworkReport>=5000){
+     const intervalLost=lastNetworkLost===null?lost:Math.max(0,lost-lastNetworkLost);
+     const intervalReceived=lastNetworkReceived===null?received:Math.max(0,received-lastNetworkReceived);
+     const intervalTotal=intervalLost+intervalReceived;
+     const intervalLoss=intervalTotal?(intervalLost/intervalTotal)*100:lossPercent;
+     send({type:"network_quality",targetId:publisherId,rttMs,lossPercent:intervalLoss});
+     lastNetworkLost=lost;lastNetworkReceived=received;lastNetworkReport=now;
+    }
    }catch{}
   },1000);
  };
