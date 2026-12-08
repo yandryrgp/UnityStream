@@ -271,7 +271,9 @@ namespace UnityStream.Client
                 summary.AppendLine().Append(session.ViewerId)
                     .Append(" | Camera=").Append(session.CurrentCamera != null ? session.CurrentCamera.name : "none")
                     .Append(" | Quality=").Append(session.Quality)
-                    .Append(" | NetworkScale=").Append(Mathf.RoundToInt(session.NetworkScale * 100f)).Append('%');
+                    .Append(" | NetworkScale=").Append(Mathf.RoundToInt(session.NetworkScale * 100f)).Append('%')
+                    .Append(" | NetworkSampleAge=").Append(session.LastNetworkReportAt > 0f
+                        ? (Time.realtimeSinceStartup - session.LastNetworkReportAt).ToString("0") + "s" : "n/a");
             return summary.ToString();
         }
 
@@ -540,11 +542,50 @@ namespace UnityStream.Client
                 case "network_quality":
                     if (!string.IsNullOrWhiteSpace(message.from) && _peers.TryGetValue(message.from, out var networkPeer))
                     {
+                        // Ignore invalid samples and use hysteresis to avoid bitrate oscillation.
+                        if (float.IsNaN(message.lossPercent) || float.IsInfinity(message.lossPercent) ||
+                            float.IsNaN(message.rttMs) || float.IsInfinity(message.rttMs) ||
+                            message.lossPercent < 0f || message.rttMs < 0f)
+                            break;
+
+                        networkPeer.LastNetworkReportAt = Time.realtimeSinceStartup;
                         var previous = networkPeer.NetworkScale;
-                        if (message.lossPercent >= 3f || message.rttMs >= 250f)
-                            networkPeer.NetworkScale = Mathf.Max(0.5f, networkPeer.NetworkScale - 0.1f);
-                        else if (message.lossPercent <= 1f && message.rttMs > 0f && message.rttMs <= 120f)
-                            networkPeer.NetworkScale = Mathf.Min(1f, networkPeer.NetworkScale + 0.05f);
+                        var severeNetwork = message.lossPercent >= 8f || message.rttMs >= 500f;
+                        var poorNetwork = message.lossPercent >= 2.5f || message.rttMs >= 220f;
+                        var goodNetwork = message.lossPercent <= 0.5f && message.rttMs > 0f && message.rttMs <= 110f;
+
+                        if (severeNetwork)
+                        {
+                            networkPeer.PoorNetworkSamples = 2;
+                            networkPeer.GoodNetworkSamples = 0;
+                            networkPeer.NetworkScale = Mathf.Max(0.35f, networkPeer.NetworkScale - 0.2f);
+                        }
+                        else if (poorNetwork)
+                        {
+                            networkPeer.PoorNetworkSamples++;
+                            networkPeer.GoodNetworkSamples = 0;
+                            if (networkPeer.PoorNetworkSamples >= 2)
+                            {
+                                networkPeer.NetworkScale = Mathf.Max(0.35f, networkPeer.NetworkScale - 0.1f);
+                                networkPeer.PoorNetworkSamples = 0;
+                            }
+                        }
+                        else if (goodNetwork)
+                        {
+                            networkPeer.GoodNetworkSamples++;
+                            networkPeer.PoorNetworkSamples = 0;
+                            if (networkPeer.GoodNetworkSamples >= 3)
+                            {
+                                networkPeer.NetworkScale = Mathf.Min(1f, networkPeer.NetworkScale + 0.05f);
+                                networkPeer.GoodNetworkSamples = 0;
+                            }
+                        }
+                        else
+                        {
+                            networkPeer.PoorNetworkSamples = 0;
+                            networkPeer.GoodNetworkSamples = 0;
+                        }
+
                         if (!Mathf.Approximately(previous, networkPeer.NetworkScale))
                         {
                             ApplyStreamingProfile(networkPeer.Sender, networkPeer.ViewerId, networkPeer.Quality);
@@ -933,14 +974,19 @@ namespace UnityStream.Client
                 yield break;
             }
 
-            if (session.RecoveryAttempts >= 3)
+            if (session.RecoveryAttempts >= 4)
             {
-                SendSignal(new SignalMessage { type = "viewer_error", targetId = viewerId, message = "No se pudo recuperar la conexión WebRTC después de tres intentos." });
+                SendSignal(new SignalMessage { type = "viewer_error", targetId = viewerId, message = "No se pudo recuperar la conexión WebRTC después de cuatro intentos. Comprueba la red y vuelve a conectar el visor." });
                 RemovePeer(viewerId);
                 yield break;
             }
 
             var nextAttempt = session.RecoveryAttempts + 1;
+            var retryDelay = Mathf.Min(2f * Mathf.Pow(2f, session.RecoveryAttempts), 15f);
+            Diagnostic?.Invoke("Reintentando WebRTC para " + viewerId + " (" + nextAttempt + "/4) en " + retryDelay.ToString("0") + " s.");
+            yield return new WaitForSecondsRealtime(retryDelay);
+            if (!IsCurrentPeer(viewerId, session) || !session.IceFailed)
+                yield break;
             RemovePeer(viewerId);
             StartCoroutine(CreateOffer(viewerId, nextAttempt));
         }
@@ -1157,6 +1203,9 @@ namespace UnityStream.Client
             public Camera CurrentCamera { get; set; }
             public StreamingProfile Quality { get; set; } = StreamingProfile.Performance;
             public float NetworkScale { get; set; } = 1f;
+            public float LastNetworkReportAt { get; set; }
+            public int PoorNetworkSamples { get; set; }
+            public int GoodNetworkSamples { get; set; }
             public int RecoveryAttempts { get; set; }
             public bool IceFailed { get; set; }
             public bool RecoveryQueued { get; set; }
