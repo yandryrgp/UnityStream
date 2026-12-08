@@ -19,7 +19,7 @@ El paquete declara `com.unity.webrtc 3.0.0` y referencia el assembly `Unity.WebR
 
 1. Crea un GameObject vacío llamado `UnityStream`.
 2. Añade únicamente el componente **UnityStreamClient** al GameObject.
-4. En **Available Cameras**, agrega las cámaras que quieras ofrecer a los espectadores.
+3. En **Available Cameras**, agrega las cámaras que quieras ofrecer a los espectadores.
 5. Selecciona **Default Camera** para elegir la cámara inicial.
 6. En **Server Base Url**, introduce la IP LAN del servidor, por ejemplo `http://192.168.1.20:5080`.
 7. Mantén inicialmente 1280×720 y el perfil **Performance**.
@@ -75,6 +75,7 @@ El objetivo de validación es 4–10 espectadores simultáneos. No se considera 
 - El cliente reintenta el registro HTTP y la conexión WebSocket al detectar fallos.
 - El intervalo usa backoff progresivo, configurable entre el retardo inicial y el máximo.
 - Al recuperarse, el emisor vuelve a registrarse y los espectadores vuelven a negociar WebRTC.
+- Si una sesión ICE individual falla, el emisor intenta recrear ese peer hasta tres veces; si no se recupera, el visor recibe un error claro.
 - El Inspector muestra los estados Stopped, Connecting, Connected, Reconnecting y Error.
 - Se puede solicitar reconexión desde el Inspector en Play Mode o mediante `UnityStreamClient.Reconnect()`.
 
