@@ -26,7 +26,7 @@ El paquete declara `com.unity.webrtc 3.0.0` y referencia el assembly `Unity.WebR
 7. Mantén inicialmente 1280×720 y el perfil **Performance**.
 8. Ejecuta el servidor y luego Play en Unity.
 
-El componente único registra el dispositivo, mantiene la presencia, abre WebSocket y publica las cámaras. No agregues el antiguo componente `UnityStreamPublisher`: su funcionalidad ya está integrada en `UnityStreamClient`.
+El componente único registra el dispositivo, mantiene la presencia, abre WebSocket y publica las cámaras. No agregues el antiguo componente `UnityStreamPublisher`: su funcionalidad ya está integrada en `UnityStreamClient`. Si actualizas una escena que tenía ambos componentes, elimina el componente antiguo que aparezca como **Missing (Mono Script)** y conserva un solo `UnityStreamClient`; después vuelve a asignar las cámaras y la cámara predeterminada en el Inspector.
 
 ### Selección individual de cámaras
 
