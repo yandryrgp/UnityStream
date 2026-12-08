@@ -1,6 +1,6 @@
 # Ejemplos de integración
 
-Esta carpeta contiene proyectos mínimos para integrar UnityStream desde aplicaciones de escritorio y desde Unity.
+Esta carpeta contiene ejemplos independientes para integrar UnityStream desde Windows Forms y Unity 6. La aplicación WPF oficial es `UnityStream.Desktop`, ubicada en la raíz del repositorio.
 
 ## Requisitos
 
@@ -14,14 +14,14 @@ Esta carpeta contiene proyectos mínimos para integrar UnityStream desde aplicac
 
 | Tecnología | Proyecto | Función |
 |---|---|---|
-| WPF | `WPF/UnityStream.Example.Wpf.csproj` | Lista emisores y abre el visor WebRTC |
-| Windows Forms | `WindowsForms/UnityStream.Example.WinForms.csproj` | Lista emisores y abre el visor WebRTC |
+| WPF | `UnityStream.Desktop` | Aplicación principal para listar emisores y visualizar vídeo |
+| Windows Forms | `WindowsForms/UnityStream.Example.WinForms.csproj` | Ejemplo independiente para listar emisores y abrir el visor WebRTC |
 | Unity 6 | `Unity/README.md` | Publica la cámara de una escena |
 
-## Ejecutar WPF
+## Ejecutar WPF oficial
 
 ```powershell
-dotnet run --project .\Examples\WPF\UnityStream.Example.Wpf.csproj
+dotnet run --project .\UnityStream.Desktop\UnityStream.Desktop.csproj
 ```
 
 ## Ejecutar Windows Forms
