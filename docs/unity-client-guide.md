@@ -4,7 +4,7 @@
 **Producto:** UnityStream  
 **Componente:** UnityStream.Client  
 **Paquete UPM:** `com.yandryrgp.unitystream-client`  
-**Versión del paquete:** 0.9.0  
+**Versión del paquete:** 0.10.0  
 **Motor objetivo declarado:** Unity 6000.0  
 **Dependencia WebRTC:** `com.unity.webrtc 3.0.0`
 
@@ -77,7 +77,7 @@ El paquete declara:
 ```json
 {
   "name": "com.yandryrgp.unitystream-client",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "displayName": "UnityStream Client",
   "unity": "6000.0",
   "dependencies": {
@@ -113,6 +113,8 @@ El Inspector personalizado y el panel de control registran únicamente cámaras 
 No agregues la cámara del jugador a `Available Cameras`. Añade el componente `UnityStreamCaptureCamera` solo a cámaras creadas para transmisión. El componente marca esa cámara como exclusiva de captura y la mantiene deshabilitada mientras no haya espectadores. Durante la captura, UnityStream la habilita y utiliza su `targetTexture`; al liberar la última sesión, restaura el target anterior y vuelve a deshabilitarla.
 
 Después de registrar las cámaras, revisa **Available Cameras**, **Camera Configurations** y **Default Camera**. La cámara predeterminada debe ser una cámara dedicada válida y estar activa en la jerarquía.
+
+**Detección y reintento automático (0.10.0):** el cliente ya no se deshabilita si al iniciar no existe una cámara de captura activa. Permanece conectado al servidor y vuelve a buscar cámaras `UnityStreamCaptureCamera` cada segundo (intervalo configurable en **Camera Retry Interval Seconds**). También detecta cámaras marcadas aunque sus GameObjects comiencen inactivos. Cuando una cámara se activa, la selecciona y permite iniciar la transmisión. Si una cámara que estaba transmitiendo se desactiva, el emisor retira temporalmente esa pista y reintenta hasta encontrar una cámara válida. Las cámaras normales, `MainCamera` y cámaras con `AudioListener` siguen excluidas.
 
 ### 4.3 Device ID y nombre
 
