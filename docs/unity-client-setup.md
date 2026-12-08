@@ -81,6 +81,7 @@ El objetivo de validación es 4–10 espectadores simultáneos. No se considera 
 ### Cámaras configurables
 - Cada entrada de **Camera Configurations** permite asignar cámara, nombre visible, habilitar/deshabilitar, resolución y FPS.
 - Los espectadores solo reciben cámaras habilitadas y disponibles.
+- Las fuentes también pueden registrarse o retirarse en tiempo de ejecución mediante `RegisterCamera`, `UnregisterCamera` y `SetCameraEnabled`; `SetDefaultCamera` cambia la cámara inicial para nuevos espectadores.
 - Las capturas de una misma cámara/configuración se reutilizan mientras tengan espectadores.
 - Cada espectador puede cambiar de cámara sin cambiar la selección de los demás.
 - Las resoluciones distintas de una cámara se configuran por fuente; los espectadores que comparten esa cámara comparten esa captura.
@@ -96,6 +97,8 @@ El objetivo de validación es 4–10 espectadores simultáneos. No se considera 
 El componente expone eventos `ConnectionStateChanged`, `ViewerConnected`, `ViewerDisconnected` y `Diagnostic`, además de:
 - `Reconnect()`
 - `GetConnectedViewerIds()`
+- `RegisterCamera(camera, displayName)` / `UnregisterCamera(camera)`
+- `SetCameraEnabled(camera, enabled)` / `SetDefaultCamera(camera)`
 - `SetViewerCamera(viewerId, camera)`
 - `SetViewerQuality(viewerId, "Performance" | "Balanced" | "Quality")`
 - `GetDiagnosticsSummary()`
