@@ -203,8 +203,7 @@ button:focus-visible,select:focus-visible{outline:2px solid #36c2a1;outline-offs
   if(window.parent===window||event.origin!==location.origin||event.source!==window.parent)return;
   if(event.data?.type==="unitystream:focus-state")fullscreenButton.textContent=event.data.focused?"Restaurar":"Ampliar";
   if(event.data?.type==="unitystream:client-info"){
-   const parts=[event.data.name,event.data.ipAddress].filter(Boolean);
-   document.getElementById("clientInfo").textContent=parts.join(" · ")||"UNITYSTREAM · CLIENTE";
+   document.getElementById("clientInfo").textContent=event.data.name||"UNITYSTREAM · CLIENTE";
   }
  });
  document.getElementById("fullscreenButton").addEventListener("click",async()=>{
