@@ -1,8 +1,8 @@
 {
   "name": "com.yandryrgp.unitystream-client",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "displayName": "UnityStream Client",
-  "description": "Cliente LAN Unity WebRTC con reconexión automática, cámaras de captura aisladas, calidad adaptativa y pausa/reanudación de vídeo independiente por espectador.",
+  "description": "Cliente LAN Unity WebRTC con reintento automático de cámaras de captura, reconexión, cámaras aisladas, calidad adaptativa y pausa/reanudación independiente por espectador.",
   "unity": "6000.0",
   "dependencies": {
     "com.unity.webrtc": "3.0.0"
