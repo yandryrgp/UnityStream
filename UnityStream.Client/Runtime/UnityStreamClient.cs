@@ -160,7 +160,7 @@ namespace UnityStream.Client
 
         public bool RegisterCamera(Camera camera, string displayName = null)
         {
-            if (camera == null || availableCameras.Contains(camera)) return false;
+            if (!IsDedicatedCaptureCamera(camera) || availableCameras.Contains(camera)) return false;
             availableCameras.Add(camera);
             cameraConfigurations.Add(new CameraConfiguration
             {
@@ -204,7 +204,7 @@ namespace UnityStream.Client
         public bool SetCameraEnabled(Camera camera, bool isEnabled)
         {
             if (camera == null || !availableCameras.Contains(camera)) return false;
-            if (isEnabled && (!camera.enabled || !camera.gameObject.activeInHierarchy)) return false;
+            if (isEnabled && (!IsDedicatedCaptureCamera(camera) || !camera.gameObject.activeInHierarchy)) return false;
             var config = cameraConfigurations.Find(x => x != null && x.camera == camera);
             if (config == null)
             {
@@ -296,7 +296,6 @@ namespace UnityStream.Client
             for (var i = availableCameras.Count - 1; i >= 0; i--)
                 if (availableCameras[i] == null || availableCameras.IndexOf(availableCameras[i]) != i)
                     availableCameras.RemoveAt(i);
-            if (availableCameras.Count == 0 && Camera.main != null) availableCameras.Add(Camera.main);
             foreach (var camera in availableCameras)
                 if (camera != null && cameraConfigurations.Find(x => x != null && x.camera == camera) == null)
                     cameraConfigurations.Add(new CameraConfiguration { camera = camera });
@@ -304,7 +303,7 @@ namespace UnityStream.Client
                 defaultCamera = availableCameras.Find(IsCameraEnabled);
             if (defaultCamera == null)
             {
-                Debug.LogError("[UnityStream] Add at least one camera to Available Cameras or tag one as MainCamera.");
+                Debug.LogError("[UnityStream] Add at least one dedicated camera with UnityStreamCaptureCamera. Do not use the gameplay/MainCamera.");
                 enabled = false;
                 return;
             }
@@ -562,13 +561,27 @@ namespace UnityStream.Client
 
         private CameraCapture AcquireCamera(Camera camera)
         {
-            if (camera == null) throw new InvalidOperationException("Camera is not assigned.");
+            if (!IsCameraEnabled(camera))
+                throw new InvalidOperationException("La cámara debe ser una UnityStreamCaptureCamera activa, sin tag MainCamera ni AudioListener.");
+
             if (!_cameraCaptures.TryGetValue(camera, out var capture))
             {
                 GetCaptureDimensions(camera, out var captureWidth, out var captureHeight);
-                capture = new CameraCapture(camera, camera.targetTexture, camera.CaptureStreamTrack(captureWidth, captureHeight));
-                _cameraCaptures.Add(camera, capture);
-                Debug.Log("[UnityStream] Capture created: " + camera.name);
+                var previousTarget = camera.targetTexture;
+                camera.enabled = true;
+                try
+                {
+                    var track = camera.CaptureStreamTrack(captureWidth, captureHeight);
+                    capture = new CameraCapture(camera, previousTarget, track);
+                    _cameraCaptures.Add(camera, capture);
+                }
+                catch
+                {
+                    camera.targetTexture = previousTarget;
+                    camera.enabled = false;
+                    throw;
+                }
+                Debug.Log("[UnityStream] Isolated capture created: " + camera.name);
             }
             capture.Users++;
             return capture;
@@ -580,7 +593,11 @@ namespace UnityStream.Client
             capture.Users = Math.Max(0, capture.Users - 1);
             if (capture.Users > 0) return;
             capture.Track?.Dispose();
-            if (capture.Camera != null) capture.Camera.targetTexture = capture.PreviousTarget;
+            if (capture.Camera != null)
+            {
+                capture.Camera.targetTexture = capture.PreviousTarget;
+                capture.Camera.enabled = false;
+            }
             _cameraCaptures.Remove(camera);
         }
 
@@ -600,9 +617,17 @@ namespace UnityStream.Client
             return null;
         }
 
+        private static bool IsDedicatedCaptureCamera(Camera camera) =>
+            camera != null &&
+            camera.GetComponent<UnityStreamCaptureCamera>() != null &&
+            !camera.CompareTag("MainCamera") &&
+            camera.GetComponent<AudioListener>() == null;
+
         private bool IsCameraEnabled(Camera camera)
         {
-            if (camera == null || !camera.enabled || !camera.gameObject.activeInHierarchy) return false;
+            // Capture cameras are intentionally disabled while idle. Their Camera component
+            // is enabled only while a WebRTC capture is actively acquired.
+            if (!IsDedicatedCaptureCamera(camera) || !camera.gameObject.activeInHierarchy) return false;
             var config = cameraConfigurations.Find(x => x != null && x.camera == camera);
             return config == null || config.enabled;
         }
@@ -1020,7 +1045,11 @@ namespace UnityStream.Client
             foreach (var capture in _cameraCaptures.Values)
             {
                 capture.Track?.Dispose();
-                if (capture.Camera != null) capture.Camera.targetTexture = capture.PreviousTarget;
+                if (capture.Camera != null)
+                {
+                    capture.Camera.targetTexture = capture.PreviousTarget;
+                    capture.Camera.enabled = false;
+                }
             }
             _cameraCaptures.Clear();
         }
