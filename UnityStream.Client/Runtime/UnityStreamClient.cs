@@ -278,23 +278,30 @@ namespace UnityStream.Client
                 return;
             }
             if (session.CurrentCamera == camera) return;
+            var acquiredCamera = false;
             try
             {
                 var nextCapture = AcquireCamera(camera);
+                acquiredCamera = true;
                 if (!session.Sender.ReplaceTrack(nextCapture.Track))
                 {
                     ReleaseCamera(camera);
+                    acquiredCamera = false;
                     SendSignal(new SignalMessage { type = "camera_error", targetId = session.ViewerId,
                         message = "No se pudo cambiar la cámara en esta conexión." });
                     return;
                 }
+
                 var previousCamera = session.CurrentCamera;
                 session.CurrentCamera = camera;
+                acquiredCamera = false;
                 ReleaseCamera(previousCamera);
                 SendSignal(new SignalMessage { type = "camera_selected", targetId = session.ViewerId, cameraId = cameraId });
             }
             catch (Exception ex)
             {
+                if (acquiredCamera)
+                    ReleaseCamera(camera);
                 SendSignal(new SignalMessage { type = "camera_error", targetId = session.ViewerId, message = ex.Message });
                 Debug.LogWarning("[UnityStream] Camera switch failed: " + ex.Message);
             }
