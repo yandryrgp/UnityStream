@@ -746,6 +746,8 @@ namespace UnityStream.Client
                         ReleaseCamera(session.CurrentCamera);
                         session.CurrentCamera = null;
                         session.WaitingForCamera = true;
+                        SendSignal(new SignalMessage { type = "camera_unavailable", targetId = session.ViewerId, message = "La transmisión de vídeo se detuvo porque la cámara dejó de estar activa. Esperando recuperación…" });
+                        Diagnostic?.Invoke("Transmisión de vídeo detenida para " + session.ViewerId + ": cámara inactiva.");
                     }
                     catch (Exception ex)
                     {
@@ -775,6 +777,7 @@ namespace UnityStream.Client
                     session.CurrentCamera = availableCamera;
                     session.WaitingForCamera = false;
                     ApplyStreamingProfile(session.Sender, session.ViewerId, session.Quality);
+                    SendSignal(new SignalMessage { type = "camera_available", targetId = session.ViewerId, cameraId = GetCameraId(availableCamera), message = "La cámara volvió a estar activa. Transmisión de vídeo reanudada." });
                     SendSignal(new SignalMessage
                     {
                         type = "camera_selected",
