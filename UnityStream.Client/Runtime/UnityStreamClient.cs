@@ -281,10 +281,15 @@ namespace UnityStream.Client
 
         private void Start()
         {
+            if (availableCameras == null) availableCameras = new List<Camera>();
+            if (cameraConfigurations == null) cameraConfigurations = new List<CameraConfiguration>();
             for (var i = availableCameras.Count - 1; i >= 0; i--)
                 if (availableCameras[i] == null || availableCameras.IndexOf(availableCameras[i]) != i)
                     availableCameras.RemoveAt(i);
             if (availableCameras.Count == 0 && Camera.main != null) availableCameras.Add(Camera.main);
+            foreach (var camera in availableCameras)
+                if (camera != null && cameraConfigurations.Find(x => x != null && x.camera == camera) == null)
+                    cameraConfigurations.Add(new CameraConfiguration { camera = camera });
             if (defaultCamera == null || !availableCameras.Contains(defaultCamera) || !IsCameraEnabled(defaultCamera))
                 defaultCamera = availableCameras.Find(IsCameraEnabled);
             if (defaultCamera == null)
