@@ -24,6 +24,11 @@ public partial class StreamWindow : Window
         DeviceNameText.Text = _device.Name;
         DeviceInfoText.Text = $"ID: {_device.Id} · {_device.IpAddress}";
         _viewerUrl = $"{_serverBaseUrl}/viewer/?deviceId={Uri.EscapeDataString(_device.Id.ToString())}";
+        PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key == System.Windows.Input.Key.F11) { FullscreenButton_Click(this, new RoutedEventArgs()); e.Handled = true; }
+            else if (e.Key == System.Windows.Input.Key.Escape && _isFullscreen) { FullscreenButton_Click(this, new RoutedEventArgs()); e.Handled = true; }
+        };
     }
 
     public async Task InitializeViewerAsync()
