@@ -11,7 +11,6 @@ namespace UnityStream.Client
     /// </summary>
     internal static class UnityStreamConfiguration
     {
-        private const string ResourcesKey = "Config/config";
         private const string SectionName = "[UnityStream]";
 
         private static string ConfigDirectory =>
@@ -105,15 +104,19 @@ namespace UnityStream.Client
             {
                 Directory.CreateDirectory(ConfigDirectory);
 
-                var template = Resources.Load<TextAsset>(ResourcesKey);
-                if (template != null && !string.IsNullOrWhiteSpace(template.text))
-                {
-                    File.WriteAllText(ConfigPath, template.text, new UTF8Encoding(false));
-                }
-                else
-                {
-                    Save(defaultServerUrl, defaultClientName);
-                }
+                var safeUrl = NormalizeUrl(defaultServerUrl);
+                var safeName = (defaultClientName ?? string.Empty)
+                    .Replace("\\r", " ")
+                    .Replace("\\n", " ")
+                    .Trim();
+
+                var contents = SectionName + Environment.NewLine +
+                    "; URL base del servidor UnityStream.Server" + Environment.NewLine +
+                    "serverUrl=" + safeUrl + Environment.NewLine +
+                    "; Nombre visible del cliente" + Environment.NewLine +
+                    "clientName=" + safeName + Environment.NewLine;
+
+                File.WriteAllText(ConfigPath, contents, new UTF8Encoding(false));
             }
             catch (Exception exception)
             {
