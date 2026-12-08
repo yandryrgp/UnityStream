@@ -141,6 +141,7 @@ button:focus-visible,select:focus-visible{outline:2px solid #36c2a1;outline-offs
  const startStats=()=>{
   stopStats();
   statsTimer=setInterval(async()=>{
+   if(document.hidden)return;
    const currentPeer=peer;if(!currentPeer||currentPeer.connectionState==="closed")return;
    try{
     const reportSet=await currentPeer.getStats();
@@ -173,7 +174,7 @@ button:focus-visible,select:focus-visible{outline:2px solid #36c2a1;outline-offs
      lastNetworkLost=lost;lastNetworkReceived=received;lastNetworkReport=now;
     }
    }catch{}
-  },1000);
+  },2000);
  };
  playButton.addEventListener("click",tryPlayVideo);
  video.addEventListener("playing",hidePlayButton);
