@@ -196,6 +196,7 @@ public sealed class SignalingBroker
     {
         JsonValueKind.String => value.GetString(),
         JsonValueKind.Number when value.TryGetInt32(out var number) => number,
+        JsonValueKind.Number when value.TryGetDouble(out var decimalNumber) => decimalNumber,
         JsonValueKind.True => true,
         JsonValueKind.False => false,
         JsonValueKind.Null => null,
