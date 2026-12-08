@@ -14,6 +14,7 @@ body{display:flex;flex-direction:column}
 video{width:100%;height:100%;object-fit:contain;background:#05080d}
 .topbar{position:absolute;z-index:2;top:14px;left:14px;right:14px;display:flex;align-items:center;justify-content:space-between;gap:12px;pointer-events:none}
 .brand,.live{display:flex;align-items:center;gap:9px;padding:9px 12px;border:1px solid #26374a;border-radius:10px;background:#0c1522dd;backdrop-filter:blur(12px);font-size:12px;font-weight:650;letter-spacing:.04em}
+.client-info{position:absolute;left:50%;transform:translateX(-50%);max-width:min(65%,560px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:9px 14px;border:1px solid #26374a;border-radius:10px;background:#0c1522dd;backdrop-filter:blur(12px);font-size:12px;font-weight:700;letter-spacing:.035em;text-align:center;color:#e7eff8}
 .brand-mark{width:8px;height:8px;border-radius:50%;background:#36c2a1;box-shadow:0 0 12px #36c2a188}
 .live{color:#9eb0c5;font-weight:500;letter-spacing:0}
 .dot{width:7px;height:7px;border-radius:50%;background:#e4a64b}
@@ -46,7 +47,7 @@ button:focus-visible,select:focus-visible{outline:2px solid #36c2a1;outline-offs
  button{padding:6px 8px;font-size:9px}
  .camera-picker{padding:4px 6px;font-size:8px}
  .camera-picker select{max-width:105px;font-size:9px}
- .brand,.live{font-size:10px;padding:7px 9px}
+ .client-info,.live{font-size:10px;padding:7px 9px}
 }
 @media(max-width:420px){
  .bottom{gap:5px}
@@ -62,7 +63,7 @@ button:focus-visible,select:focus-visible{outline:2px solid #36c2a1;outline-offs
 <main class="player" id="player">
  <video id="remoteVideo" autoplay playsinline></video>
  <div class="topbar">
-  <div class="brand"><span class="brand-mark"></span> UNITYSTREAM <span style="color:#71869e;font-weight:500">/ LIVE VIEW</span></div>
+  <div class="client-info" id="clientInfo">UNITYSTREAM · CLIENTE</div>
   <div class="live" id="connection"><span class="dot"></span><span id="connectionText">ESPERANDO EMISOR</span></div>
  </div>
  <div class="overlay"><div style="display:flex;flex-direction:column;align-items:center;gap:14px"><div class="message" id="message">Esperando al emisor Unity…</div><button id="playButton" class="play-button" type="button"><span class="play-icon">▶</span> REPRODUCIR VÍDEO</button></div></div>
@@ -201,14 +202,18 @@ button:focus-visible,select:focus-visible{outline:2px solid #36c2a1;outline-offs
  window.addEventListener("message",event=>{
   if(window.parent===window||event.origin!==location.origin||event.source!==window.parent)return;
   if(event.data?.type==="unitystream:focus-state")fullscreenButton.textContent=event.data.focused?"Restaurar":"Ampliar";
+  if(event.data?.type==="unitystream:client-info"){
+   const parts=[event.data.name,event.data.ipAddress].filter(Boolean);
+   document.getElementById("clientInfo").textContent=parts.join(" · ")||"UNITYSTREAM · CLIENTE";
+  }
  });
  document.getElementById("fullscreenButton").addEventListener("click",async()=>{
   try{
-   if(window.parent!==window){window.parent.postMessage({type:"unitystream:focus-view"},location.origin);fullscreenButton.textContent=fullscreenButton.textContent==="Ampliar"?"Restaurar":"Ampliar";return;}
+   if(window.parent!==window){window.parent.postMessage({type:"unitystream:focus-view"},location.origin);return;}
    if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen();
   }catch(error){report("El navegador no permitió activar pantalla completa: "+error.message,"error");}
  });
- document.addEventListener("fullscreenchange",()=>document.getElementById("fullscreenButton").textContent=document.fullscreenElement?"Restaurar":"Ampliar");
+ document.addEventListener("fullscreenchange",()=>{if(window.parent===window)fullscreenButton.textContent=document.fullscreenElement?"Restaurar":"Ampliar";});
  if(!deviceId){report("Error: falta el identificador del dispositivo.","error");return;}
  const scheme=location.protocol==="https:"?"wss:":"ws:";
  socket=new WebSocket(scheme+"//"+location.host+"/ws/signaling?role=viewer&deviceId="+encodeURIComponent(deviceId));
