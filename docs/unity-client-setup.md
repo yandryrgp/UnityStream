@@ -25,20 +25,25 @@ El paquete declara `com.unity.webrtc 3.0.0` y referencia el assembly `Unity.WebR
 6. Mantén inicialmente 1280×720.
 7. Ejecuta el servidor y luego Play en Unity.
 
-El componente publisher registra el emisor, abre WebSocket en `/ws/signaling`, crea un PeerConnection al entrar un visor y publica la cámara por WebRTC. El servidor solo retransmite SDP/ICE; no recibe los paquetes de vídeo.
+El componente publisher registra el emisor, abre WebSocket en `/ws/signaling`, crea una conexión WebRTC independiente por cada visor y publica la cámara. La captura de vídeo se crea una sola vez y se comparte entre las conexiones; cada visor mantiene su propia negociación SDP/ICE. El servidor solo retransmite señalización; no recibe los paquetes de vídeo.
 
 ## Abrir el vídeo desde WPF
 
 1. Inicia Unity y espera a que aparezca como Online.
 2. En la consola WPF, conecta con la misma URL del servidor.
 3. Pulsa **Ver vídeo** en la fila del emisor.
+4. Abre el mismo dispositivo desde otro cliente para probar espectadores simultáneos.
 
-## Prueba de red
+## Prueba de red y capacidad
 
 La primera prueba utiliza ICE sin servidores STUN/TURN, para conexiones directas dentro de la misma LAN. Si los equipos están en VLAN separadas, detrás de NAT o con firewall restrictivo, habrá que revisar rutas/puertos y valorar STUN/TURN.
 
 Permite el puerto TCP 5080 en el firewall de Windows solo para el perfil de red privada y la subred local. El transporte de medios WebRTC usa puertos UDP dinámicos negociados por ICE; el puerto HTTP del servidor no es el puerto de vídeo.
 
-## Limitación actual
+El objetivo de validación es 4–10 espectadores simultáneos. No se considera una capacidad garantizada hasta medir en una build real: prueba primero 2, luego 4 y finalmente aumenta gradualmente. Registra FPS del emisor, CPU/GPU, memoria, tráfico de red y estabilidad de cada visor. Si el rendimiento cae, reduce resolución o configura bitrate antes de aumentar espectadores.
 
-El publisher admite una sesión de visor a la vez por emisor. La infraestructura de señalización permite ampliar el modelo posteriormente. La prueba de vídeo real debe ejecutarse en tu Unity Editor y build Windows; no se puede confirmar solo desde GitHub.
+## Limitaciones
+
+- La implementación multi-viewer está incorporada en el código, pero requiere validación de vídeo real en Unity Editor 6000.0 y build Windows.
+- No hay reconexión automática ni autenticación todavía.
+- La dependencia Unity WebRTC 3.0.0 está deprecated; evalúa una alternativa mantenida antes de producción.
