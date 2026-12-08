@@ -109,7 +109,7 @@ La lista evita duplicados. Después de agregar cámaras, revisa **Available Came
 
 ### 4.3 Device ID y nombre
 
-El cliente mantiene un identificador GUID persistente en PlayerPrefs con un ámbito derivado del proyecto Unity. Así se distingue un proyecto de otro en la misma máquina. El nombre visible se toma de la configuración del componente o del nombre del proyecto/objeto según la resolución interna actual.
+El cliente mantiene un identificador GUID persistente en PlayerPrefs con un ámbito derivado del proyecto Unity. Así se distingue un proyecto de otro en la misma máquina. Si **Device Name Override** está vacío, el nombre predeterminado combina el nombre del equipo Windows y el nombre de la carpeta del proyecto Unity (con el nombre del producto como alternativa).
 
 No copies manualmente el mismo Device ID entre proyectos distintos: cada emisor debe tener una identidad propia.
 
@@ -152,7 +152,7 @@ Las cámaras deben estar activas y habilitadas para aparecer como seleccionables
 | Balanced | 2.5 Mbps |
 | Quality | 4 Mbps |
 
-Los tres perfiles usan 30 FPS como objetivo inicial del perfil. El componente aplica el límite por `RTCRtpSender` individual. Son topes configurados, no tasas constantes ni resultados de rendimiento medidos.
+El límite de FPS se toma de **Max Framerate** en la configuración de la cámara (30 FPS por defecto; rango configurable de 5 a 60). El componente aplica los límites por `RTCRtpSender` individual. Son topes configurados, no tasas constantes ni resultados de rendimiento medidos.
 
 El campo **Max Viewers** admite de 1 a 32 y su valor predeterminado es 10. Si se alcanza el límite, el publisher rechaza nuevas sesiones.
 
