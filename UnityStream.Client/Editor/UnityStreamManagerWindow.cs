@@ -97,7 +97,7 @@ namespace UnityStream.Client.Editor
             var defaultCamera = serialized.FindProperty("defaultCamera");
 
             Section("FUENTES DE VÍDEO");
-            EditorGUILayout.HelpBox("Registra las cámaras que podrán seleccionar los espectadores. Cada espectador puede elegir una vista independiente.", MessageType.Info);
+            EditorGUILayout.HelpBox("Registra cámaras dedicadas con UnityStreamCaptureCamera. No agregues la cámara principal del juego. Las cámaras de captura permanecen deshabilitadas cuando no están transmitiendo.", MessageType.Info);
             EditorGUILayout.PropertyField(defaultCamera, new GUIContent("Cámara predeterminada"));
             EditorGUILayout.PropertyField(cameras, new GUIContent("Cámaras disponibles"), true);
 
@@ -155,9 +155,16 @@ namespace UnityStream.Client.Editor
         private static void AddCameras(SerializedProperty list, IEnumerable<Camera> source)
         {
             var added = 0;
+            var skipped = 0;
             foreach (var camera in source)
             {
                 if (camera == null) continue;
+                if (camera.GetComponent<UnityStreamCaptureCamera>() == null ||
+                    camera.CompareTag("MainCamera") || camera.GetComponent<AudioListener>() != null)
+                {
+                    skipped++;
+                    continue;
+                }
                 var exists = false;
                 for (var i = 0; i < list.arraySize; i++)
                     if (list.GetArrayElementAtIndex(i).objectReferenceValue == camera) { exists = true; break; }
@@ -167,7 +174,8 @@ namespace UnityStream.Client.Editor
                 list.GetArrayElementAtIndex(index).objectReferenceValue = camera;
                 added++;
             }
-            if (added > 0) Debug.Log("[UnityStream] Se agregaron " + added + " cámaras.");
+            if (added > 0) Debug.Log("[UnityStream] Se agregaron " + added + " cámaras exclusivas de captura.");
+            if (skipped > 0) Debug.LogWarning("[UnityStream] Se omitieron " + skipped + " cámaras: deben tener UnityStreamCaptureCamera, no usar el tag MainCamera y no incluir AudioListener.");
         }
 
         private void FindClient()
