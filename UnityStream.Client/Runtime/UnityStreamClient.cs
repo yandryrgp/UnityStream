@@ -203,6 +203,7 @@ namespace UnityStream.Client
         public bool SetCameraEnabled(Camera camera, bool isEnabled)
         {
             if (camera == null || !availableCameras.Contains(camera)) return false;
+            if (isEnabled && (!camera.enabled || !camera.gameObject.activeInHierarchy)) return false;
             var config = cameraConfigurations.Find(x => x != null && x.camera == camera);
             if (config == null)
             {
