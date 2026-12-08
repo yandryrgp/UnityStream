@@ -736,24 +736,24 @@ namespace UnityStream.Client
 
                 if (session.CurrentCamera != null)
                 {
+                    var lostCamera = session.CurrentCamera;
                     try
                     {
-                        if (!session.Sender.ReplaceTrack(null))
-                        {
-                            Diagnostic?.Invoke("La cámara de " + session.ViewerId + " dejó de estar activa; esperando para recuperar el vídeo.");
-                            continue;
-                        }
-                        ReleaseCamera(session.CurrentCamera);
-                        session.CurrentCamera = null;
-                        session.WaitingForCamera = true;
-                        SendSignal(new SignalMessage { type = "camera_unavailable", targetId = session.ViewerId, message = "La transmisión de vídeo se detuvo porque la cámara dejó de estar activa. Esperando recuperación…" });
-                        Diagnostic?.Invoke("Transmisión de vídeo detenida para " + session.ViewerId + ": cámara inactiva.");
+                        if (session.Sender.ReplaceTrack(null))
+                            Diagnostic?.Invoke("Pista de vídeo retirada para " + session.ViewerId + ".");
+                        else
+                            Diagnostic?.Invoke("No se pudo retirar la pista de vídeo de " + session.ViewerId + "; se notificará igualmente la interrupción.");
                     }
                     catch (Exception ex)
                     {
-                        Debug.LogWarning("[UnityStream] No se pudo liberar la cámara inactiva de " + session.ViewerId + ": " + ex.Message);
-                        continue;
+                        Debug.LogWarning("[UnityStream] No se pudo retirar la pista de " + session.ViewerId + ": " + ex.Message);
                     }
+
+                    ReleaseCamera(lostCamera);
+                    session.CurrentCamera = null;
+                    session.WaitingForCamera = true;
+                    SendSignal(new SignalMessage { type = "camera_unavailable", targetId = session.ViewerId, message = "La transmisión de vídeo se detuvo porque la cámara dejó de estar activa. Esperando recuperación…" });
+                    Diagnostic?.Invoke("Transmisión de vídeo detenida para " + session.ViewerId + ": cámara inactiva.");
                 }
 
                 if (availableCamera == null)
