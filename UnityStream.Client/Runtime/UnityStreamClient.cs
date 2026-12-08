@@ -26,6 +26,8 @@ namespace UnityStream.Client
         [SerializeField] private string serverBaseUrl = "http://localhost:5080";
         [Tooltip("Nombre opcional que aparecerá en las consolas WPF y Windows Forms.")]
         [SerializeField] private string deviceNameOverride = "";
+        [Tooltip("Intervalo para renovar la presencia del dispositivo. El servidor lo marca Offline después de 15 segundos.")]
+        [SerializeField, Min(3f)] private float heartbeatIntervalSeconds = 5f;
 
         [Header("02 · CAMERA SOURCES")]
         [Tooltip("Cámaras que podrán seleccionar individualmente los espectadores. Arrastra aquí las cámaras de la escena.")]
@@ -133,6 +135,32 @@ namespace UnityStream.Client
 
             Debug.Log("[UnityStream] Publisher connected. DeviceId: " + _deviceId + ". Waiting for viewers.");
             _ = ReceiveLoopAsync(_cancellation.Token);
+            StartCoroutine(HeartbeatLoop());
+        }
+
+        private IEnumerator HeartbeatLoop()
+        {
+            var wait = new WaitForSecondsRealtime(Mathf.Clamp(heartbeatIntervalSeconds, 3f, 10f));
+            while (_cancellation != null && !_cancellation.IsCancellationRequested)
+            {
+                yield return wait;
+                if (_cancellation == null || _cancellation.IsCancellationRequested)
+                    yield break;
+
+                using (var request = new UnityWebRequest(
+                    serverBaseUrl + "/api/devices/" + Uri.EscapeDataString(_deviceId) + "/heartbeat", "POST"))
+                {
+                    request.downloadHandler = new DownloadHandlerBuffer();
+                    request.timeout = 5;
+                    yield return request.SendWebRequest();
+
+                    if (request.result != UnityWebRequest.Result.Success)
+                        Debug.LogWarning("[UnityStream] Heartbeat failed: " +
+                            (request.responseCode == 404
+                                ? "Device registration no longer exists on the server."
+                                : request.error));
+                }
+            }
         }
 
         private void Update()
@@ -277,11 +305,19 @@ namespace UnityStream.Client
             if (_peers.ContainsKey(viewerId))
                 yield break;
 
-            var initialCapture = AcquireCamera(defaultCamera);
-
             RTCConfiguration configuration = default;
             configuration.iceServers = Array.Empty<RTCIceServer>();
-            var peer = new RTCPeerConnection(ref configuration);
+            RTCPeerConnection peer;
+            try
+            {
+                peer = new RTCPeerConnection(ref configuration);
+            }
+            catch (Exception ex)
+            {
+                Debug.LogError("[UnityStream] Could not create peer for " + viewerId + ": " + ex.Message);
+                yield break;
+            }
+
             var session = new PeerSession(viewerId, peer) { CurrentCamera = defaultCamera };
             _peers.Add(viewerId, session);
 
@@ -303,6 +339,7 @@ namespace UnityStream.Client
             RTCSessionDescriptionAsyncOperation offerOperation;
             try
             {
+                var initialCapture = AcquireCamera(defaultCamera);
                 var sender = peer.AddTrack(initialCapture.Track);
                 session.Sender = sender;
                 ApplyStreamingProfile(sender, viewerId);
@@ -338,6 +375,9 @@ namespace UnityStream.Client
             // Unity coroutines cannot yield inside a try block that has a catch clause.
             yield return offerOperation;
 
+            if (!IsCurrentPeer(viewerId, session))
+                yield break;
+
             if (offerOperation.IsError)
             {
                 Debug.LogError("[UnityStream] CreateOffer failed for " + viewerId + ": " + offerOperation.Error.message);
@@ -359,6 +399,9 @@ namespace UnityStream.Client
             }
 
             yield return localOperation;
+
+            if (!IsCurrentPeer(viewerId, session))
+                yield break;
 
             if (localOperation.IsError)
             {
@@ -440,6 +483,9 @@ namespace UnityStream.Client
             }
         }
 
+        private bool IsCurrentPeer(string viewerId, PeerSession session) =>
+            _peers.TryGetValue(viewerId, out var current) && ReferenceEquals(current, session);
+
         private IEnumerator ApplyAnswer(PeerSession session, string sdp)
         {
             if (session == null || session.Peer == null || string.IsNullOrWhiteSpace(sdp))
@@ -454,9 +500,12 @@ namespace UnityStream.Client
             var operation = session.Peer.SetRemoteDescription(ref answer);
             yield return operation;
 
+            if (!IsCurrentPeer(session.ViewerId, session))
+                yield break;
+
             if (operation.IsError)
             {
-                Debug.LogError("[UnityStream] SetRemoteDescription failed for " +
+                Debug.LogError("[UnityStream] SetRemoteDescription failed for "
                     session.ViewerId + ": " + operation.Error.message);
                 yield break;
             }
@@ -605,7 +654,8 @@ namespace UnityStream.Client
                 _socket = null;
             }
 
-            _sendLock.Dispose();
+            // Do not dispose the semaphore here: an in-flight async send may still
+            // execute its finally block and release it after this component is destroyed.
         }
 
         private sealed class PeerSession
