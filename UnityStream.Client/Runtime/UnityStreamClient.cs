@@ -48,6 +48,8 @@ namespace UnityStream.Client
         [SerializeField] private List<Camera> availableCameras = new List<Camera>();
         [Tooltip("Cámara que verá inicialmente cada nuevo espectador.")]
         [SerializeField] private Camera defaultCamera;
+        [Tooltip("Configuración opcional por cámara: nombre visible, habilitación y resolución de captura.")]
+        [SerializeField] private List<CameraConfiguration> cameraConfigurations = new List<CameraConfiguration>();
         [Tooltip("Ancho de captura por cámara. 1280 recomendado para el perfil Performance.")]
         [SerializeField, Range(320, 1920)] private int width = 1280;
         [Tooltip("Alto de captura por cámara. 720 recomendado para el perfil Performance.")]
@@ -98,6 +100,18 @@ namespace UnityStream.Client
                 availableCameras.Insert(0, defaultCamera);
             else if (defaultCamera == null && availableCameras.Count > 0)
                 defaultCamera = availableCameras[0];
+
+            if (cameraConfigurations == null) cameraConfigurations = new List<CameraConfiguration>();
+            for (var i = cameraConfigurations.Count - 1; i >= 0; i--)
+            {
+                var config = cameraConfigurations[i];
+                if (config == null || config.camera == null || !availableCameras.Contains(config.camera))
+                { cameraConfigurations.RemoveAt(i); continue; }
+                config.width = Mathf.Clamp(config.width, 320, 1920);
+                config.height = Mathf.Clamp(config.height, 240, 1080);
+                if (cameraConfigurations.FindIndex(x => x != null && x.camera == config.camera) != i)
+                    cameraConfigurations.RemoveAt(i);
+            }
         }
 
         private readonly ConcurrentQueue<SignalMessage> _incoming = new();
@@ -382,7 +396,8 @@ namespace UnityStream.Client
             if (camera == null) throw new InvalidOperationException("Camera is not assigned.");
             if (!_cameraCaptures.TryGetValue(camera, out var capture))
             {
-                capture = new CameraCapture(camera, camera.targetTexture, camera.CaptureStreamTrack(width, height));
+                GetCaptureDimensions(camera, out var captureWidth, out var captureHeight);
+                capture = new CameraCapture(camera, camera.targetTexture, camera.CaptureStreamTrack(captureWidth, captureHeight));
                 _cameraCaptures.Add(camera, capture);
                 Debug.Log("[UnityStream] Capture created: " + camera.name);
             }
@@ -409,19 +424,37 @@ namespace UnityStream.Client
         private Camera ResolveCamera(string cameraId)
         {
             if (string.IsNullOrWhiteSpace(cameraId) || !cameraId.StartsWith("camera_", StringComparison.Ordinal))
-                return defaultCamera;
+                return IsCameraEnabled(defaultCamera) ? defaultCamera : null;
             if (int.TryParse(cameraId.Substring(7), out var index) &&
-                index >= 0 && index < availableCameras.Count && availableCameras[index] != null)
+                index >= 0 && index < availableCameras.Count && IsCameraEnabled(availableCameras[index]))
                 return availableCameras[index];
             return null;
+        }
+
+        private bool IsCameraEnabled(Camera camera)
+        {
+            if (camera == null || !camera.enabled || !camera.gameObject.activeInHierarchy) return false;
+            var config = cameraConfigurations.Find(x => x != null && x.camera == camera);
+            return config == null || config.enabled;
+        }
+
+        private void GetCaptureDimensions(Camera camera, out int captureWidth, out int captureHeight)
+        {
+            var config = cameraConfigurations.Find(x => x != null && x.camera == camera);
+            captureWidth = config != null ? config.width : width;
+            captureHeight = config != null ? config.height : height;
         }
 
         private CameraInfo[] BuildCameraCatalog()
         {
             var result = new List<CameraInfo>();
             for (var i = 0; i < availableCameras.Count; i++)
-                if (availableCameras[i] != null)
-                    result.Add(new CameraInfo { id = "camera_" + i, name = availableCameras[i].name });
+            {
+                var camera = availableCameras[i];
+                if (camera == null || !IsCameraEnabled(camera)) continue;
+                var config = cameraConfigurations.Find(x => x != null && x.camera == camera);
+                result.Add(new CameraInfo { id = "camera_" + i, name = config != null && !string.IsNullOrWhiteSpace(config.displayName) ? config.displayName : camera.name });
+            }
             return result.ToArray();
         }
 
@@ -903,6 +936,16 @@ namespace UnityStream.Client
             public float rttMs;
             public float lossPercent;
             public CameraInfo[] cameras;
+        }
+
+        [Serializable]
+        private sealed class CameraConfiguration
+        {
+            public Camera camera;
+            public string displayName = "";
+            public bool enabled = true;
+            [Range(320, 1920)] public int width = 1280;
+            [Range(240, 1080)] public int height = 720;
         }
 
         [Serializable]
