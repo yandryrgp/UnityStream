@@ -28,6 +28,13 @@ Publisher to viewer:
 Viewer to publisher:
 
 ```json
+{ "type": "pause_stream", "targetId": "<publisher-connection-id>" }
+{ "type": "resume_stream", "targetId": "<publisher-connection-id>" }
+```
+
+The viewer sends `pause_stream` when it focuses one device in a multi-view dashboard. Unity replaces only that viewer's RTP sender track with `null` and releases that viewer's camera-capture reference while preserving the peer connection. `resume_stream` reacquires the selected camera and replaces the sender track. These controls are scoped to one viewer connection; other viewers continue receiving video.
+
+```json
 { "type": "answer", "targetId": "<publisher-connection-id>", "sdp": "<SDP>" }
 { "type": "ice", "targetId": "<publisher-connection-id>", "candidate": "<candidate>", "sdpMid": "0", "sdpMLineIndex": 0 }
 ```
