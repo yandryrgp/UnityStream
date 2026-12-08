@@ -122,7 +122,7 @@ public sealed class SignalingBroker
 
             ClientSession? target = null;
             if (sender.Role == "publisher" &&
-                (type is "offer" or "camera_catalog" or "camera_selected" or "camera_error" or "viewer_rejected" or "viewer_error" or "quality_updated") &&
+                (type is "offer" or "camera_catalog" or "camera_selected" or "camera_error" or "camera_unavailable" or "camera_available" or "viewer_rejected" or "viewer_error" or "quality_updated") &&
                 _viewers.TryGetValue(targetId, out var viewer) && viewer.DeviceId == sender.DeviceId)
                 target = viewer;
             else if (sender.Role == "viewer" &&
