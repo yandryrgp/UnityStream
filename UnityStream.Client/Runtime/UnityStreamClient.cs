@@ -941,6 +941,12 @@ namespace UnityStream.Client
             {
                 Debug.LogError("[UnityStream] SetRemoteDescription failed for " +
                     session.ViewerId + ": " + operation.Error.message);
+                session.IceFailed = true;
+                if (!session.RecoveryQueued)
+                {
+                    session.RecoveryQueued = true;
+                    _failedPeers.Enqueue(session.ViewerId);
+                }
                 yield break;
             }
 
