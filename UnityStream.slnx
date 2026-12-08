@@ -2,4 +2,6 @@
   <Project Path="UnityStream.Desktop/UnityStream.Desktop.csproj" />
   <Project Path="UnityStream.Server/UnityStream.Server.csproj" />
   <Project Path="UnityStream.Shared/UnityStream.Shared.csproj" />
+  <Project Path="Examples/WPF/UnityStream.Example.Wpf.csproj" />
+  <Project Path="Examples/WindowsForms/UnityStream.Example.WinForms.csproj" />
 </Solution>
