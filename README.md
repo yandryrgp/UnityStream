@@ -7,11 +7,10 @@ Sistema LAN para transmitir vídeo de una aplicación Unity 6 hacia clientes de 
 ```text
 UnityStream/
 ├── UnityStream.Server/    # ASP.NET Core .NET 8: API y señalización WebSocket
-├── UnityStream.Desktop/   # Consola principal WPF + WebView2
+├── UnityStream.Desktop/   # Aplicación principal WPF + WebView2
 ├── UnityStream.Shared/    # Contratos compartidos
 ├── UnityStream.Client/    # Paquete UPM: registro y publisher WebRTC
 ├── Examples/
-│   ├── WPF/               # Ejemplo independiente WPF
 │   ├── WindowsForms/      # Ejemplo independiente Windows Forms
 │   └── Unity/             # Guía de integración Unity 6
 ├── docs/                  # Arquitectura, protocolo y configuración
@@ -21,11 +20,11 @@ UnityStream/
 ## Funcionalidad
 
 - API de registro, heartbeat, listado y eliminación de emisores.
-- Dashboard WPF y ventanas WebView2 para visualizar dispositivos.
+- Aplicación principal WPF y ventanas WebView2 para visualizar dispositivos.
 - Relay WebSocket para mensajes SDP offer/answer e ICE candidates.
 - Reproductor web con `RTCPeerConnection`.
 - Cliente Unity para registrar el emisor, capturar una cámara y negociar una conexión WebRTC.
-- Ejemplos independientes de integración para WPF y Windows Forms, además de guía para Unity 6.
+- Ejemplo independiente de integración Windows Forms y guía para Unity 6.
 - El vídeo se transmite directamente entre Unity y WebView2; el servidor no procesa medios.
 
 ## Ejecutar el servidor
@@ -36,31 +35,21 @@ dotnet run --project .\UnityStream.Server\UnityStream.Server.csproj
 
 Perfil HTTP de desarrollo: `http://localhost:5080`; Swagger: `http://localhost:5080/swagger`.
 
-## Ejecutar la consola principal WPF
+## Ejecutar la aplicación WPF oficial
 
 ```powershell
 dotnet run --project .\UnityStream.Desktop\UnityStream.Desktop.csproj
 ```
 
-## Ejecutar los ejemplos
+## Ejecutar el ejemplo Windows Forms
 
-Consulta [Examples/README.md](Examples/README.md).
-
-WPF:
-```powershell
-dotnet run --project .\Examples\WPF\UnityStream.Example.Wpf.csproj
-```
-
-Windows Forms:
 ```powershell
 dotnet run --project .\Examples\WindowsForms\UnityStream.Example.WinForms.csproj
 ```
 
-Unity 6: consulta [Examples/Unity/README.md](Examples/Unity/README.md).
-
 ## Configurar Unity 6
 
-Consulta [docs/unity-client-setup.md](docs/unity-client-setup.md). Resumen:
+Consulta [Examples/Unity/README.md](Examples/Unity/README.md) y [docs/unity-client-setup.md](docs/unity-client-setup.md).
 
 1. Instala `UnityStream.Client/package.json` desde Package Manager > Add package from disk.
 2. Añade `UnityStreamClient` y `UnityStreamPublisher` a un GameObject.
@@ -77,12 +66,11 @@ Consulta [docs/unity-client-setup.md](docs/unity-client-setup.md). Resumen:
 ## Estado y validación
 
 - [x] API de dispositivos.
-- [x] Dashboard WPF y WebView2.
+- [x] Aplicación principal WPF y WebView2.
 - [x] Relay WebSocket de señalización.
 - [x] Receptor WebRTC en navegador.
 - [x] Primer publisher Unity con captura de cámara y SDP/ICE.
-- [x] Ejemplo WPF independiente.
-- [x] Ejemplo Windows Forms independiente.
+- [x] Ejemplo Windows Forms.
 - [x] Guía de integración Unity 6.
 - [ ] Prueba real Editor Unity 6000.0 + build Windows.
 - [ ] Prueba de red con 4–10 emisores.
