@@ -39,7 +39,9 @@ namespace UnityStream.Client
             var projectPath = string.IsNullOrWhiteSpace(Application.dataPath)
                 ? Application.productName
                 : Path.GetFullPath(Application.dataPath);
-            var scopeBytes = SHA256.HashData(Encoding.UTF8.GetBytes(projectPath));
+            byte[] scopeBytes;
+            using (var sha256 = SHA256.Create())
+                scopeBytes = sha256.ComputeHash(Encoding.UTF8.GetBytes(projectPath));
             var projectScope = Convert.ToBase64String(scopeBytes)
                 .Replace("+", "-").Replace("/", "_").TrimEnd('=');
             var preferenceKey = DeviceIdPreferenceKey + "." + projectScope;
