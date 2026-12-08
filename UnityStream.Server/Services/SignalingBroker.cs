@@ -126,7 +126,7 @@ public sealed class SignalingBroker
                 _viewers.TryGetValue(targetId, out var viewer) && viewer.DeviceId == sender.DeviceId)
                 target = viewer;
             else if (sender.Role == "viewer" &&
-                     (type is "answer" or "select_camera" or "set_quality" or "network_quality") &&
+                     (type is "answer" or "select_camera" or "set_quality" or "network_quality" or "pause_stream" or "resume_stream") &&
                      _publishers.TryGetValue(sender.DeviceId, out var publisher) && publisher.Id == targetId)
                 target = publisher;
             else if (type == "ice")
