@@ -181,7 +181,7 @@ public sealed class SignalingBroker
         if (session.Socket.State is WebSocketState.Open or WebSocketState.CloseReceived)
             await CloseAsync(session.Socket, WebSocketCloseStatus.NormalClosure, "Disconnected", CancellationToken.None);
 
-        session.SendLock.Dispose();
+        // Keep the semaphore alive: concurrent sends may still release it after disconnect.
     }
 
     private IEnumerable<ClientSession> GetViewers(Guid deviceId) =>
