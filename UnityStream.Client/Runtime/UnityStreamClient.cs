@@ -1,108 +1,84 @@
 using System;
 using System.Collections;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.IO;
 using System.Security.Cryptography;
+using System.Net.WebSockets;
 using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+using Unity.WebRTC;
 using UnityEngine;
 using UnityEngine.Networking;
 
 namespace UnityStream.Client
 {
     /// <summary>
-    /// Registers this Unity application in UnityStream Server and keeps its
-    /// presence alive. This component does not capture or stream video yet.
+    /// Registers this Unity project and publishes selectable cameras to UnityStream viewers.
+    /// Each viewer has an independent peer connection and may select a different camera.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class UnityStreamClient : MonoBehaviour
     {
         [Header("Server")]
         [SerializeField] private string serverBaseUrl = "http://localhost:5080";
-        [SerializeField, Min(2f)] private float heartbeatIntervalSeconds = 5f;
-        [SerializeField, Min(2f)] private float retryIntervalSeconds = 10f;
-
-        [Header("Device")]
         [SerializeField] private string deviceNameOverride = "";
 
-        private const string DeviceIdPreferenceKey = "UnityStream.DeviceId";
-        private static string _runtimeDeviceId;
+        [Header("Capture")]
+        [SerializeField] private List<Camera> availableCameras = new List<Camera>();
+        [SerializeField] private Camera defaultCamera;
+        [SerializeField, Range(320, 1920)] private int width = 1280;
+        [SerializeField, Range(240, 1080)] private int height = 720;
+
+        [Header("Streaming Performance")]
+        [SerializeField] private StreamingProfile streamingProfile = StreamingProfile.Performance;
+
+        private enum StreamingProfile
+        {
+            Performance,
+            Balanced,
+            Quality
+        }
+
+        private readonly ConcurrentQueue<SignalMessage> _incoming = new();
+        private readonly SemaphoreSlim _sendLock = new(1, 1);
+        private readonly Dictionary<string, PeerSession> _peers = new();
+
+        private ClientWebSocket _socket;
+        private CancellationTokenSource _cancellation;
+        private readonly Dictionary<Camera, CameraCapture> _cameraCaptures = new();
         private string _deviceId;
-        private bool _registered;
 
-        public static string GetOrCreateDeviceId()
+        private void Start()
         {
-            if (!string.IsNullOrWhiteSpace(_runtimeDeviceId))
-                return _runtimeDeviceId;
-
-            // PlayerPrefs can be shared by Unity projects that use the same
-            // company/product settings. Scope the key to this project so two
-            // different projects on the same PC register as separate devices.
-            var projectPath = string.IsNullOrWhiteSpace(Application.dataPath)
-                ? Application.productName
-                : Path.GetFullPath(Application.dataPath);
-            byte[] scopeBytes;
-            using (var sha256 = SHA256.Create())
-                scopeBytes = sha256.ComputeHash(Encoding.UTF8.GetBytes(projectPath));
-            var projectScope = Convert.ToBase64String(scopeBytes)
-                .Replace("+", "-").Replace("/", "_").TrimEnd('=');
-            var preferenceKey = DeviceIdPreferenceKey + "." + projectScope;
-
-            var id = PlayerPrefs.GetString(preferenceKey, string.Empty);
-            if (string.IsNullOrWhiteSpace(id) || !Guid.TryParse(id, out _))
+            availableCameras.RemoveAll(camera => camera == null);
+            if (availableCameras.Count == 0 && Camera.main != null) availableCameras.Add(Camera.main);
+            if (defaultCamera == null || !availableCameras.Contains(defaultCamera))
+                defaultCamera = availableCameras.Count > 0 ? availableCameras[0] : null;
+            if (defaultCamera == null)
             {
-                id = Guid.NewGuid().ToString();
-                PlayerPrefs.SetString(preferenceKey, id);
-                PlayerPrefs.Save();
+                Debug.LogError("[UnityStream] Add at least one camera to Available Cameras or tag one as MainCamera.");
+                enabled = false;
+                return;
             }
-
-            _runtimeDeviceId = id;
-            return _runtimeDeviceId;
-        }
-
-        public static string GetDefaultDeviceName()
-        {
-            var projectFolder = Path.GetFileName(
-                Path.GetDirectoryName(Application.dataPath.TrimEnd(
-                    Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)) ?? string.Empty);
-
-            if (string.IsNullOrWhiteSpace(projectFolder))
-                projectFolder = Application.productName;
-
-            return string.IsNullOrWhiteSpace(projectFolder)
-                ? SystemInfo.deviceName
-                : $"{SystemInfo.deviceName} - {projectFolder}";
-        }
-
-        private void Awake()
-        {
             _deviceId = GetOrCreateDeviceId();
+            _cancellation = new CancellationTokenSource();
+            StartCoroutine(WebRTC.Update());
+            StartCoroutine(RegisterAndConnect());
         }
 
-        private IEnumerator Start()
+        private IEnumerator RegisterAndConnect()
         {
             serverBaseUrl = serverBaseUrl.Trim().TrimEnd('/');
-            if (string.IsNullOrWhiteSpace(serverBaseUrl))
+            if (!Uri.TryCreate(serverBaseUrl, UriKind.Absolute, out var serverUri) ||
+                (serverUri.Scheme != Uri.UriSchemeHttp && serverUri.Scheme != Uri.UriSchemeHttps))
             {
-                Debug.LogError("[UnityStream] Server URL is empty.");
+                Debug.LogError("[UnityStream] Server URL must use http or https.");
                 yield break;
             }
 
-            while (true)
-            {
-                if (!_registered)
-                    yield return RegisterDevice();
-
-                if (_registered)
-                    yield return SendHeartbeat();
-
-                yield return new WaitForSeconds(_registered
-                    ? heartbeatIntervalSeconds
-                    : retryIntervalSeconds);
-            }
-        }
-
-        private IEnumerator RegisterDevice()
-        {
-            var payload = new RegisterRequest
+            var register = new RegisterRequest
             {
                 deviceId = _deviceId,
                 deviceName = string.IsNullOrWhiteSpace(deviceNameOverride)
@@ -111,48 +87,531 @@ namespace UnityStream.Client
                 applicationVersion = Application.version
             };
 
-            var json = JsonUtility.ToJson(payload);
-            using (var request = new UnityWebRequest(
-                serverBaseUrl + "/api/devices/register", "POST"))
+            var json = JsonUtility.ToJson(register);
+            using (var request = new UnityWebRequest(serverBaseUrl + "/api/devices/register", "POST"))
             {
-                var body = System.Text.Encoding.UTF8.GetBytes(json);
-                request.uploadHandler = new UploadHandlerRaw(body);
+                request.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(json));
                 request.downloadHandler = new DownloadHandlerBuffer();
                 request.SetRequestHeader("Content-Type", "application/json");
                 request.timeout = 8;
-
                 yield return request.SendWebRequest();
 
-                if (request.result == UnityWebRequest.Result.Success)
+                if (request.result != UnityWebRequest.Result.Success)
                 {
-                    _registered = true;
-                    Debug.Log("[UnityStream] Registered successfully: " + payload.deviceName + " | DeviceId: " + _deviceId);
+                    Debug.LogError("[UnityStream] Device registration failed: " + request.error);
+                    yield break;
                 }
-                else
-                {
-                    _registered = false;
-                    Debug.LogWarning("[UnityStream] Registration failed: " + request.error);
-                }
+            }
+
+            var builder = new UriBuilder(serverUri)
+            {
+                Scheme = serverUri.Scheme == Uri.UriSchemeHttps ? "wss" : "ws",
+                Path = "/ws/signaling",
+                Query = "role=publisher&deviceId=" + Uri.EscapeDataString(_deviceId)
+            };
+
+            _socket = new ClientWebSocket();
+            var connectTask = _socket.ConnectAsync(builder.Uri, _cancellation.Token);
+            while (!connectTask.IsCompleted)
+                yield return null;
+
+            if (connectTask.IsFaulted || connectTask.IsCanceled)
+            {
+                Debug.LogError("[UnityStream] Signaling connection failed: " +
+                    (connectTask.Exception?.GetBaseException().Message ?? "Connection cancelled."));
+                yield break;
+            }
+
+            Debug.Log("[UnityStream] Publisher connected. DeviceId: " + _deviceId + ". Waiting for viewers.");
+            _ = ReceiveLoopAsync(_cancellation.Token);
+        }
+
+        private void Update()
+        {
+            while (_incoming.TryDequeue(out var message))
+                HandleSignal(message);
+        }
+
+        private void HandleSignal(SignalMessage message)
+        {
+            switch (message.type)
+            {
+                case "hello":
+                    Debug.Log("[UnityStream] Signaling session ready.");
+                    break;
+
+                case "viewer_connected":
+                    if (!string.IsNullOrWhiteSpace(message.viewerId) && !_peers.ContainsKey(message.viewerId))
+                        StartCoroutine(CreateOffer(message.viewerId));
+                    break;
+
+                case "answer":
+                    if (!string.IsNullOrWhiteSpace(message.from) &&
+                        _peers.TryGetValue(message.from, out var answerPeer))
+                        StartCoroutine(ApplyAnswer(answerPeer, message.sdp));
+                    break;
+
+                case "ice":
+                    if (!string.IsNullOrWhiteSpace(message.from) &&
+                        _peers.TryGetValue(message.from, out var icePeer))
+                    {
+                        if (!icePeer.RemoteDescriptionSet)
+                            icePeer.PendingIce.Enqueue(message);
+                        else
+                            AddRemoteIce(icePeer, message);
+                    }
+                    break;
+
+                case "viewer_disconnected":
+                    if (!string.IsNullOrWhiteSpace(message.viewerId))
+                        RemovePeer(message.viewerId);
+                    break;
+                case "select_camera":
+                    if (!string.IsNullOrWhiteSpace(message.from) && _peers.TryGetValue(message.from, out var selectingPeer))
+                        SelectCameraForViewer(selectingPeer, message.cameraId);
+                    break;
+
+                case "error":
+                    Debug.LogWarning("[UnityStream] Signaling error: " + message.message);
+                    break;
             }
         }
 
-        private IEnumerator SendHeartbeat()
+        private CameraCapture AcquireCamera(Camera camera)
         {
-            using (var request = new UnityWebRequest(
-                serverBaseUrl + "/api/devices/" + _deviceId + "/heartbeat", "POST"))
+            if (camera == null) throw new InvalidOperationException("Camera is not assigned.");
+            if (!_cameraCaptures.TryGetValue(camera, out var capture))
             {
-                request.downloadHandler = new DownloadHandlerBuffer();
-                request.timeout = 8;
+                capture = new CameraCapture(camera, camera.targetTexture, camera.CaptureStreamTrack(width, height));
+                _cameraCaptures.Add(camera, capture);
+                Debug.Log("[UnityStream] Capture created: " + camera.name);
+            }
+            capture.Users++;
+            return capture;
+        }
 
-                yield return request.SendWebRequest();
+        private void ReleaseCamera(Camera camera)
+        {
+            if (camera == null || !_cameraCaptures.TryGetValue(camera, out var capture)) return;
+            capture.Users = Math.Max(0, capture.Users - 1);
+            if (capture.Users > 0) return;
+            capture.Track?.Dispose();
+            if (capture.Camera != null) capture.Camera.targetTexture = capture.PreviousTarget;
+            _cameraCaptures.Remove(camera);
+        }
 
-                if (request.result == UnityWebRequest.Result.Success)
-                    yield break;
+        private string GetCameraId(Camera camera)
+        {
+            var index = availableCameras.IndexOf(camera);
+            return index >= 0 ? "camera_" + index : string.Empty;
+        }
 
-                if (request.responseCode == 404)
-                    _registered = false;
+        private Camera ResolveCamera(string cameraId)
+        {
+            if (string.IsNullOrWhiteSpace(cameraId) || !cameraId.StartsWith("camera_", StringComparison.Ordinal))
+                return defaultCamera;
+            if (int.TryParse(cameraId.Substring(7), out var index) &&
+                index >= 0 && index < availableCameras.Count && availableCameras[index] != null)
+                return availableCameras[index];
+            return null;
+        }
 
-                Debug.LogWarning("[UnityStream] Heartbeat failed: " + request.error);
+        private CameraInfo[] BuildCameraCatalog()
+        {
+            var result = new List<CameraInfo>();
+            for (var i = 0; i < availableCameras.Count; i++)
+                if (availableCameras[i] != null)
+                    result.Add(new CameraInfo { id = "camera_" + i, name = availableCameras[i].name });
+            return result.ToArray();
+        }
+
+        private void SendCameraCatalog(string viewerId)
+        {
+            SendSignal(new SignalMessage { type = "camera_catalog", targetId = viewerId,
+                cameras = BuildCameraCatalog(), cameraId = GetCameraId(defaultCamera) });
+        }
+
+        private void SelectCameraForViewer(PeerSession session, string cameraId)
+        {
+            var camera = ResolveCamera(cameraId);
+            if (camera == null)
+            {
+                SendSignal(new SignalMessage { type = "camera_error", targetId = session.ViewerId,
+                    message = "La cámara solicitada no está disponible." });
+                return;
+            }
+            if (session.CurrentCamera == camera) return;
+            try
+            {
+                var nextCapture = AcquireCamera(camera);
+                if (!session.Sender.ReplaceTrack(nextCapture.Track))
+                {
+                    ReleaseCamera(camera);
+                    SendSignal(new SignalMessage { type = "camera_error", targetId = session.ViewerId,
+                        message = "No se pudo cambiar la cámara en esta conexión." });
+                    return;
+                }
+                var previousCamera = session.CurrentCamera;
+                session.CurrentCamera = camera;
+                ReleaseCamera(previousCamera);
+                SendSignal(new SignalMessage { type = "camera_selected", targetId = session.ViewerId, cameraId });
+            }
+            catch (Exception ex)
+            {
+                SendSignal(new SignalMessage { type = "camera_error", targetId = session.ViewerId, message = ex.Message });
+                Debug.LogWarning("[UnityStream] Camera switch failed: " + ex.Message);
+            }
+        }
+
+        private IEnumerator CreateOffer(string viewerId)
+        {
+            if (_peers.ContainsKey(viewerId))
+                yield break;
+
+            var initialCapture = AcquireCamera(defaultCamera);
+
+            RTCConfiguration configuration = default;
+            configuration.iceServers = Array.Empty<RTCIceServer>();
+            var peer = new RTCPeerConnection(ref configuration);
+            var session = new PeerSession(viewerId, peer) { CurrentCamera = defaultCamera };
+            _peers.Add(viewerId, session);
+
+            peer.OnIceCandidate = candidate =>
+            {
+                if (candidate == null)
+                    return;
+
+                SendSignal(new SignalMessage
+                {
+                    type = "ice",
+                    targetId = viewerId,
+                    candidate = candidate.Candidate,
+                    sdpMid = candidate.SdpMid,
+                    sdpMLineIndex = candidate.SdpMLineIndex ?? 0
+                });
+            };
+
+            RTCSessionDescriptionAsyncOperation offerOperation;
+            try
+            {
+                var sender = peer.AddTrack(initialCapture.Track);
+                session.Sender = sender;
+                ApplyStreamingProfile(sender, viewerId);
+
+                // Synchronize WebRTC video frames with the Unity application loop
+                // after ICE connects, avoiding unnecessary frame queueing/latency.
+                peer.OnIceConnectionChange = state =>
+                {
+                    if (state != RTCIceConnectionState.Connected &&
+                        state != RTCIceConnectionState.Completed)
+                        return;
+
+                    try
+                    {
+                        sender.SyncApplicationFramerate = true;
+                    }
+                    catch (Exception ex)
+                    {
+                        Debug.LogWarning("[UnityStream] Could not synchronize sender framerate for " +
+                            viewerId + ": " + ex.Message);
+                    }
+                };
+
+                offerOperation = peer.CreateOffer();
+            }
+            catch (Exception ex)
+            {
+                Debug.LogError("[UnityStream] Could not start offer creation for " + viewerId + ": " + ex.Message);
+                RemovePeer(viewerId);
+                yield break;
+            }
+
+            // Unity coroutines cannot yield inside a try block that has a catch clause.
+            yield return offerOperation;
+
+            if (offerOperation.IsError)
+            {
+                Debug.LogError("[UnityStream] CreateOffer failed for " + viewerId + ": " + offerOperation.Error.message);
+                RemovePeer(viewerId);
+                yield break;
+            }
+
+            var description = offerOperation.Desc;
+            RTCSetSessionDescriptionAsyncOperation localOperation;
+            try
+            {
+                localOperation = peer.SetLocalDescription(ref description);
+            }
+            catch (Exception ex)
+            {
+                Debug.LogError("[UnityStream] Could not set local description for " + viewerId + ": " + ex.Message);
+                RemovePeer(viewerId);
+                yield break;
+            }
+
+            yield return localOperation;
+
+            if (localOperation.IsError)
+            {
+                Debug.LogError("[UnityStream] SetLocalDescription failed for " + viewerId + ": " + localOperation.Error.message);
+                RemovePeer(viewerId);
+                yield break;
+            }
+
+            SendSignal(new SignalMessage
+            {
+                type = "offer",
+                targetId = viewerId,
+                sdp = description.sdp
+            });
+
+            SendCameraCatalog(viewerId);
+            Debug.Log("[UnityStream] WebRTC offer sent to viewer " + viewerId +
+                ". Active viewers: " + _peers.Count);
+        }
+
+        private void ApplyStreamingProfile(RTCRtpSender sender, string viewerId)
+        {
+            if (sender == null)
+                return;
+
+            ulong maxBitrate;
+            uint maxFramerate = 30;
+
+            switch (streamingProfile)
+            {
+                case StreamingProfile.Balanced:
+                    maxBitrate = 2500000;
+                    break;
+
+                case StreamingProfile.Quality:
+                    maxBitrate = 4000000;
+                    break;
+
+                default:
+                    // Performance: 720p capture, 30 FPS target and a conservative
+                    // per-viewer bitrate ceiling to limit CPU/network pressure.
+                    maxBitrate = 1500000;
+                    break;
+            }
+
+            try
+            {
+                var parameters = sender.GetParameters();
+                if (parameters.encodings == null || parameters.encodings.Length == 0)
+                {
+                    Debug.LogWarning("[UnityStream] No RTP encoding parameters available for " + viewerId +
+                        ". Using WebRTC defaults.");
+                    return;
+                }
+
+                // Unity.WebRTC 3.0 exposes these fields on RTCRtpEncodingParameters.
+                // Bitrate is expressed in bits per second.
+                parameters.encodings[0].maxBitrate = maxBitrate;
+                parameters.encodings[0].maxFramerate = maxFramerate;
+
+                var result = sender.SetParameters(parameters);
+                if (result.errorType != RTCErrorType.None)
+                {
+                    Debug.LogWarning("[UnityStream] Could not apply streaming profile for " +
+                        viewerId + ": " + result.message);
+                    return;
+                }
+
+                Debug.Log("[UnityStream] Profile " + streamingProfile + " applied to " + viewerId +
+                    " | max bitrate: " + (maxBitrate / 1000000f).ToString("0.0") +
+                    " Mbps | max FPS: " + maxFramerate);
+            }
+            catch (Exception ex)
+            {
+                // Keep the peer alive if a platform/codec does not support changing
+                // sender parameters; WebRTC will continue with its negotiated defaults.
+                Debug.LogWarning("[UnityStream] Sender profile unavailable for " +
+                    viewerId + ". Using WebRTC defaults. " + ex.Message);
+            }
+        }
+
+        private IEnumerator ApplyAnswer(PeerSession session, string sdp)
+        {
+            if (session == null || session.Peer == null || string.IsNullOrWhiteSpace(sdp))
+                yield break;
+
+            var answer = new RTCSessionDescription
+            {
+                type = RTCSdpType.Answer,
+                sdp = sdp
+            };
+
+            var operation = session.Peer.SetRemoteDescription(ref answer);
+            yield return operation;
+
+            if (operation.IsError)
+            {
+                Debug.LogError("[UnityStream] SetRemoteDescription failed for " +
+                    session.ViewerId + ": " + operation.Error.message);
+                yield break;
+            }
+
+            session.RemoteDescriptionSet = true;
+            while (session.PendingIce.Count > 0)
+                AddRemoteIce(session, session.PendingIce.Dequeue());
+
+            Debug.Log("[UnityStream] Viewer connected: " + session.ViewerId);
+        }
+
+        private void AddRemoteIce(PeerSession session, SignalMessage message)
+        {
+            if (session?.Peer == null || string.IsNullOrWhiteSpace(message.candidate))
+                return;
+
+            try
+            {
+                using var candidate = new RTCIceCandidate(new RTCIceCandidateInit
+                {
+                    candidate = message.candidate,
+                    sdpMid = string.IsNullOrEmpty(message.sdpMid) ? "0" : message.sdpMid,
+                    sdpMLineIndex = message.sdpMLineIndex
+                });
+                session.Peer.AddIceCandidate(candidate);
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning("[UnityStream] Could not add ICE candidate for " +
+                    session.ViewerId + ": " + ex.Message);
+            }
+        }
+
+        private void RemovePeer(string viewerId)
+        {
+            if (!_peers.TryGetValue(viewerId, out var session))
+                return;
+
+            _peers.Remove(viewerId);
+            try
+            {
+                session.Peer?.Close();
+                session.Peer?.Dispose();
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning("[UnityStream] Error closing viewer " + viewerId + ": " + ex.Message);
+            }
+
+            Debug.Log("[UnityStream] Viewer removed: " + viewerId +
+                ". Active viewers: " + _peers.Count);
+
+            ReleaseCamera(session.CurrentCamera);
+        }
+
+        private void ReleaseAllCaptures()
+        {
+            foreach (var capture in _cameraCaptures.Values)
+            {
+                capture.Track?.Dispose();
+                if (capture.Camera != null) capture.Camera.targetTexture = capture.PreviousTarget;
+            }
+            _cameraCaptures.Clear();
+        }
+
+        private async Task ReceiveLoopAsync(CancellationToken cancellationToken)
+        {
+            var buffer = new byte[8192];
+
+            try
+            {
+                while (_socket != null && _socket.State == WebSocketState.Open && !cancellationToken.IsCancellationRequested)
+                {
+                    using var stream = new MemoryStream();
+                    WebSocketReceiveResult result;
+
+                    do
+                    {
+                        result = await _socket.ReceiveAsync(new ArraySegment<byte>(buffer), cancellationToken);
+                        if (result.MessageType == WebSocketMessageType.Close)
+                            return;
+
+                        if (result.MessageType != WebSocketMessageType.Text || stream.Length + result.Count > 65536)
+                            throw new InvalidDataException("Invalid or oversized signaling message.");
+
+                        stream.Write(buffer, 0, result.Count);
+                    }
+                    while (!result.EndOfMessage);
+
+                    var message = JsonUtility.FromJson<SignalMessage>(Encoding.UTF8.GetString(stream.ToArray()));
+                    if (message != null)
+                        _incoming.Enqueue(message);
+                }
+            }
+            catch (OperationCanceledException) { }
+            catch (Exception ex)
+            {
+                if (!cancellationToken.IsCancellationRequested)
+                    Debug.LogWarning("[UnityStream] Signaling receive loop ended: " + ex.Message);
+            }
+        }
+
+        private async void SendSignal(SignalMessage message)
+        {
+            if (_socket == null || _socket.State != WebSocketState.Open || _cancellation == null)
+                return;
+
+            try
+            {
+                var bytes = Encoding.UTF8.GetBytes(JsonUtility.ToJson(message));
+                await _sendLock.WaitAsync(_cancellation.Token);
+                try
+                {
+                    if (_socket.State == WebSocketState.Open)
+                        await _socket.SendAsync(new ArraySegment<byte>(bytes), WebSocketMessageType.Text, true, _cancellation.Token);
+                }
+                finally
+                {
+                    _sendLock.Release();
+                }
+            }
+            catch (Exception ex) when (ex is OperationCanceledException || ex is WebSocketException || ex is ObjectDisposedException)
+            {
+                Debug.LogWarning("[UnityStream] Signaling send failed: " + ex.Message);
+            }
+        }
+
+        private void OnDestroy()
+        {
+            foreach (var viewerId in new List<string>(_peers.Keys))
+                RemovePeer(viewerId);
+
+            ReleaseAllCaptures();
+
+            if (_cancellation != null)
+            {
+                _cancellation.Cancel();
+                _cancellation.Dispose();
+                _cancellation = null;
+            }
+
+            if (_socket != null)
+            {
+                try { _socket.Abort(); } catch { }
+                _socket.Dispose();
+                _socket = null;
+            }
+
+            _sendLock.Dispose();
+        }
+
+        private sealed class PeerSession
+        {
+            public string ViewerId { get; }
+            public RTCPeerConnection Peer { get; }
+            public Queue<SignalMessage> PendingIce { get; } = new();
+            public bool RemoteDescriptionSet { get; set; }
+            public RTCRtpSender Sender { get; set; }
+            public Camera CurrentCamera { get; set; }
+
+            public PeerSession(string viewerId, RTCPeerConnection peer)
+            {
+                ViewerId = viewerId;
+                Peer = peer;
             }
         }
 
@@ -162,6 +621,72 @@ namespace UnityStream.Client
             public string deviceId;
             public string deviceName;
             public string applicationVersion;
+        }
+
+        [Serializable]
+        private sealed class SignalMessage
+        {
+            public string type;
+            public string connectionId;
+            public string deviceId;
+            public string role;
+            public string viewerId;
+            public string publisherId;
+            public string targetId;
+            public string from;
+            public string sdp;
+            public string candidate;
+            public string sdpMid;
+            public int sdpMLineIndex;
+            public string message;
+            public string cameraId;
+            public CameraInfo[] cameras;
+        }
+
+        [Serializable]
+        private sealed class CameraInfo { public string id; public string name; }
+
+        private sealed class CameraCapture
+        {
+            public Camera Camera { get; }
+            public RenderTexture PreviousTarget { get; }
+            public VideoStreamTrack Track { get; }
+            public int Users { get; set; }
+            public CameraCapture(Camera camera, RenderTexture previousTarget, VideoStreamTrack track)
+            { Camera = camera; PreviousTarget = previousTarget; Track = track; }
+        }
+
+        private const string DeviceIdPreferenceKey = "UnityStream.DeviceId";
+        private static string _runtimeDeviceId;
+
+        public static string GetOrCreateDeviceId()
+        {
+            if (!string.IsNullOrWhiteSpace(_runtimeDeviceId)) return _runtimeDeviceId;
+            var projectPath = string.IsNullOrWhiteSpace(Application.dataPath)
+                ? Application.productName : Path.GetFullPath(Application.dataPath);
+            byte[] scopeBytes;
+            using (var sha256 = SHA256.Create())
+                scopeBytes = sha256.ComputeHash(Encoding.UTF8.GetBytes(projectPath));
+            var projectScope = Convert.ToBase64String(scopeBytes).Replace("+", "-").Replace("/", "_").TrimEnd('=');
+            var preferenceKey = DeviceIdPreferenceKey + "." + projectScope;
+            var id = PlayerPrefs.GetString(preferenceKey, string.Empty);
+            if (string.IsNullOrWhiteSpace(id) || !Guid.TryParse(id, out _))
+            {
+                id = Guid.NewGuid().ToString();
+                PlayerPrefs.SetString(preferenceKey, id);
+                PlayerPrefs.Save();
+            }
+            _runtimeDeviceId = id;
+            return _runtimeDeviceId;
+        }
+
+        public static string GetDefaultDeviceName()
+        {
+            var projectFolder = Path.GetFileName(Path.GetDirectoryName(Application.dataPath.TrimEnd(
+                Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)) ?? string.Empty);
+            if (string.IsNullOrWhiteSpace(projectFolder)) projectFolder = Application.productName;
+            return string.IsNullOrWhiteSpace(projectFolder) ? SystemInfo.deviceName :
+                $"{SystemInfo.deviceName} - {projectFolder}";
         }
     }
 }
