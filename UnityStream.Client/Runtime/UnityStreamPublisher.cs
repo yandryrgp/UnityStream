@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.IO;
 using System.Net.WebSockets;
 using System.Text;
@@ -13,8 +14,9 @@ using UnityEngine.Networking;
 namespace UnityStream.Client
 {
     /// <summary>
-    /// Publishes one Unity camera to one live UnityStream viewer.
-    /// Signaling uses the UnityStream WebSocket endpoint; video travels peer-to-peer.
+    /// Publishes one Unity camera to multiple live UnityStream viewers.
+    /// Each viewer gets an independent RTCPeerConnection while the camera track
+    /// is captured once and shared by the peer connections.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class UnityStreamPublisher : MonoBehaviour
@@ -30,17 +32,14 @@ namespace UnityStream.Client
 
         private readonly ConcurrentQueue<SignalMessage> _incoming = new();
         private readonly SemaphoreSlim _sendLock = new(1, 1);
-        private readonly System.Collections.Generic.Queue<SignalMessage> _pendingIce = new();
+        private readonly Dictionary<string, PeerSession> _peers = new();
 
         private ClientWebSocket _socket;
         private CancellationTokenSource _cancellation;
-        private RTCPeerConnection _peer;
         private VideoStreamTrack _videoTrack;
         private RenderTexture _previousTarget;
-        private string _deviceId;
-        private string _viewerId;
-        private bool _remoteDescriptionSet;
         private bool _hasPreviousTarget;
+        private string _deviceId;
 
         private void Start()
         {
@@ -114,7 +113,7 @@ namespace UnityStream.Client
                 yield break;
             }
 
-            Debug.Log("[UnityStream] Publisher connected to signaling server.");
+            Debug.Log("[UnityStream] Publisher connected. Waiting for viewers.");
             _ = ReceiveLoopAsync(_cancellation.Token);
         }
 
@@ -133,37 +132,30 @@ namespace UnityStream.Client
                     break;
 
                 case "viewer_connected":
-                    if (_peer == null)
-                    {
-                        _viewerId = message.viewerId;
-                        StartCoroutine(CreateOffer());
-                    }
+                    if (!string.IsNullOrWhiteSpace(message.viewerId) && !_peers.ContainsKey(message.viewerId))
+                        StartCoroutine(CreateOffer(message.viewerId));
                     break;
 
                 case "answer":
-                    if (_peer != null && message.from == _viewerId)
-                        StartCoroutine(ApplyAnswer(message.sdp));
+                    if (!string.IsNullOrWhiteSpace(message.from) &&
+                        _peers.TryGetValue(message.from, out var answerPeer))
+                        StartCoroutine(ApplyAnswer(answerPeer, message.sdp));
                     break;
 
                 case "ice":
-                    if (_peer == null || message.from != _viewerId)
-                        break;
-
-                    if (!_remoteDescriptionSet)
+                    if (!string.IsNullOrWhiteSpace(message.from) &&
+                        _peers.TryGetValue(message.from, out var icePeer))
                     {
-                        _pendingIce.Enqueue(message);
-                        break;
+                        if (!icePeer.RemoteDescriptionSet)
+                            icePeer.PendingIce.Enqueue(message);
+                        else
+                            AddRemoteIce(icePeer, message);
                     }
-
-                    AddRemoteIce(message);
                     break;
 
                 case "viewer_disconnected":
-                    if (message.viewerId == _viewerId)
-                    {
-                        Debug.Log("[UnityStream] Viewer disconnected.");
-                        ClosePeer();
-                    }
+                    if (!string.IsNullOrWhiteSpace(message.viewerId))
+                        RemovePeer(message.viewerId);
                     break;
 
                 case "error":
@@ -172,90 +164,121 @@ namespace UnityStream.Client
             }
         }
 
-        private IEnumerator CreateOffer()
+        private void EnsureVideoTrack()
         {
-            ClosePeer();
+            if (_videoTrack != null)
+                return;
+
+            _previousTarget = captureCamera.targetTexture;
+            _hasPreviousTarget = true;
+            _videoTrack = captureCamera.CaptureStreamTrack(width, height);
+            Debug.Log("[UnityStream] Camera capture track created.");
+        }
+
+        private IEnumerator CreateOffer(string viewerId)
+        {
+            if (_peers.ContainsKey(viewerId))
+                yield break;
+
+            EnsureVideoTrack();
 
             RTCConfiguration configuration = default;
             configuration.iceServers = Array.Empty<RTCIceServer>();
-            _peer = new RTCPeerConnection(ref configuration);
-            _peer.OnIceCandidate = candidate =>
+            var peer = new RTCPeerConnection(ref configuration);
+            var session = new PeerSession(viewerId, peer);
+            _peers.Add(viewerId, session);
+
+            peer.OnIceCandidate = candidate =>
             {
-                if (candidate == null || string.IsNullOrEmpty(_viewerId))
+                if (candidate == null)
                     return;
 
                 SendSignal(new SignalMessage
                 {
                     type = "ice",
-                    targetId = _viewerId,
+                    targetId = viewerId,
                     candidate = candidate.Candidate,
                     sdpMid = candidate.SdpMid,
                     sdpMLineIndex = candidate.SdpMLineIndex ?? 0
                 });
             };
 
-            _previousTarget = captureCamera.targetTexture;
-            _hasPreviousTarget = true;
-            _videoTrack = captureCamera.CaptureStreamTrack(width, height);
-            _peer.AddTrack(_videoTrack);
-
-            var offerOperation = _peer.CreateOffer();
-            yield return offerOperation;
-
-            if (offerOperation.IsError)
+            try
             {
-                Debug.LogError("[UnityStream] CreateOffer failed: " + offerOperation.Error.message);
-                ClosePeer();
-                yield break;
+                // The same captured video track is attached to each independent peer.
+                peer.AddTrack(_videoTrack);
+
+                var offerOperation = peer.CreateOffer();
+                yield return offerOperation;
+
+                if (offerOperation.IsError)
+                {
+                    Debug.LogError("[UnityStream] CreateOffer failed for " + viewerId + ": " + offerOperation.Error.message);
+                    RemovePeer(viewerId);
+                    yield break;
+                }
+
+                var description = offerOperation.Desc;
+                var localOperation = peer.SetLocalDescription(ref description);
+                yield return localOperation;
+
+                if (localOperation.IsError)
+                {
+                    Debug.LogError("[UnityStream] SetLocalDescription failed for " + viewerId + ": " + localOperation.Error.message);
+                    RemovePeer(viewerId);
+                    yield break;
+                }
+
+                SendSignal(new SignalMessage
+                {
+                    type = "offer",
+                    targetId = viewerId,
+                    sdp = description.sdp
+                });
+
+                Debug.Log("[UnityStream] WebRTC offer sent to viewer " + viewerId +
+                    ". Active viewers: " + _peers.Count);
             }
-
-            var description = offerOperation.Desc;
-            var localOperation = _peer.SetLocalDescription(ref description);
-            yield return localOperation;
-
-            if (localOperation.IsError)
+            catch (Exception ex)
             {
-                Debug.LogError("[UnityStream] SetLocalDescription failed: " + localOperation.Error.message);
-                ClosePeer();
-                yield break;
+                Debug.LogError("[UnityStream] Could not create viewer session " + viewerId + ": " + ex.Message);
+                RemovePeer(viewerId);
             }
-
-            SendSignal(new SignalMessage
-            {
-                type = "offer",
-                targetId = _viewerId,
-                sdp = description.sdp
-            });
-
-            Debug.Log("[UnityStream] WebRTC offer sent to viewer " + _viewerId);
         }
 
-        private IEnumerator ApplyAnswer(string sdp)
+        private IEnumerator ApplyAnswer(PeerSession session, string sdp)
         {
+            if (session == null || session.Peer == null || string.IsNullOrWhiteSpace(sdp))
+                yield break;
+
             var answer = new RTCSessionDescription
             {
                 type = RTCSdpType.Answer,
                 sdp = sdp
             };
 
-            var operation = _peer.SetRemoteDescription(ref answer);
+            var operation = session.Peer.SetRemoteDescription(ref answer);
             yield return operation;
 
             if (operation.IsError)
             {
-                Debug.LogError("[UnityStream] SetRemoteDescription failed: " + operation.Error.message);
+                Debug.LogError("[UnityStream] SetRemoteDescription failed for " +
+                    session.ViewerId + ": " + operation.Error.message);
                 yield break;
             }
 
-            _remoteDescriptionSet = true;
-            while (_pendingIce.Count > 0)
-                AddRemoteIce(_pendingIce.Dequeue());
+            session.RemoteDescriptionSet = true;
+            while (session.PendingIce.Count > 0)
+                AddRemoteIce(session, session.PendingIce.Dequeue());
 
-            Debug.Log("[UnityStream] WebRTC answer applied.");
+            Debug.Log("[UnityStream] Viewer connected: " + session.ViewerId);
         }
 
-        private void AddRemoteIce(SignalMessage message)
+        private void AddRemoteIce(PeerSession session, SignalMessage message)
         {
+            if (session?.Peer == null || string.IsNullOrWhiteSpace(message.candidate))
+                return;
+
             try
             {
                 using var candidate = new RTCIceCandidate(new RTCIceCandidateInit
@@ -264,12 +287,48 @@ namespace UnityStream.Client
                     sdpMid = string.IsNullOrEmpty(message.sdpMid) ? "0" : message.sdpMid,
                     sdpMLineIndex = message.sdpMLineIndex
                 });
-                _peer.AddIceCandidate(candidate);
+                session.Peer.AddIceCandidate(candidate);
             }
             catch (Exception ex)
             {
-                Debug.LogWarning("[UnityStream] Could not add remote ICE candidate: " + ex.Message);
+                Debug.LogWarning("[UnityStream] Could not add ICE candidate for " +
+                    session.ViewerId + ": " + ex.Message);
             }
+        }
+
+        private void RemovePeer(string viewerId)
+        {
+            if (!_peers.TryGetValue(viewerId, out var session))
+                return;
+
+            _peers.Remove(viewerId);
+            try
+            {
+                session.Peer?.Close();
+                session.Peer?.Dispose();
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning("[UnityStream] Error closing viewer " + viewerId + ": " + ex.Message);
+            }
+
+            Debug.Log("[UnityStream] Viewer removed: " + viewerId +
+                ". Active viewers: " + _peers.Count);
+
+            if (_peers.Count == 0)
+                ReleaseVideoTrack();
+        }
+
+        private void ReleaseVideoTrack()
+        {
+            _videoTrack?.Dispose();
+            _videoTrack = null;
+
+            if (_hasPreviousTarget && captureCamera != null)
+                captureCamera.targetTexture = _previousTarget;
+
+            _previousTarget = null;
+            _hasPreviousTarget = false;
         }
 
         private async Task ReceiveLoopAsync(CancellationToken cancellationToken)
@@ -334,31 +393,12 @@ namespace UnityStream.Client
             }
         }
 
-        private void ClosePeer()
-        {
-            _remoteDescriptionSet = false;
-            _pendingIce.Clear();
-
-            if (_peer != null)
-            {
-                _peer.Close();
-                _peer.Dispose();
-                _peer = null;
-            }
-
-            _videoTrack?.Dispose();
-            _videoTrack = null;
-
-            if (_hasPreviousTarget && captureCamera != null)
-                captureCamera.targetTexture = _previousTarget;
-
-            _previousTarget = null;
-            _hasPreviousTarget = false;
-        }
-
         private void OnDestroy()
         {
-            ClosePeer();
+            foreach (var viewerId in new List<string>(_peers.Keys))
+                RemovePeer(viewerId);
+
+            ReleaseVideoTrack();
 
             if (_cancellation != null)
             {
@@ -375,6 +415,20 @@ namespace UnityStream.Client
             }
 
             _sendLock.Dispose();
+        }
+
+        private sealed class PeerSession
+        {
+            public string ViewerId { get; }
+            public RTCPeerConnection Peer { get; }
+            public Queue<SignalMessage> PendingIce { get; } = new();
+            public bool RemoteDescriptionSet { get; set; }
+
+            public PeerSession(string viewerId, RTCPeerConnection peer)
+            {
+                ViewerId = viewerId;
+                Peer = peer;
+            }
         }
 
         [Serializable]
