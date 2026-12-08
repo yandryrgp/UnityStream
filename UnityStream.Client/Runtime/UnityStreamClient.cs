@@ -386,6 +386,7 @@ namespace UnityStream.Client
 
                 _socket = socket;
                 hadConnected = true;
+                _manualReconnectRequested = false;
                 delay = Mathf.Max(1f, reconnectInitialDelaySeconds);
                 SetConnectionState(UnityStreamConnectionState.Connected);
                 Debug.Log("[UnityStream] Publisher connected. DeviceId: " + _deviceId + ". Waiting for viewers.");
