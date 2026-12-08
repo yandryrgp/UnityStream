@@ -244,8 +244,7 @@ namespace UnityStream.Client
         {
             if (string.IsNullOrWhiteSpace(viewerId) || !_peers.TryGetValue(viewerId, out var session) ||
                 camera == null || !availableCameras.Contains(camera) || !IsCameraEnabled(camera)) return false;
-            SelectCameraForViewer(session, GetCameraId(camera));
-            return true;
+            return SelectCameraForViewer(session, GetCameraId(camera));
         }
 
         public bool SetViewerQuality(string viewerId, string quality)
@@ -630,7 +629,7 @@ namespace UnityStream.Client
             });
         }
 
-        private void SelectCameraForViewer(PeerSession session, string cameraId)
+        private bool SelectCameraForViewer(PeerSession session, string cameraId)
         {
             var camera = ResolveCamera(cameraId);
             if (camera == null)
@@ -641,9 +640,10 @@ namespace UnityStream.Client
                     targetId = session.ViewerId,
                     message = "La cámara solicitada no está disponible."
                 });
-                return;
+                return false;
             }
-            if (session.CurrentCamera == camera) return;
+            if (session.CurrentCamera == camera) return true;
+
             var acquiredCamera = false;
             try
             {
@@ -659,7 +659,7 @@ namespace UnityStream.Client
                         targetId = session.ViewerId,
                         message = "No se pudo cambiar la cámara en esta conexión."
                     });
-                    return;
+                    return false;
                 }
 
                 var previousCamera = session.CurrentCamera;
@@ -668,6 +668,7 @@ namespace UnityStream.Client
                 ReleaseCamera(previousCamera);
                 ApplyStreamingProfile(session.Sender, session.ViewerId, session.Quality);
                 SendSignal(new SignalMessage { type = "camera_selected", targetId = session.ViewerId, cameraId = cameraId });
+                return true;
             }
             catch (Exception ex)
             {
@@ -675,6 +676,7 @@ namespace UnityStream.Client
                     ReleaseCamera(camera);
                 SendSignal(new SignalMessage { type = "camera_error", targetId = session.ViewerId, message = ex.Message });
                 Debug.LogWarning("[UnityStream] Camera switch failed: " + ex.Message);
+                return false;
             }
         }
 
