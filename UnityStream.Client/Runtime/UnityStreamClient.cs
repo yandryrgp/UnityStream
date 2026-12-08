@@ -30,6 +30,7 @@ namespace UnityStream.Client
         public UnityStreamConnectionState ConnectionState { get; private set; } = UnityStreamConnectionState.Stopped;
         public int ConnectedViewerCount => _peers.Count;
         public int ActiveCameraCount => _cameraCaptures.Count;
+        public float AverageFrameTimeMs { get; private set; }
         public string DeviceId => _deviceId;
         [Header("01 · SERVER CONNECTION")]
         [Tooltip("Base URL del UnityStream.Server. Usa la IP LAN si el servidor está en otro equipo.")]
@@ -264,6 +265,7 @@ namespace UnityStream.Client
             summary.Append("State=").Append(ConnectionState)
                 .Append("; Viewers=").Append(_peers.Count).Append('/').Append(maxViewers)
                 .Append("; Captures=").Append(_cameraCaptures.Count)
+                .Append("; AvgFrameMs=").Append(AverageFrameTimeMs.ToString("0.0"))
                 .Append("; LocalBitrateScale=").Append(Mathf.RoundToInt(_adaptiveBitrateScale * 100f)).Append('%');
             foreach (var session in _peers.Values)
                 summary.AppendLine().Append(session.ViewerId)
@@ -464,6 +466,7 @@ namespace UnityStream.Client
             if (_adaptationElapsed < adaptationIntervalSeconds || _frameTimeSamples == 0) return;
 
             var averageFrameTime = _frameTimeAccumulator / _frameTimeSamples;
+            AverageFrameTimeMs = averageFrameTime;
             var previousScale = _adaptiveBitrateScale;
             if (averageFrameTime > adaptationSlowFrameThresholdMs)
                 _adaptiveBitrateScale = Mathf.Max(minimumAdaptiveBitrateScale, _adaptiveBitrateScale - 0.1f);
