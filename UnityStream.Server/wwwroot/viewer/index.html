@@ -33,7 +33,10 @@ button{border:1px solid #30445b;border-radius:9px;padding:9px 12px;background:#1
 button:hover{background:#1a2b40;border-color:#4c6987}
 button.primary{background:#176b62;border-color:#238b7e;color:white}
 button.primary:hover{background:#1c8175}
-button:focus-visible{outline:2px solid #36c2a1;outline-offset:2px}
+button:focus-visible,select:focus-visible{outline:2px solid #36c2a1;outline-offset:2px}
+.camera-picker{display:flex;align-items:center;gap:7px;padding:5px 8px;border:1px solid #30445b;border-radius:9px;background:#101c2b;color:#9eb0c5;font:600 10px "Segoe UI",sans-serif}
+.camera-picker select{max-width:180px;border:0;outline:0;background:transparent;color:#e5edf6;font:600 11px "Segoe UI",sans-serif}
+.camera-picker option{background:#101c2b;color:#e5edf6}
 @media(max-width:640px){.bottom{align-items:stretch;flex-direction:column}.stats{max-width:100%}.actions{justify-content:flex-end}.metric{min-width:65px}.brand,.live{font-size:10px;padding:7px 9px}}
 </style>
 </head>
@@ -54,6 +57,9 @@ button:focus-visible{outline:2px solid #36c2a1;outline-offset:2px}
    <div class="metric"><small>RTT</small><strong id="rtt">—</strong></div>
   </div>
   <div class="actions">
+   <label class="camera-picker">CÁMARA
+    <select id="cameraSelect" disabled><option value="">Cargando cámaras…</option></select>
+   </label>
    <button id="statsButton" type="button">Estadísticas</button>
    <button id="fitButton" type="button">Ajustar</button>
    <button id="fullscreenButton" class="primary" type="button">Pantalla completa</button>
@@ -65,7 +71,7 @@ button:focus-visible{outline:2px solid #36c2a1;outline-offset:2px}
  const deviceId=new URLSearchParams(location.search).get("deviceId");
  const message=document.getElementById("message"),video=document.getElementById("remoteVideo");
  const connection=document.getElementById("connection"),connectionText=document.getElementById("connectionText");
- const statsPanel=document.getElementById("stats");
+ const statsPanel=document.getElementById("stats"),cameraSelect=document.getElementById("cameraSelect");
  let socket=null,peer=null,publisherId=null,pendingIce=[],statsTimer=null,lastStats=null,fitMode="contain";
  const report=(text,state="waiting")=>{
   message.textContent=text;message.classList.toggle("hidden",state==="connected");
@@ -128,6 +134,10 @@ button:focus-visible{outline:2px solid #36c2a1;outline-offset:2px}
    }catch{}
   },1000);
  };
+ cameraSelect.addEventListener("change",()=>{
+  if(!cameraSelect.value||!publisherId)return;
+  send({type:"select_camera",targetId:publisherId,cameraId:cameraSelect.value});
+ });
  document.getElementById("statsButton").addEventListener("click",()=>statsPanel.classList.toggle("visible"));
  document.getElementById("fitButton").addEventListener("click",()=>{
   fitMode=fitMode==="contain"?"cover":"contain";video.style.objectFit=fitMode;
@@ -157,6 +167,21 @@ button:focus-visible{outline:2px solid #36c2a1;outline-offset:2px}
    }else if(data.type==="ice"){
     const candidate={candidate:data.candidate,sdpMid:data.sdpMid,sdpMLineIndex:data.sdpMLineIndex};
     if(peer?.remoteDescription)await peer.addIceCandidate(candidate);else pendingIce.push(candidate);
+   }else if(data.type==="camera_catalog"){
+    const cameras=Array.isArray(data.cameras)?data.cameras:[];
+    cameraSelect.replaceChildren();
+    cameras.forEach(camera=>{
+     const option=document.createElement("option");
+     option.value=camera.id;option.textContent=camera.name||camera.id;
+     cameraSelect.appendChild(option);
+    });
+    cameraSelect.disabled=cameras.length===0;
+    if(data.cameraId)cameraSelect.value=data.cameraId;
+    if(cameras.length===0){const option=document.createElement("option");option.textContent="Sin cámaras disponibles";cameraSelect.appendChild(option);}
+   }else if(data.type==="camera_selected"){
+    if(data.cameraId)cameraSelect.value=data.cameraId;
+   }else if(data.type==="camera_error"){
+    report("No se pudo cambiar la cámara: "+(data.message||"error desconocido"),"error");
    }else if(data.type==="publisher_disconnected"){publisherId=null;closePeer();report("El emisor se desconectó.");}
    else if(data.type==="error")report("Error de señalización: "+(data.message||"desconocido"),"error");
   }catch(error){report("Error WebRTC: "+error.message,"error");}
