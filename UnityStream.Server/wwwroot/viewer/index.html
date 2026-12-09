@@ -630,6 +630,17 @@
             document.getElementById("objectRotateAction").addEventListener("click",()=>setEditorMode("rotate"));
             document.getElementById("objectDeleteAction").addEventListener("click",()=>{if(confirm("¿Eliminar esta instancia de la escena?"))sendEditor({type:"object.delete"});});
             prefabList.addEventListener("click", event => { const item = event.target.closest(".prefab-item"); if (!item || item.disabled) return; selectedPrefabId = item.dataset.prefabId; prefabList.querySelectorAll(".prefab-item").forEach(b => { const active = b === item; b.classList.toggle("active", active); b.setAttribute("aria-selected", String(active)); }); setEditorMode("place"); });
+            const touchControlTimers=new Map();
+            const runTouchTransform=button=>{const action=button.dataset.touchAction,axis=button.dataset.axis,value=Number(button.dataset.value);if(!viewerCanEdit||!editorReady||!selectedObjectScreen||!editorPanel.classList.contains("visible")){setEditorStatus("Selecciona primero un objeto en la escena.","error");return;}if(action==="move"){if(editorMode!=="move")setEditorMode("move");sendEditor({type:"object.translate",axis,value});}else{if(editorMode!=="rotate")setEditorMode("rotate");sendEditor({type:"object.rotate",axis,degrees:value,keyboardStep:true});}};
+            document.querySelectorAll("[data-touch-action]").forEach(button=>{
+                const stop=()=>{const timer=touchControlTimers.get(button);if(timer){clearInterval(timer);touchControlTimers.delete(button);}button.classList.remove("pressed");};
+                button.addEventListener("pointerdown",event=>{if(event.pointerType==="mouse"&&event.button!==0)return;event.preventDefault();button.setPointerCapture(event.pointerId);stop();runTouchTransform(button);touchControlTimers.set(button,setInterval(()=>runTouchTransform(button),150));button.classList.add("pressed");});
+                ["pointerup","pointercancel","lostpointercapture"].forEach(name=>button.addEventListener(name,stop));
+                button.addEventListener("contextmenu",event=>event.preventDefault());
+            });
+            document.getElementById("sceneZoomIn").addEventListener("click",()=>{sceneZoom=Math.min(3,sceneZoom*1.2);applySceneZoom();});
+            document.getElementById("sceneZoomOut").addEventListener("click",()=>{sceneZoom=Math.max(1,sceneZoom/1.2);applySceneZoom();});
+            document.getElementById("sceneZoomReset").addEventListener("click",()=>{sceneZoom=1;applySceneZoom();});
             let sceneZoom=1; const applySceneZoom=()=>{video.style.transform=`scale(${sceneZoom})`;}; const getVideoContentRect = (target=video) => { const host=target===topViewVideo?topViewViewport:target,r=host.getBoundingClientRect(); if(!target.videoWidth||!target.videoHeight)return null; const targetFit=target===video?fitMode:"contain"; const scale=(targetFit==="cover"?Math.max:Math.min)(r.width/target.videoWidth,r.height/target.videoHeight),baseW=target.videoWidth*scale,baseH=target.videoHeight*scale,z=target===video?sceneZoom:1,w=baseW*z,h=baseH*z; return {left:r.left+(r.width-w)/2,top:r.top+(r.height-h)/2,width:w,height:h}; };
             let gizmoViewTarget=video;
             const setGizmoView = topView => { gizmoViewTarget=topView?topViewVideo:video; const host=topView?topViewViewport:player; if(transformGizmo.parentElement!==host)host.appendChild(transformGizmo); if(selectionHighlight.parentElement!==host)host.appendChild(selectionHighlight); };
