@@ -647,6 +647,16 @@ namespace UnityStream.Client
                         RemovePeer(message.viewerId);
                     }
                     break;
+                case "main_video_pause":
+                    if (!string.IsNullOrWhiteSpace(message.from) && _peers.TryGetValue(message.from, out var pausingMainVideoPeer))
+                        PauseMainVideo(pausingMainVideoPeer);
+                    break;
+
+                case "main_video_resume":
+                    if (!string.IsNullOrWhiteSpace(message.from) && _peers.TryGetValue(message.from, out var resumingMainVideoPeer))
+                        ResumeMainVideo(resumingMainVideoPeer);
+                    break;
+
                 case "pause_stream":
                     if (!string.IsNullOrWhiteSpace(message.from) && _peers.TryGetValue(message.from, out var pausingPeer))
                         PauseViewerStream(pausingPeer);
@@ -1062,7 +1072,11 @@ namespace UnityStream.Client
         private bool ResumePreview(PeerSession session)
         {
             if (session == null || !session.PreviewPaused || session.IsPaused) return true;
-            if (session.PreviewCamera == null || !IsCameraEnabled(session.PreviewCamera)) return false;
+            if (session.PreviewCamera == null || !IsCameraEnabled(session.PreviewCamera))
+            {
+                Diagnostic?.Invoke("No se puede iniciar la vista cercana para " + session.ViewerId + ": cámara de perspectiva no disponible o deshabilitada.");
+                return false;
+            }
             try
             {
                 var capture = AcquireCamera(session.PreviewCamera);
@@ -1072,11 +1086,65 @@ namespace UnityStream.Client
                     return false;
                 }
                 session.PreviewPaused = false;
+                Diagnostic?.Invoke("Vista cercana del objeto reanudada para " + session.ViewerId + ".");
                 return true;
             }
             catch (Exception ex)
             {
                 Debug.LogWarning("[UnityStream] Could not resume object preview for " + session.ViewerId + ": " + ex.Message);
+                return false;
+            }
+        }
+
+        private bool PauseMainVideo(PeerSession session)
+        {
+            if (session == null || session.MainVideoPaused) return true;
+            if (session.IsPaused) { session.MainVideoPaused = true; return true; }
+            try
+            {
+                if (session.Sender == null || !session.Sender.ReplaceTrack(null))
+                {
+                    Diagnostic?.Invoke("No se pudo detener la cámara principal para " + session.ViewerId);
+                    return false;
+                }
+                ReleaseCamera(session.CurrentCamera);
+                session.MainVideoPaused = true;
+                Diagnostic?.Invoke("Cámara principal pausada para " + session.ViewerId + "; vista en planta activa.");
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning("[UnityStream] Could not pause main video for " + session.ViewerId + ": " + ex.Message);
+                return false;
+            }
+        }
+
+        private bool ResumeMainVideo(PeerSession session)
+        {
+            if (session == null || !session.MainVideoPaused) return true;
+            if (session.IsPaused) { session.MainVideoPaused = false; return true; }
+            if (!IsCameraEnabled(session.CurrentCamera))
+            {
+                Diagnostic?.Invoke("No se puede reanudar la cámara principal para " + session.ViewerId + ": cámara no disponible.");
+                return false;
+            }
+            try
+            {
+                var capture = AcquireCamera(session.CurrentCamera);
+                if (session.Sender == null || !session.Sender.ReplaceTrack(capture.Track))
+                {
+                    ReleaseCamera(session.CurrentCamera);
+                    Diagnostic?.Invoke("No se pudo reanudar la cámara principal para " + session.ViewerId);
+                    return false;
+                }
+                session.MainVideoPaused = false;
+                ApplyStreamingProfile(session.Sender, session.ViewerId, session.Quality);
+                Diagnostic?.Invoke("Cámara principal reanudada para " + session.ViewerId + ".");
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning("[UnityStream] Could not resume main video for " + session.ViewerId + ": " + ex.Message);
                 return false;
             }
         }
@@ -1121,17 +1189,20 @@ namespace UnityStream.Client
             CameraCapture capture = null;
             try
             {
-                if (!IsCameraEnabled(session.CurrentCamera))
+                if (!session.MainVideoPaused && !IsCameraEnabled(session.CurrentCamera))
                 {
                     Diagnostic?.Invoke("No se puede reanudar " + session.ViewerId + ": su cámara seleccionada ya no está disponible.");
                     return false;
                 }
-                capture = AcquireCamera(session.CurrentCamera);
-                if (session.Sender == null || !session.Sender.ReplaceTrack(capture.Track))
+                if (!session.MainVideoPaused)
                 {
-                    ReleaseCamera(session.CurrentCamera);
-                    Diagnostic?.Invoke("No se pudo reanudar el vídeo para " + session.ViewerId);
-                    return false;
+                    capture = AcquireCamera(session.CurrentCamera);
+                    if (session.Sender == null || !session.Sender.ReplaceTrack(capture.Track))
+                    {
+                        ReleaseCamera(session.CurrentCamera);
+                        Diagnostic?.Invoke("No se pudo reanudar el vídeo para " + session.ViewerId);
+                        return false;
+                    }
                 }
                 if (!session.TopViewPaused && session.TopViewCamera != null && IsCameraEnabled(session.TopViewCamera))
                 {
@@ -1172,7 +1243,7 @@ namespace UnityStream.Client
                 return false;
             }
             if (session.CurrentCamera == camera) return true;
-            if (session.IsPaused)
+            if (session.IsPaused || session.MainVideoPaused)
             {
                 session.CurrentCamera = camera;
                 SendSignal(new SignalMessage { type = "camera_selected", targetId = session.ViewerId, cameraId = cameraId });
@@ -1242,7 +1313,7 @@ namespace UnityStream.Client
             // El editor remoto puede registrar sus cámaras auxiliares desde Start().
             // Esperamos brevemente para no negociar una oferta incompleta sólo con la cámara principal.
             var auxiliaryCameraDeadline = Time.realtimeSinceStartup + 5f;
-            while (canEdit && secondaryTopViewCamera == null && _cancellation != null &&
+            while (canEdit && (secondaryTopViewCamera == null || secondaryPreviewCamera == null) && _cancellation != null &&
                    !_cancellation.IsCancellationRequested && _pendingViewerOffers.Contains(viewerId) &&
                    Time.realtimeSinceStartup < auxiliaryCameraDeadline)
                 yield return null;
@@ -1254,8 +1325,8 @@ namespace UnityStream.Client
 
             if (canEdit && secondaryTopViewCamera == null)
                 Diagnostic?.Invoke("Editor autorizado para " + viewerId + ", pero no se registró la cámara de vista en planta. Comprueba UnityStreamRemoteSceneEditor y su campo Stream Client.");
-            else if (canEdit && secondaryPreviewCamera == null)
-                Diagnostic?.Invoke("Vista en planta registrada para " + viewerId + ", pero falta la cámara de perspectiva.");
+            if (canEdit && secondaryPreviewCamera == null)
+                Diagnostic?.Invoke("No se registró la cámara de perspectiva para " + viewerId + ". La vista cercana no podrá transmitirse.");
 
             defaultCamera = initialCamera;
             RTCConfiguration configuration = default;
@@ -1325,8 +1396,7 @@ namespace UnityStream.Client
                     Diagnostic?.Invoke("Vista de planta preparada en pausa para " + viewerId + ".");
                 }
 
-                if (canEdit && secondaryTopViewCamera != null && secondaryTopViewCamera != initialCamera &&
-                    IsCameraEnabled(secondaryTopViewCamera) && secondaryPreviewCamera != null &&
+                if (canEdit && secondaryPreviewCamera != null &&
                     secondaryPreviewCamera != initialCamera && secondaryPreviewCamera != secondaryTopViewCamera &&
                     IsCameraEnabled(secondaryPreviewCamera))
                 {
@@ -1762,6 +1832,7 @@ namespace UnityStream.Client
             public Queue<SignalMessage> PendingIce { get; } = new();
             public bool RemoteDescriptionSet { get; set; }
             public bool IsPaused { get; set; }
+            public bool MainVideoPaused { get; set; }
             public bool WaitingForCamera { get; set; }
             public RTCRtpSender Sender { get; set; }
             public RTCRtpSender TopViewSender { get; set; }
