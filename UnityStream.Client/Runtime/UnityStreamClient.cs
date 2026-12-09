@@ -1488,7 +1488,7 @@ namespace UnityStream.Client
 
             var description = offerOperation.Desc;
             var offeredVideoSections = (description.sdp ?? string.Empty)
-                .Split(new[] { "\\r\\n", "\\n" }, StringSplitOptions.RemoveEmptyEntries)
+                .Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries)
                 .Count(line => line.StartsWith("m=video", StringComparison.Ordinal));
             Diagnostic?.Invoke("Oferta WebRTC para " + viewerId + ": " + offeredVideoSections +
                 " sección(es) m=video; cámara cercana " + (session.PreviewSender != null ? "reservada" : "no reservada") + ".");
