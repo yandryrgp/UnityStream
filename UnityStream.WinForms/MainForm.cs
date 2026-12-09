@@ -72,7 +72,7 @@ public sealed class MainForm : Form
         root.RowStyles.Add(new RowStyle(SizeType.Absolute, 34));
 
         var heading = new Panel { Dock = DockStyle.Fill };
-        var brand = new Label { Text = "UNITYSTREAM  /  CONTROL ROOM", Dock = DockStyle.Top, Height = 22, ForeColor = Color.FromArgb(54, 194, 161), Font = new Font("Segoe UI", 9F, FontStyle.Bold) };
+        var brand = new Label { Text = "UNITYSTREAM  /  CONTROL ROOM  ·  v0.12.0", Dock = DockStyle.Top, Height = 22, ForeColor = Color.FromArgb(54, 194, 161), Font = new Font("Segoe UI", 9F, FontStyle.Bold) };
         var title = new Label { Text = "Centro de supervisión", Dock = DockStyle.Top, Height = 36, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 22F, FontStyle.Bold) };
         var subtitle = new Label { Text = "Gestiona tus emisores Unity y abre una o varias transmisiones en directo.", Dock = DockStyle.Top, Height = 22, ForeColor = Color.FromArgb(154, 170, 189) };
         heading.Controls.Add(subtitle); heading.Controls.Add(title); heading.Controls.Add(brand);
