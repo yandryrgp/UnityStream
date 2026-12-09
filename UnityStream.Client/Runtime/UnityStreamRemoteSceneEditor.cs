@@ -96,6 +96,7 @@ namespace UnityStream.Client
 
             streamClient.RemoteControlChannelOpened += OnControlChannelOpened;
             streamClient.RemoteControlMessageReceived += OnControlMessage;
+            streamClient.ViewerDisconnected += OnViewerDisconnected;
         }
 
         private void OnDisable()
@@ -103,7 +104,10 @@ namespace UnityStream.Client
             if (streamClient == null) return;
             streamClient.RemoteControlChannelOpened -= OnControlChannelOpened;
             streamClient.RemoteControlMessageReceived -= OnControlMessage;
+            streamClient.ViewerDisconnected -= OnViewerDisconnected;
         }
+
+        private void OnViewerDisconnected(string viewerId) => _selectedByViewer.Remove(viewerId);
 
         private void RebuildPrefabCatalog()
         {
