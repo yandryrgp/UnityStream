@@ -66,3 +66,8 @@ El editor corrige el letterboxing del vídeo y transforma el clic a coordenadas 
 6. Comprueba que la vista de planta aparece al mismo tiempo que el vídeo principal y que puedes colocar un segundo objeto desde la vista cenital.
 
 Si el clic no produce impacto, comprueba que el Collider está habilitado y que su layer está incluido en Placement Layers.
+
+
+### Zoom y desplazamiento reales de la cámara cenital
+
+Los controles de zoom, rueda y desplazamiento envían comandos por el canal de control exclusivo. Unity modifica directamente el `orthographicSize` y la posición de la cámara cenital creada por `UnityStreamRemoteSceneEditor`. Ya no se aplica `transform: scale/translate` al vídeo del navegador. Por tanto, el encuadre cambia en la cámara real y se refleja en la transmisión de la vista de planta. El arrastre del panel y su redimensionamiento siguen siendo acciones locales de la ventana del visor.
