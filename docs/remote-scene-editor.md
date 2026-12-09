@@ -102,3 +102,8 @@ La previsualización desactiva los MonoBehaviours, animadores, audio, colliders,
 ### Indicadores anclados al objeto durante el movimiento de cámara
 
 El emisor actualiza la proyección del objeto seleccionado para cada visor a 15 actualizaciones por segundo (configurable entre 5 y 30). El contorno y los botones flotantes se recalculan usando los límites reales de los Renderer y la cámara activa. Por eso siguen al objeto cuando la cámara principal se mueve, cambia el zoom o se desplaza la vista de planta, aunque el objeto permanezca quieto. Si el objeto sale del encuadre, los indicadores se ocultan sin perder la selección ni bloquear los controles de teclado; vuelven a aparecer al regresar al encuadre.
+
+
+### Activación manual de herramientas desde el visor web
+
+Las herramientas de edición permanecen ocultas al abrir la transmisión. El usuario autorizado puede mostrar u ocultar el panel de edición con **F7**. La vista de planta permanece oculta aunque su pista de vídeo ya esté conectada y solo aparece/ desaparece al pulsar **F8**. Las teclas se procesan desde el visor web y no requieren modificar la escena ni el componente emisor. Si el visor no tiene permisos de edición o la pista cenital no está disponible, las teclas no habilitan esas funciones.
