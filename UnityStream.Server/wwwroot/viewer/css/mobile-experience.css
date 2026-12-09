@@ -245,3 +245,7 @@
  .touch-pad{gap:5px}
  .touch-pad button{min-height:40px}
 }
+
+/* Gestos táctiles de la cámara real de la vista en planta. */
+.top-view-viewport{touch-action:none;overscroll-behavior:contain;-webkit-user-select:none;user-select:none}
+.top-view-viewport video{pointer-events:none}
