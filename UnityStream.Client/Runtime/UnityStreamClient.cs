@@ -811,7 +811,7 @@ namespace UnityStream.Client
             {
                 if (marker == null) continue;
                 var camera = marker.GetComponent<Camera>();
-                if (!IsDedicatedCaptureCamera(camera) || camera == secondaryTopViewCamera || availableCameras.Contains(camera)) continue;
+                if (!IsDedicatedCaptureCamera(camera) || camera == secondaryTopViewCamera || camera == secondaryPreviewCamera || availableCameras.Contains(camera)) continue;
 
                 availableCameras.Add(camera);
                 cameraConfigurations.Add(new CameraConfiguration { camera = camera });
