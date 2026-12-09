@@ -65,7 +65,7 @@
         .top-view-panel.pan-mode #topViewVideo{cursor:grab}.top-view-resize-hint{position:absolute;right:2px;bottom:1px;z-index:3;color:#72b5a7;font-size:13px;pointer-events:none}
         .object-perspective-preview{position:absolute;z-index:12;right:14px;bottom:14px;width:min(34%,420px);min-width:190px;aspect-ratio:16/9;overflow:hidden;border:1px solid #3cc6a9;border-radius:12px;background:#050a12;box-shadow:0 14px 38px #000c;display:none;pointer-events:none}
         .object-perspective-preview.visible{display:block}.object-perspective-preview video{display:block;width:100%;height:100%;object-fit:contain;background:#050a12}.object-perspective-preview{min-height:105px}.object-perspective-preview video{position:absolute;inset:0}.object-perspective-label{max-width:calc(100% - 14px)}.object-perspective-status{position:absolute;z-index:3;inset:auto 8px 8px;padding:5px 7px;border:1px solid #29465a;border-radius:6px;background:#071321e8;color:#a9c4d6;font-size:9px;font-weight:700;letter-spacing:.03em;text-align:center;pointer-events:none}.object-perspective-status.live{border-color:#267b69;color:#8cf0d5}
-        .object-perspective-label{position:absolute;z-index:2;top:7px;left:8px;padding:4px 7px;border:1px solid #35546a;border-radius:6px;background:#071321d9;color:#c8f3e8;font-size:8px;font-weight:800;letter-spacing:.1em;pointer-events:none}
+        .object-perspective-label{position:absolute;z-index:2;top:7px;left:8px;padding:4px 7px;border:1px solid #35546a;border-radius:6px;background:#071321d9;color:#c8f3e8;font-size:8px;font-weight:800;letter-spacing:.1em;pointer-events:none}.preview-dismiss{position:absolute;z-index:5;top:5px;right:5px;width:27px;height:27px;padding:0;border:1px solid #527086;border-radius:8px;background:#17283beF;color:#fff;font-size:17px;line-height:1;pointer-events:auto;cursor:pointer}.preview-dismiss:hover{border-color:#36c2a1;background:#176b62}
         .top-view-panel.expanded .scene-editor{position:absolute;z-index:15;top:50px;left:12px;width:min(360px,calc(100% - 24px));max-height:calc(100% - 64px);overflow:auto}
         .top-view-panel.expanded .top-view-viewport{position:absolute;inset:38px 0 0}
         .top-view-panel.expanded .object-perspective-preview{right:16px;bottom:16px;width:min(34%,480px)}
@@ -511,7 +511,7 @@
         <div class="top-view-panel" id="topViewPanel">
             <div class="top-view-toolbar" id="topViewToolbar"><span class="top-view-title">VISTA DE PLANTA · ORTOGRÁFICA</span><div class="top-view-actions"><button type="button" id="topViewPanButton" title="Desplazar cámara cenital">✋</button><button type="button" id="topViewZoomOut" title="Alejar">−</button><button type="button" id="topViewZoomIn" title="Acercar">+</button><button type="button" id="topViewZoomReset" title="Restablecer cámara cenital">Reset</button><button type="button" id="topViewFullscreen" title="Expandir vista">⛶</button></div></div>
             <div class="top-view-viewport" id="topViewViewport"><video id="topViewVideo" autoplay playsinline muted></video></div>
-            <div class="object-perspective-preview" id="objectPerspectivePreview"><span class="object-perspective-label">VISTA CERCANA · PERSPECTIVA</span><video id="previewVideo" autoplay playsinline muted></video><span class="object-perspective-status" id="previewStatus">Esperando cámara cercana de Unity…</span></div>
+            <div class="object-perspective-preview" id="objectPerspectivePreview"><span class="object-perspective-label">VISTA CERCANA · PERSPECTIVA</span><button class="preview-dismiss" id="cancelSelectionButton" type="button" title="Cancelar selección (Escape)" aria-label="Cancelar selección">×</button><video id="previewVideo" autoplay playsinline muted></video><span class="object-perspective-status" id="previewStatus">Esperando cámara cercana de Unity…</span></div>
             <div class="top-view-resize-hint">↘</div>
                     <section class="scene-editor" id="sceneEditor" aria-label="Editor remoto de escena">
             <div class="editor-heading">
@@ -726,6 +726,27 @@
                 ? "TABLET: selecciona un prefab y toca la escena para colocarlo. Toca un objeto para seleccionarlo y usa sus acciones Mover, Rotar o Eliminar. En la vista superior, activa Desplazar y arrastra con un dedo."
                 : "MÓVIL: selecciona un prefab y toca la escena para colocarlo. Toca un objeto para seleccionarlo y usa los botones de acciones. En la vista superior, activa Desplazar y arrastra con el dedo. Gira el teléfono a horizontal para trabajar con más espacio.";
 
+            const cancelPrefabSelection = () => {
+                const hadSelectedObject = !!selectedObjectScreen;
+                selectedPrefabId = "";
+                prefabList.querySelectorAll(".prefab-item").forEach(button => {
+                    button.classList.remove("active");
+                    button.setAttribute("aria-selected", "false");
+                });
+                selectedObjectScreen = null;
+                transformGizmo.hidden = true;
+                selectionHighlight.hidden = true;
+                setPreviewReceiving(false);
+                if (hadSelectedObject && sceneControl?.readyState === "open") sendEditor({ type: "object.deselect" });
+                if (editorReady && editorPanel.classList.contains("visible")) setEditorMode("select");
+                setEditorStatus("Selección cancelada. El editor y la vista en planta siguen abiertos.", "success");
+            };
+            document.getElementById("cancelSelectionButton").addEventListener("click", event => {
+                event.preventDefault();
+                event.stopPropagation();
+                cancelPrefabSelection();
+            });
+
             const setEditorMode = mode => {
                 const touchControls = document.getElementById("sceneTouchControls");
                 const touchMoveGroup = document.getElementById("touchMoveGroup");
@@ -850,6 +871,13 @@
                 if(e.target instanceof HTMLElement&&(e.target.isContentEditable||["INPUT","TEXTAREA","SELECT"].includes(e.target.tagName)))return;
                 if(e.key==="F7"){e.preventDefault();if(viewerCanEdit&&editorReady)setEditorPanelVisible(!editorPanel.classList.contains("visible"));return;}
                 if(e.key==="F8"){e.preventDefault();toggleTopView();return;}
+                if (e.key === "Escape") {
+                    if (selectedPrefabId || selectedObjectScreen || previewVisible) {
+                        e.preventDefault();
+                        cancelPrefabSelection();
+                    }
+                    return;
+                }
                 if(!viewerCanEdit||!editorReady||!editorPanel.classList.contains("visible")||!selectedObjectScreen||!sceneControl||sceneControl.readyState!=="open")return;
                 const moveKeys={ArrowLeft:["x",-1],ArrowRight:["x",1],ArrowUp:["z",1],ArrowDown:["z",-1],PageUp:["y",1],PageDown:["y",-1]};
                 const rotateKeys={q:["y",-1],e:["y",1],r:["x",-1],f:["x",1],t:["z",-1],g:["z",1]};
@@ -868,7 +896,7 @@
                     sceneControl.onmessage=e=>{let d;try{d=JSON.parse(e.data)}catch{return;}
                         if(d.type==="editor.prefabs"){setEditorEnabled(true);if(topViewVisible&&topViewPanel.classList.contains("expanded"))setEditorPanelVisible(true);prefabList.replaceChildren();selectedPrefabId="";prefabCount.textContent=(d.items?.length||0)+" prefabs disponibles";if(d.items?.length){(d.items||[]).forEach((item,index)=>{const button=document.createElement("button");button.type="button";button.className="prefab-item";button.dataset.prefabId=item.id;button.disabled=!editorReady;button.setAttribute("role","option");button.setAttribute("aria-selected","false");button.innerHTML='<span class="prefab-icon" aria-hidden="true">⬡</span><span class="prefab-copy"><span class="prefab-name"></span><span class="prefab-id"></span></span>';if(typeof item.image==="string"&&item.image.startsWith("data:image/png;base64,")){const thumb=document.createElement("img");thumb.className="prefab-thumbnail";thumb.alt="";thumb.src=item.image;button.querySelector(".prefab-icon").replaceChildren(thumb);}button.querySelector(".prefab-name").textContent=item.name||"Prefab";button.querySelector(".prefab-id").textContent=item.id;prefabList.appendChild(button);});}else{const empty=document.createElement("div");empty.className="prefab-empty";empty.textContent="No hay prefabs permitidos. Añádelos en UnityStreamRemoteSceneEditor.";prefabList.appendChild(empty);}setEditorStatus(d.items?.length?"Editor listo. Selecciona una superficie para colocar el prefab.":"Editor activo, pero no hay prefabs permitidos.",d.items?.length?"success":"");}
                         else if(d.type==="object.overlay"&&d.success&&d.objectId){placeSelectionHighlight(d);placeGizmo(d.screenX,d.screenY,d);setPreviewReceiving(true);}
-                        else if(d.type?.startsWith("object.")){if(d.type==="object.deleted"&&d.success){selectedObjectScreen=null;transformGizmo.hidden=true;selectionHighlight.hidden=true;setPreviewReceiving(false);setEditorMode("select");}else if(d.success&&d.objectId){placeSelectionHighlight(d);if(d.type==="object.selected"||d.type==="object.placed")setEditorMode("move");placeGizmo(d.screenX,d.screenY,d);setPreviewReceiving(true);}else if(d.type==="object.selected"&&!d.success){selectedObjectScreen=null;transformGizmo.hidden=true;selectionHighlight.hidden=true;setPreviewReceiving(false);}setEditorStatus(d.message||(d.success?"Operación completada.":"No se pudo completar."),d.success?"success":"error");}
+                        else if(d.type?.startsWith("object.")){if(d.type==="object.deselected"&&d.success){selectedObjectScreen=null;transformGizmo.hidden=true;selectionHighlight.hidden=true;setPreviewReceiving(false);}else if(d.type==="object.deleted"&&d.success){selectedObjectScreen=null;transformGizmo.hidden=true;selectionHighlight.hidden=true;setPreviewReceiving(false);setEditorMode("select");}else if(d.success&&d.objectId){placeSelectionHighlight(d);if(d.type==="object.selected"||d.type==="object.placed")setEditorMode("move");placeGizmo(d.screenX,d.screenY,d);setPreviewReceiving(true);}else if(d.type==="object.selected"&&!d.success){selectedObjectScreen=null;transformGizmo.hidden=true;selectionHighlight.hidden=true;setPreviewReceiving(false);}setEditorStatus(d.message||(d.success?"Operación completada.":"No se pudo completar."),d.success?"success":"error");}
                     };
                 };
                 peer.ontrack = event => {
