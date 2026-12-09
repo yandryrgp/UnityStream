@@ -727,7 +727,11 @@
             const videoPoint = (event,target=video) => { const content=getVideoContentRect(target); if(!content)return null; const x=(event.clientX-content.left)/content.width,y=1-(event.clientY-content.top)/content.height; return x<0||x>1||y<0||y>1?null:{x,y}; };
             const handleEditorSurfaceClick = (event,target,topView) => { if((topView&&topViewView.panMode)||!sceneControl||sceneControl.readyState!=="open"||!editorPanel.classList.contains("visible"))return; setGizmoView(topView); const p=videoPoint(event,target); if(!p){editorStatus.textContent="Pulsa dentro de la imagen.";return;} if(editorMode==="place"){if(!selectedPrefabId){setEditorStatus("Selecciona un prefab de la biblioteca antes de colocarlo.", "error");return;}sendEditor({type:"object.place",prefabId:selectedPrefabId,x:p.x,y:p.y,topView});}else if(editorMode==="select")sendEditor({type:"object.select",x:p.x,y:p.y,topView});else if(topView&&editorMode==="move")sendEditor({type:"object.move",x:p.x,y:p.y,topView:true}); };
             video.addEventListener("click", event => handleEditorSurfaceClick(event,video,false));
-            topViewVideo.addEventListener("click", event => handleEditorSurfaceClick(event,topViewVideo,true));
+            // El viewport recibe el click aunque Pointer Capture retargetee el gesto táctil al contenedor.
+            topViewViewport.addEventListener("click", event => {
+                if(event.target.closest("button"))return;
+                handleEditorSurfaceClick(event,topViewVideo,true);
+            });
             // Las transformaciones se realizan mediante teclado; ya no hay gizmos de flechas ni anillos.
 
 
