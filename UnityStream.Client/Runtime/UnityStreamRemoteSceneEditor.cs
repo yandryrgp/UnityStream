@@ -110,7 +110,7 @@ namespace UnityStream.Client
         [SerializeField, Range(320, 960)] private int previewWidth = 480;
         [SerializeField, Range(180, 540)] private int previewHeight = 270;
         [SerializeField, Range(25f, 70f)] private float previewFieldOfView = 38f;
-        [SerializeField, Min(1.2f)] private float previewDistanceMultiplier = 2.8f;
+        [SerializeField, Min(1.2f)] private float previewDistanceMultiplier = 3.5f;
         [SerializeField] private Vector3 previewViewDirection = new Vector3(1f, 0.65f, -1f);
 
         [Header("Transformación por teclado")]
