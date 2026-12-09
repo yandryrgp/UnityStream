@@ -1,0 +1,117 @@
+/* Experiencia móvil táctil — Streaming Unity */
+@media (max-width: 760px) {
+  :root { --mobile-nav-height: 58px; --mobile-safe-bottom: env(safe-area-inset-bottom, 0px); }
+  html, body { width:100%; height:100%; height:100dvh; overflow:hidden; overscroll-behavior:none; }
+  body { min-height:0; background:#070c13; }
+  .viewer-navigation {
+    height:calc(var(--mobile-nav-height) + var(--mobile-safe-bottom));
+    padding:5px max(12px,env(safe-area-inset-right)) calc(5px + var(--mobile-safe-bottom)) max(12px,env(safe-area-inset-left));
+    gap:8px; background:rgba(8,15,25,.96); border-top:1px solid #26394d;
+    box-shadow:0 -10px 35px #0005;
+  }
+  .viewer-nav-item {
+    min-width:0; min-height:46px; max-width:180px; flex:1 1 0;
+    flex-direction:column; justify-content:center; gap:3px; padding:4px 8px;
+    border:1px solid transparent; border-radius:11px;
+  }
+  .viewer-nav-item.active { border-color:#245b55; background:linear-gradient(180deg,#153a36,#102923); box-shadow:inset 0 2px #39c5a8; color:#a8f2df; }
+  .viewer-nav-icon { font-size:19px; line-height:1.1; }
+  .viewer-nav-label { font-size:9px; letter-spacing:.01em; }
+  .player {
+    width:100%; height:calc(100% - var(--mobile-nav-height) - var(--mobile-safe-bottom));
+    margin:0 0 calc(var(--mobile-nav-height) + var(--mobile-safe-bottom));
+    min-height:0; background:#05090f;
+  }
+  .topbar { top:8px; left:9px; right:9px; gap:7px; align-items:flex-start; }
+  .client-info {
+    position:static; order:0; transform:none; flex:1 1 auto; min-width:0;
+    max-width:none; padding:7px 10px; border-radius:9px; font-size:10px;
+    text-align:left; background:rgba(9,17,28,.88);
+  }
+  .live { position:static; flex:0 0 auto; min-height:31px; padding:7px 9px; border-radius:9px; font-size:9px; }
+  .bottom { position:static; pointer-events:none; }
+  .stats { display:none; }
+  .stats.visible {
+    display:flex; position:fixed; z-index:42; left:10px; right:10px;
+    bottom:calc(var(--mobile-nav-height) + var(--mobile-safe-bottom) + 10px);
+    max-width:none; flex-wrap:wrap; gap:5px; padding:8px;
+    border:1px solid #26394d; border-radius:13px; background:rgba(9,17,28,.96);
+    box-shadow:0 12px 34px #0009; pointer-events:auto;
+  }
+  .metric { min-width:0; flex:1 1 62px; padding:7px 8px; border-radius:8px; }
+  .metric small { font-size:8px; }
+  .metric strong { font-size:11px; }
+  .mobile-controls-toggle {
+    display:flex; position:fixed; z-index:45; right:12px;
+    bottom:calc(var(--mobile-nav-height) + var(--mobile-safe-bottom) + 10px);
+    min-height:40px; align-items:center; justify-content:center; gap:8px;
+    padding:0 15px; border:1px solid #2f8e80; border-radius:12px;
+    background:linear-gradient(145deg,#176b62,#124b47); color:#f1fffc;
+    font-size:11px; font-weight:750; box-shadow:0 8px 24px #0008;
+  }
+  .mobile-controls-toggle[aria-expanded="true"] { background:#183b3a; border-color:#54cbb4; }
+  .actions {
+    display:none !important; position:fixed; z-index:44; left:10px; right:10px;
+    bottom:calc(var(--mobile-nav-height) + var(--mobile-safe-bottom) + 58px);
+    max-width:none; flex-wrap:wrap; justify-content:flex-start; gap:7px;
+    padding:12px; border:1px solid #2b4056; border-radius:15px;
+    background:rgba(10,19,31,.97); box-shadow:0 18px 48px #000b;
+    backdrop-filter:blur(18px); pointer-events:auto;
+  }
+  body.mobile-controls-open .actions { display:flex !important; }
+  .actions button { min-height:38px; padding:8px 11px; border-radius:9px; font-size:10px; }
+  .camera-picker { min-height:38px; flex:1 1 130px; justify-content:space-between; gap:8px; padding:5px 9px; border-radius:9px; font-size:9px; }
+  .camera-picker select { max-width:130px; min-height:28px; font-size:10px; }
+  .scene-editor {
+    position:fixed; z-index:43; top:auto; left:8px; right:8px;
+    bottom:calc(var(--mobile-nav-height) + var(--mobile-safe-bottom) + 8px);
+    width:auto; max-height:min(72dvh,520px); overflow:auto;
+    padding:14px; border-radius:17px; overscroll-behavior:contain;
+    box-shadow:0 18px 55px #000d;
+  }
+  .scene-editor.visible { display:block; }
+  .editor-heading { position:sticky; top:-14px; z-index:2; padding:5px 0 12px; background:linear-gradient(#101d2c 78%,transparent); }
+  .prefab-list { max-height:clamp(100px,22dvh,180px); grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .prefab-item { min-height:54px; }
+  .editor-tools { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .editor-tools button { min-height:58px; }
+  .top-view-panel { z-index:41; right:9px; bottom:calc(var(--mobile-nav-height) + var(--mobile-safe-bottom) + 12px); width:min(56vw,360px); height:min(42dvh,250px); min-width:190px; min-height:130px; }
+  .top-view-panel.expanded { inset:8px 8px calc(var(--mobile-nav-height) + var(--mobile-safe-bottom) + 8px) 8px !important; }
+  .message { max-width:min(440px,88vw); padding:14px 16px; font-size:12px; }
+}
+@media (max-width: 760px) and (orientation: landscape) {
+  :root { --mobile-nav-height:54px; }
+  .viewer-navigation { flex-direction:row; justify-content:center; }
+  .viewer-nav-item { flex-direction:row; min-height:42px; max-width:190px; gap:7px; }
+  .viewer-nav-label { font-size:10px; }
+  .player { height:calc(100% - var(--mobile-nav-height) - var(--mobile-safe-bottom)); margin-bottom:calc(var(--mobile-nav-height) + var(--mobile-safe-bottom)); }
+  .topbar { top:7px; }
+  .bottom { bottom:auto; }
+  .scene-editor { left:9px; right:auto; width:min(380px,48vw); max-height:calc(100dvh - var(--mobile-nav-height) - 26px); }
+  .editor-heading { position:static; background:transparent; }
+  .prefab-list { max-height:22dvh; }
+  .top-view-panel { bottom:calc(var(--mobile-nav-height) + var(--mobile-safe-bottom) + 10px); width:min(40vw,340px); height:min(48dvh,220px); }
+  .stats.visible { right:auto; width:min(55vw,520px); }
+  .mobile-controls-toggle { right:12px; }
+  .actions { left:auto; right:10px; width:min(430px,58vw); justify-content:flex-end; }
+}
+@media (max-width: 420px) and (orientation: portrait) {
+  .viewer-nav-item { padding-inline:4px; }
+  .viewer-nav-label { font-size:8px; }
+  .client-info { max-width:52%; }
+  .live { font-size:8px; padding-inline:7px; }
+  .scene-editor { max-height:75dvh; }
+}
+@media (max-height: 420px) and (orientation: landscape) {
+  .scene-editor { max-height:calc(100dvh - 64px); padding:10px; }
+  .editor-heading { margin-bottom:8px; padding-bottom:8px; }
+  .editor-library { margin-bottom:8px; }
+  .prefab-list { max-height:17dvh; }
+  .editor-tools button { height:46px; min-height:46px; }
+}
+@media (min-width: 761px) {
+  .mobile-controls-toggle { display:none !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mobile-controls-toggle, .actions, .scene-editor { transition:none !important; }
+}
