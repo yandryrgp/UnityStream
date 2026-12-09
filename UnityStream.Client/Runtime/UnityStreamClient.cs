@@ -1072,26 +1072,36 @@ namespace UnityStream.Client
         private bool ResumePreview(PeerSession session)
         {
             if (session == null || !session.PreviewPaused || session.IsPaused) return true;
+            if (session.PreviewSender == null)
+            {
+                Diagnostic?.Invoke("No se puede iniciar la vista cercana para " + session.ViewerId +
+                    ": la pista WebRTC de perspectiva no fue negociada al conectar. Reconecta el visor.");
+                return false;
+            }
             if (session.PreviewCamera == null || !IsCameraEnabled(session.PreviewCamera))
             {
-                Diagnostic?.Invoke("No se puede iniciar la vista cercana para " + session.ViewerId + ": cámara de perspectiva no disponible o deshabilitada.");
+                Diagnostic?.Invoke("No se puede iniciar la vista cercana para " + session.ViewerId +
+                    ": cámara de perspectiva no disponible, sin UnityStreamCaptureCamera o deshabilitada.");
                 return false;
             }
             try
             {
                 var capture = AcquireCamera(session.PreviewCamera);
-                if (session.PreviewSender == null || !session.PreviewSender.ReplaceTrack(capture.Track))
+                if (!session.PreviewSender.ReplaceTrack(capture.Track))
                 {
                     ReleaseCamera(session.PreviewCamera);
+                    Diagnostic?.Invoke("El emisor WebRTC rechazó la pista de la cámara cercana para " + session.ViewerId + ".");
                     return false;
                 }
                 session.PreviewPaused = false;
-                Diagnostic?.Invoke("Vista cercana del objeto reanudada para " + session.ViewerId + ".");
+                Diagnostic?.Invoke("Vista cercana del objeto reanudada para " + session.ViewerId +
+                    "; cámara=" + session.PreviewCamera.name + ".");
                 return true;
             }
             catch (Exception ex)
             {
                 Debug.LogWarning("[UnityStream] Could not resume object preview for " + session.ViewerId + ": " + ex.Message);
+                Diagnostic?.Invoke("Error al activar la cámara cercana: " + ex.Message);
                 return false;
             }
         }
