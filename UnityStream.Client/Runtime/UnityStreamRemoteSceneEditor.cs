@@ -1,0 +1,285 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace UnityStream.Client
+{
+    /// <summary>
+    /// Allows an authorized UnityStream viewer to place, select and reposition
+    /// only the prefabs explicitly registered in this component.
+    /// </summary>
+    [DisallowMultipleComponent]
+    public sealed class UnityStreamRemoteSceneEditor : MonoBehaviour
+    {
+        [Serializable]
+        private sealed class PrefabEntry
+        {
+            public string id;
+            public GameObject prefab;
+        }
+
+        [Serializable]
+        private sealed class Command
+        {
+            public string type;
+            public string prefabId;
+            public string objectId;
+            public float x;
+            public float y;
+        }
+
+        [Serializable]
+        private sealed class PrefabInfo
+        {
+            public string id;
+            public string name;
+        }
+
+        [Serializable]
+        private sealed class PrefabList
+        {
+            public string type = "editor.prefabs";
+            public PrefabInfo[] items;
+        }
+
+        [Serializable]
+        private sealed class EditorResponse
+        {
+            public string type;
+            public bool success;
+            public string message;
+            public string objectId;
+            public string prefabId;
+            public float x;
+            public float y;
+            public float z;
+        }
+
+        [Serializable]
+        private sealed class RuntimeObject
+        {
+            public string id;
+            public string prefabId;
+            public GameObject instance;
+        }
+
+        [Header("Editor connection")]
+        [SerializeField] private UnityStreamClient streamClient;
+        [SerializeField] private bool editorEnabled = true;
+
+        [Header("Allowed prefabs")]
+        [SerializeField] private List<PrefabEntry> allowedPrefabs = new List<PrefabEntry>();
+
+        [Header("Placement")]
+        [SerializeField] private LayerMask placementLayers = ~0;
+        [SerializeField, Min(1f)] private float raycastDistance = 500f;
+        [SerializeField] private bool requireCollider = true;
+
+        private readonly Dictionary<string, GameObject> _prefabs = new Dictionary<string, GameObject>();
+        private readonly Dictionary<string, RuntimeObject> _objects = new Dictionary<string, RuntimeObject>();
+        private readonly Dictionary<int, RuntimeObject> _objectsByInstance = new Dictionary<int, RuntimeObject>();
+        private string _selectedObjectId;
+        private int _nextObjectId;
+
+        private void Awake()
+        {
+            if (streamClient == null)
+                streamClient = FindObjectOfType<UnityStreamClient>();
+
+            RebuildPrefabCatalog();
+        }
+
+        private void OnEnable()
+        {
+            if (streamClient == null)
+                streamClient = FindObjectOfType<UnityStreamClient>();
+            if (streamClient == null) return;
+
+            streamClient.RemoteControlChannelOpened += OnControlChannelOpened;
+            streamClient.RemoteControlMessageReceived += OnControlMessage;
+        }
+
+        private void OnDisable()
+        {
+            if (streamClient == null) return;
+            streamClient.RemoteControlChannelOpened -= OnControlChannelOpened;
+            streamClient.RemoteControlMessageReceived -= OnControlMessage;
+        }
+
+        private void RebuildPrefabCatalog()
+        {
+            _prefabs.Clear();
+            foreach (var entry in allowedPrefabs)
+            {
+                if (entry == null || entry.prefab == null || string.IsNullOrWhiteSpace(entry.id))
+                    continue;
+
+                var id = entry.id.Trim();
+                if (_prefabs.ContainsKey(id))
+                {
+                    Debug.LogWarning("[UnityStream Editor] Prefab ID duplicado: " + id);
+                    continue;
+                }
+                _prefabs.Add(id, entry.prefab);
+            }
+        }
+
+        private void OnControlChannelOpened(string viewerId)
+        {
+            if (!editorEnabled) return;
+            SendPrefabCatalog(viewerId);
+        }
+
+        private void SendPrefabCatalog(string viewerId)
+        {
+            var items = new List<PrefabInfo>();
+            foreach (var pair in _prefabs)
+                items.Add(new PrefabInfo { id = pair.Key, name = pair.Value.name });
+
+            streamClient.SendRemoteControlMessage(viewerId, JsonUtility.ToJson(new PrefabList
+            {
+                items = items.ToArray()
+            }));
+        }
+
+        private void OnControlMessage(string viewerId, string json)
+        {
+            if (!editorEnabled || string.IsNullOrWhiteSpace(json) || json.Length > 4096)
+                return;
+
+            Command command;
+            try { command = JsonUtility.FromJson<Command>(json); }
+            catch { return; }
+            if (command == null || string.IsNullOrWhiteSpace(command.type))
+                return;
+
+            switch (command.type)
+            {
+                case "editor.list":
+                    SendPrefabCatalog(viewerId);
+                    break;
+                case "object.place":
+                    PlaceObject(viewerId, command);
+                    break;
+                case "object.select":
+                    SelectObject(viewerId, command);
+                    break;
+                case "object.move":
+                    MoveSelectedObject(viewerId, command);
+                    break;
+            }
+        }
+
+        private bool TryGetGroundPoint(string viewerId, float x, float y, out Vector3 point)
+        {
+            point = default;
+            var camera = streamClient != null ? streamClient.GetViewerCamera(viewerId) : null;
+            if (camera == null || x < 0f || x > 1f || y < 0f || y > 1f)
+                return false;
+
+            var ray = camera.ViewportPointToRay(new Vector3(x, y, 0f));
+            if (!Physics.Raycast(ray, out var hit, raycastDistance, placementLayers, QueryTriggerInteraction.Ignore))
+                return false;
+
+            point = hit.point;
+            return true;
+        }
+
+        private void PlaceObject(string viewerId, Command command)
+        {
+            if (!_prefabs.TryGetValue(command.prefabId ?? string.Empty, out var prefab))
+            {
+                SendResult(viewerId, "object.placed", false, "Prefab no permitido o inexistente.");
+                return;
+            }
+            if (!TryGetGroundPoint(viewerId, command.x, command.y, out var point))
+            {
+                SendResult(viewerId, "object.placed", false, "No se encontró una superficie en ese punto. Comprueba que el terreno tenga Collider y esté en las capas permitidas.");
+                return;
+            }
+
+            var instance = Instantiate(prefab, point, prefab.transform.rotation);
+            var id = "obj-" + (++_nextObjectId).ToString("D6");
+            var runtimeObject = new RuntimeObject { id = id, prefabId = command.prefabId, instance = instance };
+            _objects[id] = runtimeObject;
+            _objectsByInstance[instance.GetInstanceID()] = runtimeObject;
+            _selectedObjectId = id;
+
+            SendResult(viewerId, "object.placed", true, "Objeto creado y seleccionado.", id, command.prefabId, point);
+        }
+
+        private void SelectObject(string viewerId, Command command)
+        {
+            var camera = streamClient != null ? streamClient.GetViewerCamera(viewerId) : null;
+            if (camera == null || command.x < 0f || command.x > 1f || command.y < 0f || command.y > 1f)
+            {
+                SendResult(viewerId, "object.selected", false, "Cámara o coordenadas no válidas.");
+                return;
+            }
+
+            var ray = camera.ViewportPointToRay(new Vector3(command.x, command.y, 0f));
+            if (!Physics.Raycast(ray, out var hit, raycastDistance, placementLayers, QueryTriggerInteraction.Ignore))
+            {
+                _selectedObjectId = null;
+                SendResult(viewerId, "object.selected", false, "No se encontró ningún objeto editable.");
+                return;
+            }
+
+            var current = hit.collider.transform;
+            RuntimeObject found = null;
+            while (current != null && found == null)
+            {
+                if (_objectsByInstance.TryGetValue(current.gameObject.GetInstanceID(), out found))
+                    break;
+                current = current.parent;
+            }
+
+            if (found == null)
+            {
+                _selectedObjectId = null;
+                SendResult(viewerId, "object.selected", false, "El objeto pulsado no pertenece al editor.");
+                return;
+            }
+
+            _selectedObjectId = found.id;
+            SendResult(viewerId, "object.selected", true, "Objeto seleccionado.", found.id, found.prefabId, found.instance.transform.position);
+        }
+
+        private void MoveSelectedObject(string viewerId, Command command)
+        {
+            if (string.IsNullOrEmpty(_selectedObjectId) ||
+                !_objects.TryGetValue(_selectedObjectId, out var selected) ||
+                selected.instance == null)
+            {
+                SendResult(viewerId, "object.moved", false, "Primero selecciona un objeto.");
+                return;
+            }
+
+            if (!TryGetGroundPoint(viewerId, command.x, command.y, out var point))
+            {
+                SendResult(viewerId, "object.moved", false, "No se encontró una superficie en ese punto.");
+                return;
+            }
+
+            selected.instance.transform.position = point;
+            SendResult(viewerId, "object.moved", true, "Objeto reubicado.", selected.id, selected.prefabId, point);
+        }
+
+        private void SendResult(string viewerId, string type, bool success, string message,
+            string objectId = null, string prefabId = null, Vector3 position = default)
+        {
+            if (streamClient == null) return;
+            streamClient.SendRemoteControlMessage(viewerId, JsonUtility.ToJson(new EditorResponse
+            {
+                type = type,
+                success = success,
+                message = message,
+                objectId = objectId,
+                prefabId = prefabId,
+                x = position.x,
+                y = position.y,
+                z = position.z
+            }));
+        }
+    }
+}
