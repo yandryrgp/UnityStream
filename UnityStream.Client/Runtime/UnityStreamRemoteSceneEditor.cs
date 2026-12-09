@@ -73,12 +73,11 @@ namespace UnityStream.Client
         [Header("Placement")]
         [SerializeField] private LayerMask placementLayers = ~0;
         [SerializeField, Min(1f)] private float raycastDistance = 500f;
-        [SerializeField] private bool requireCollider = true;
 
         private readonly Dictionary<string, GameObject> _prefabs = new Dictionary<string, GameObject>();
         private readonly Dictionary<string, RuntimeObject> _objects = new Dictionary<string, RuntimeObject>();
         private readonly Dictionary<int, RuntimeObject> _objectsByInstance = new Dictionary<int, RuntimeObject>();
-        private string _selectedObjectId;
+        private readonly Dictionary<string, string> _selectedByViewer = new Dictionary<string, string>();
         private int _nextObjectId;
 
         private void Awake()
@@ -203,7 +202,7 @@ namespace UnityStream.Client
             var runtimeObject = new RuntimeObject { id = id, prefabId = command.prefabId, instance = instance };
             _objects[id] = runtimeObject;
             _objectsByInstance[instance.GetInstanceID()] = runtimeObject;
-            _selectedObjectId = id;
+            _selectedByViewer[viewerId] = id;
 
             SendResult(viewerId, "object.placed", true, "Objeto creado y seleccionado.", id, command.prefabId, point);
         }
@@ -220,7 +219,7 @@ namespace UnityStream.Client
             var ray = camera.ViewportPointToRay(new Vector3(command.x, command.y, 0f));
             if (!Physics.Raycast(ray, out var hit, raycastDistance, placementLayers, QueryTriggerInteraction.Ignore))
             {
-                _selectedObjectId = null;
+                _selectedByViewer.Remove(viewerId);
                 SendResult(viewerId, "object.selected", false, "No se encontró ningún objeto editable.");
                 return;
             }
@@ -241,14 +240,14 @@ namespace UnityStream.Client
                 return;
             }
 
-            _selectedObjectId = found.id;
+            _selectedByViewer[viewerId] = found.id;
             SendResult(viewerId, "object.selected", true, "Objeto seleccionado.", found.id, found.prefabId, found.instance.transform.position);
         }
 
         private void MoveSelectedObject(string viewerId, Command command)
         {
-            if (string.IsNullOrEmpty(_selectedObjectId) ||
-                !_objects.TryGetValue(_selectedObjectId, out var selected) ||
+            if (!_selectedByViewer.TryGetValue(viewerId, out var selectedId) ||
+                !_objects.TryGetValue(selectedId, out var selected) ||
                 selected.instance == null)
             {
                 SendResult(viewerId, "object.moved", false, "Primero selecciona un objeto.");
