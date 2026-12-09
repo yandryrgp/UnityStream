@@ -583,10 +583,11 @@
             topViewViewport.addEventListener("pointerdown",e=>{
                 if(!viewerCanEdit||sceneControl?.readyState!=="open")return;
                 if(e.pointerType==="touch"||topViewView.panMode){
-                    e.preventDefault();
+                    if(topViewView.panMode)e.preventDefault();
                     topViewPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
                     try{topViewViewport.setPointerCapture(e.pointerId);}catch{}
                     if(topViewPointers.size===2){
+                        e.preventDefault();
                         const points=[...topViewPointers.values()],g=getTopViewGesture(points[0],points[1]);
                         topViewGesture={distance:g.distance,midX:g.midX,midY:g.midY};
                         topViewView.drag=null;
