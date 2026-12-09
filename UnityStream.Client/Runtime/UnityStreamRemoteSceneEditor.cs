@@ -29,6 +29,7 @@ namespace UnityStream.Client
             public float x;
             public float y;
             public bool topView;
+            public float value;
         }
 
         [Serializable]
@@ -94,6 +95,8 @@ namespace UnityStream.Client
         [SerializeField, Range(320, 1280)] private int topViewWidth = 640;
         [SerializeField, Range(240, 720)] private int topViewHeightPixels = 360;
         private Camera _topViewCamera;
+        private Vector3 _topViewInitialPosition;
+        private float _topViewInitialOrthographicSize;
 
         private readonly Dictionary<string, GameObject> _prefabs = new Dictionary<string, GameObject>();
         private readonly Dictionary<string, RuntimeObject> _objects = new Dictionary<string, RuntimeObject>();
@@ -120,6 +123,8 @@ namespace UnityStream.Client
             _topViewCamera = cameraObject.AddComponent<Camera>();
             _topViewCamera.orthographic = true;
             _topViewCamera.orthographicSize = topViewOrthographicSize;
+            _topViewInitialPosition = cameraObject.transform.position;
+            _topViewInitialOrthographicSize = topViewOrthographicSize;
             _topViewCamera.clearFlags = CameraClearFlags.Skybox;
             _topViewCamera.depth = -10f;
             _topViewCamera.enabled = false;
@@ -222,7 +227,58 @@ namespace UnityStream.Client
                 case "object.rotate":
                     RotateSelectedObject(viewerId, command);
                     break;
+                case "topView.zoom":
+                    AdjustTopViewZoom(viewerId, command.value);
+                    break;
+                case "topView.pan":
+                    PanTopView(viewerId, command.x, command.y);
+                    break;
+                case "topView.reset":
+                    ResetTopView(viewerId);
+                    break;
             }
+        }
+
+        private void AdjustTopViewZoom(string viewerId, float factor)
+        {
+            if (_topViewCamera == null || !IsFinite(factor) || factor <= 0f || factor < 0.5f || factor > 2f)
+                return;
+
+            _topViewCamera.orthographicSize = Mathf.Clamp(_topViewCamera.orthographicSize * factor, 2f, 500f);
+            SendTopViewResult(viewerId, "Vista de planta: zoom actualizado.");
+        }
+
+        private void PanTopView(string viewerId, float normalizedDeltaX, float normalizedDeltaY)
+        {
+            if (_topViewCamera == null || !IsFinite(normalizedDeltaX) || !IsFinite(normalizedDeltaY) ||
+                Mathf.Abs(normalizedDeltaX) > 1f || Mathf.Abs(normalizedDeltaY) > 1f)
+                return;
+
+            var worldWidth = _topViewCamera.orthographicSize * 2f * _topViewCamera.aspect;
+            var worldHeight = _topViewCamera.orthographicSize * 2f;
+            var delta = (-_topViewCamera.transform.right * normalizedDeltaX * worldWidth) +
+                        (_topViewCamera.transform.up * normalizedDeltaY * worldHeight);
+            _topViewCamera.transform.position += delta;
+            SendTopViewResult(viewerId, "Vista de planta desplazada.");
+        }
+
+        private void ResetTopView(string viewerId)
+        {
+            if (_topViewCamera == null) return;
+            _topViewCamera.transform.position = _topViewInitialPosition;
+            _topViewCamera.orthographicSize = _topViewInitialOrthographicSize;
+            SendTopViewResult(viewerId, "Vista de planta restablecida.");
+        }
+
+        private void SendTopViewResult(string viewerId, string message)
+        {
+            if (streamClient == null) return;
+            streamClient.SendRemoteControlMessage(viewerId, JsonUtility.ToJson(new EditorResponse
+            {
+                type = "topView.updated",
+                success = true,
+                message = message
+            }));
         }
 
         private Camera GetCommandCamera(string viewerId, bool topView)
