@@ -261,7 +261,7 @@
   grid-template-columns:repeat(3,minmax(0,1fr));
   grid-template-rows:repeat(2,minmax(43px,auto));
 }
-.viewer-scene-touch-controls .touch-control-group:first-of-type .touch-pad:not(.touch-rotate-pad) [data-axis="x"][data-value="-1] { grid-column:1; grid-row:1; }
+.viewer-scene-touch-controls .touch-control-group:first-of-type .touch-pad:not(.touch-rotate-pad) [data-axis="x"][data-value="-1"] { grid-column:1; grid-row:1; }
 .viewer-scene-touch-controls .touch-control-group:first-of-type .touch-pad:not(.touch-rotate-pad) [data-axis="x"][data-value="1"] { grid-column:1; grid-row:2; }
 .viewer-scene-touch-controls .touch-control-group:first-of-type .touch-pad:not(.touch-rotate-pad) [data-axis="z"][data-value="1"] { grid-column:2; grid-row:1; }
 .viewer-scene-touch-controls .touch-control-group:first-of-type .touch-pad:not(.touch-rotate-pad) [data-axis="z"][data-value="-1"] { grid-column:2; grid-row:2; }
