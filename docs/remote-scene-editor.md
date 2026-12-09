@@ -107,3 +107,10 @@ El emisor actualiza la proyección del objeto seleccionado para cada visor a 15 
 ### Activación manual de herramientas desde el visor web
 
 Las herramientas de edición permanecen ocultas al abrir la transmisión. El usuario autorizado puede mostrar u ocultar el panel de edición con **F7**. La vista de planta permanece oculta aunque su pista de vídeo ya esté conectada y solo aparece/ desaparece al pulsar **F8**. Las teclas se procesan desde el visor web y no requieren modificar la escena ni el componente emisor. Si el visor no tiene permisos de edición o la pista cenital no está disponible, las teclas no habilitan esas funciones.
+
+
+### Ahorro de recursos de la vista en planta
+- La vista en planta permanece detenida al conectar, aunque su panel esté oculto.
+- Al pulsar F8 se solicita al emisor Unity activar la captura y el envío de esa cámara.
+- Al cerrar la vista con F8, Unity sustituye la pista secundaria por `null`, libera la captura de cámara y deja de codificar/enviar ese vídeo. La pista WebRTC queda preparada para reactivarse sin renegociar la conexión.
+- La pausa de la vista en planta es independiente de la transmisión principal.
