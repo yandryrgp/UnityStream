@@ -570,7 +570,10 @@ namespace UnityStream.Client
             if (command == null || string.IsNullOrWhiteSpace(command.type))
                 return;
 
-            if (command.type.StartsWith("object.", StringComparison.Ordinal) &&
+            var requiresExpandedTopView =
+                command.type.StartsWith("object.", StringComparison.Ordinal) ||
+                command.type.StartsWith("topView.", StringComparison.Ordinal);
+            if (requiresExpandedTopView &&
                 (!_activeTopViewByViewer.TryGetValue(viewerId, out var editViewActive) || !editViewActive))
             {
                 SendResult(viewerId, "editor.denied", false, "La edición sólo está disponible en la vista en planta ampliada.");
