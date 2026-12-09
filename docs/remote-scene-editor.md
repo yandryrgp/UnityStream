@@ -31,6 +31,15 @@ Esta funcionalidad permite colocar prefabs, seleccionar y transformar objetos de
 
 El editor corrige el letterboxing del vídeo y transforma el clic a coordenadas de viewport. Los objetos deben tener Collider para poder seleccionarlos. El terreno debe tener Collider para recibir colocaciones. La selección es independiente por espectador. La cámara de planta se genera automáticamente y no reemplaza ni aparece en el selector de cámara principal. El encuadre y el centro de la vista cenital se configuran desde los campos `Top View Orthographic Size` y `Top View Center` del componente en Unity.
 
+### Controles de la vista de planta en el navegador
+
+- Arrastra la barra superior del panel para colocarlo donde quieras.
+- Arrastra la esquina inferior derecha para cambiar su tamaño.
+- Pulsa **⛶** para expandir la vista de planta y **⤢** para volver al panel flotante.
+- Usa **+**, **−**, el porcentaje o la rueda del ratón para controlar el zoom (100 % a 500 %).
+- Activa **✋ Desplazar vista** y arrastra el fondo para recorrer la imagen; desactívalo para volver a colocar o seleccionar objetos.
+- Estos ajustes de panel, zoom y desplazamiento son locales a ese navegador y no cambian la cámara principal ni la vista de otros espectadores. El desplazamiento mueve la ventana sobre la imagen recibida; el área de mundo que capta la cámara cenital sigue dependiendo de `Top View Center` y `Top View Orthographic Size` en Unity.
+
 ## Alcance y seguridad
 
 - Las instancias se crean solo en runtime; no se modifica ni guarda el archivo de escena o el proyecto.
