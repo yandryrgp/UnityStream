@@ -866,7 +866,7 @@
                         if(!viewerCanEdit){event.track.stop();return;}
                         topViewVideo.srcObject=incomingStream;topViewAvailable=true;
                         document.getElementById("navTopView").disabled=false;
-                        event.track.addEventListener("ended",()=>{topViewAvailable=false;topViewVisible=false;const navTopView=document.getElementById("navTopView");navTopView.disabled=true;navTopView.classList.remove("active");navTopView.setAttribute("aria-pressed","false");topViewPanel.classList.remove("visible","expanded","pan-mode");setEditorPanelVisible(false);});
+                        event.track.addEventListener("ended",()=>{topViewAvailable=false;topViewVisible=false;setMainVideoReceiving(true);const navTopView=document.getElementById("navTopView");navTopView.disabled=true;navTopView.classList.remove("active");navTopView.setAttribute("aria-pressed","false");topViewPanel.classList.remove("visible","expanded","pan-mode");setEditorPanelVisible(false);});
                         setTopViewReceiving(topViewVisible&&streamActive);
                         return;
                     }
