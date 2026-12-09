@@ -244,6 +244,9 @@ namespace UnityStream.Client
                 case "object.rotate":
                     RotateSelectedObject(viewerId, command);
                     break;
+                case "object.delete":
+                    DeleteSelectedObject(viewerId);
+                    break;
                 case "topView.zoom":
                     AdjustTopViewZoom(viewerId, command.value);
                     break;
@@ -475,6 +478,23 @@ namespace UnityStream.Client
         }
 
         private static bool IsFinite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
+
+        private void DeleteSelectedObject(string viewerId)
+        {
+            if (!_selectedByViewer.TryGetValue(viewerId, out var selectedId) ||
+                !_objects.TryGetValue(selectedId, out var selected) || selected.instance == null)
+            {
+                SendResult(viewerId, "object.deleted", false, "Primero selecciona un objeto para eliminarlo.");
+                return;
+            }
+
+            var instance = selected.instance;
+            _objectsByInstance.Remove(instance.GetEntityId());
+            _objects.Remove(selectedId);
+            _selectedByViewer.Remove(viewerId);
+            Destroy(instance);
+            SendResult(viewerId, "object.deleted", true, "Instancia eliminada de la escena.");
+        }
 
         private void RotateSelectedObject(string viewerId, Command command)
         {
