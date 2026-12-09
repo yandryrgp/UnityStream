@@ -126,7 +126,7 @@ namespace UnityStream.Client
             cameraObject.AddComponent<UnityStreamCaptureCamera>();
             _topViewCamera.enabled = false;
             if (streamClient != null)
-                streamClient.RegisterSecondaryTopViewCamera(_topViewCamera);
+                streamClient.RegisterSecondaryTopViewCamera(_topViewCamera, topViewWidth, topViewHeightPixels);
         }
 
         private void OnEnable()
