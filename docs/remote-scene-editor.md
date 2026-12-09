@@ -71,3 +71,10 @@ Si el clic no produce impacto, comprueba que el Collider está habilitado y que 
 ### Zoom y desplazamiento reales de la cámara cenital
 
 Los controles de zoom, rueda y desplazamiento envían comandos por el canal de control exclusivo. Unity modifica directamente el `orthographicSize` y la posición de la cámara cenital creada por `UnityStreamRemoteSceneEditor`. Ya no se aplica `transform: scale/translate` al vídeo del navegador. Por tanto, el encuadre cambia en la cámara real y se refleja en la transmisión de la vista de planta. El arrastre del panel y su redimensionamiento siguen siendo acciones locales de la ventana del visor.
+
+
+### Teclado y gizmos por vista
+
+Con un objeto seleccionado, el modo **Mover** acepta flechas izquierda/derecha para X, arriba/abajo para Z y RePág/AvPág para Y. En modo **Rotar**, Q/E giran sobre Y, R/F sobre X y T/G sobre Z. Los pasos se configuran en el Inspector de `UnityStreamRemoteSceneEditor` mediante `Keyboard Move Step` y `Keyboard Rotation Step`.
+
+El gizmo y el contorno de selección se muestran en la vista activa: la cámara principal o la vista de planta. Al expandir la vista de planta, el gizmo pasa a esa superficie; al restaurarla, vuelve a la cámara principal. También cambia a la vista sobre la que se hace clic para seleccionar o editar.
