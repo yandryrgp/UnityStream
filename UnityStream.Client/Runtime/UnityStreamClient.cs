@@ -1396,7 +1396,8 @@ namespace UnityStream.Client
                     Diagnostic?.Invoke("Vista de planta preparada en pausa para " + viewerId + ".");
                 }
 
-                if (canEdit && secondaryPreviewCamera != null &&
+                if (canEdit && secondaryTopViewCamera != null && secondaryTopViewCamera != initialCamera &&
+                    IsCameraEnabled(secondaryTopViewCamera) && secondaryPreviewCamera != null &&
                     secondaryPreviewCamera != initialCamera && secondaryPreviewCamera != secondaryTopViewCamera &&
                     IsCameraEnabled(secondaryPreviewCamera))
                 {
