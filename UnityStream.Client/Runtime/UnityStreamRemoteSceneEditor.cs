@@ -272,6 +272,7 @@ namespace UnityStream.Client
             GameObject previewRoot = null;
             RenderTexture renderTexture = null;
             Texture2D readback = null;
+            var previousActiveRenderTexture = RenderTexture.active;
 
             try
             {
@@ -369,18 +370,24 @@ namespace UnityStream.Client
                 previewRoot.SetActive(true);
                 previewCamera.Render();
 
-                var previousActive = RenderTexture.active;
                 RenderTexture.active = renderTexture;
                 readback = new Texture2D(resolution, resolution, TextureFormat.RGBA32, false);
                 readback.ReadPixels(new Rect(0, 0, resolution, resolution), 0, 0);
                 readback.Apply(false, false);
-                RenderTexture.active = previousActive;
 
                 var png = readback.EncodeToPNG();
+                while (png != null && png.Length > 24 * 1024 && readback.width > 64)
+                {
+                    var reducedSize = Mathf.Max(64, readback.width / 2);
+                    readback.Resize(reducedSize, reducedSize, TextureFormat.RGBA32, false);
+                    readback.Apply(false, false);
+                    png = readback.EncodeToPNG();
+                }
+
                 if (png == null || png.Length > 24 * 1024)
                 {
                     Debug.LogWarning("[UnityStream Editor] Miniatura generada para '" + prefab.name +
-                        "' supera el límite de 24 KB.");
+                        "' supera el límite de 24 KB incluso a 64 × 64.");
                     return string.Empty;
                 }
 
@@ -394,6 +401,7 @@ namespace UnityStream.Client
             }
             finally
             {
+                RenderTexture.active = previousActiveRenderTexture;
                 if (readback != null)
                     DestroyImmediate(readback);
                 if (renderTexture != null)
