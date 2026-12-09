@@ -988,7 +988,7 @@
                         const rttMs = pair?.currentRoundTripTime != null ? pair.currentRoundTripTime * 1000 : 0;
                         const lossPercent = total ? (lost / total) * 100 : 0;
                         document.getElementById("rtt").textContent = rttMs ? Math.round(rttMs) + " ms" : "—";
-                        if (publisherId && now - lastNetworkReport >= 5000) {
+                        if (publisherId && now - lastNetworkReport >= 2000) {
                             if (lastNetworkLost !== null && lastNetworkReceived !== null) {
                                 const intervalLost = Math.max(0, lost - lastNetworkLost);
                                 const intervalReceived = Math.max(0, received - lastNetworkReceived);
