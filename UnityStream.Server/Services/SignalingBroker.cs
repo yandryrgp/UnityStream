@@ -15,6 +15,8 @@ public sealed class SignalingBroker
     private const int MaxMessageBytes = 64 * 1024;
     private readonly ConcurrentDictionary<Guid, ClientSession> _publishers = new();
     private readonly ConcurrentDictionary<string, ClientSession> _viewers = new();
+    private readonly object _editorLock = new();
+    private readonly Dictionary<Guid, string> _editorOwners = new();
 
     public async Task HandleClientAsync(
         Guid deviceId,
@@ -34,6 +36,18 @@ public sealed class SignalingBroker
             return;
         }
 
+        if (role == "viewer")
+        {
+            lock (_editorLock)
+            {
+                if (!_editorOwners.ContainsKey(deviceId))
+                {
+                    _editorOwners[deviceId] = session.Id;
+                    session.CanEdit = true;
+                }
+            }
+        }
+
         try
         {
             await SendAsync(session, new
@@ -41,7 +55,8 @@ public sealed class SignalingBroker
                 type = "hello",
                 connectionId = session.Id,
                 deviceId,
-                role
+                role,
+                canEdit = session.CanEdit
             }, cancellationToken);
 
             if (role == "publisher")
@@ -49,13 +64,13 @@ public sealed class SignalingBroker
                 foreach (var viewer in GetViewers(deviceId))
                 {
                     await SendAsync(viewer, new { type = "publisher_connected", publisherId = session.Id }, cancellationToken);
-                    await SendAsync(session, new { type = "viewer_connected", viewerId = viewer.Id }, cancellationToken);
+                    await SendAsync(session, new { type = "viewer_connected", viewerId = viewer.Id, canEdit = viewer.CanEdit }, cancellationToken);
                 }
             }
             else if (_publishers.TryGetValue(deviceId, out var publisher))
             {
                 await SendAsync(session, new { type = "publisher_connected", publisherId = publisher.Id }, cancellationToken);
-                await SendAsync(publisher, new { type = "viewer_connected", viewerId = session.Id }, cancellationToken);
+                await SendAsync(publisher, new { type = "viewer_connected", viewerId = session.Id, canEdit = session.CanEdit }, cancellationToken);
             }
             else
             {
@@ -174,8 +189,34 @@ public sealed class SignalingBroker
         {
             if (_viewers.TryGetValue(session.Id, out var currentViewer) && ReferenceEquals(currentViewer, session))
                 _viewers.TryRemove(session.Id, out _);
+
             if (_publishers.TryGetValue(session.DeviceId, out var publisher))
                 await TrySendAsync(publisher, new { type = "viewer_disconnected", viewerId = session.Id });
+
+            if (session.CanEdit)
+            {
+                ClientSession? promoted = null;
+                lock (_editorLock)
+                {
+                    if (_editorOwners.TryGetValue(session.DeviceId, out var ownerId) && ownerId == session.Id)
+                    {
+                        _editorOwners.Remove(session.DeviceId);
+                        promoted = GetViewers(session.DeviceId).OrderBy(viewer => viewer.ConnectedAt).FirstOrDefault();
+                        if (promoted != null)
+                        {
+                            promoted.CanEdit = true;
+                            _editorOwners[session.DeviceId] = promoted.Id;
+                        }
+                    }
+                }
+
+                if (promoted != null)
+                {
+                    await TrySendAsync(promoted, new { type = "viewer_access", canEdit = true, message = "Ahora tienes el control del editor de escena." });
+                    if (_publishers.TryGetValue(session.DeviceId, out publisher))
+                        await TrySendAsync(publisher, new { type = "viewer_promoted", viewerId = promoted.Id, canEdit = true });
+                }
+            }
         }
 
         if (session.Socket.State is WebSocketState.Open or WebSocketState.CloseReceived)
@@ -241,6 +282,8 @@ public sealed class SignalingBroker
         public Guid DeviceId { get; } = deviceId;
         public string Role { get; } = role;
         public WebSocket Socket { get; } = socket;
+        public DateTimeOffset ConnectedAt { get; } = DateTimeOffset.UtcNow;
+        public bool CanEdit { get; set; }
         public SemaphoreSlim SendLock { get; } = new(1, 1);
     }
 }
