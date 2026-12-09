@@ -97,3 +97,8 @@ El componente genera automáticamente una miniatura para cada prefab permitido q
 En el Inspector, la sección **Miniaturas automáticas** permite activar/desactivar esta función, elegir resolución (64–256 px), capa de previsualización (8–31) y color de fondo. La miniatura generada se conserva en caché durante la ejecución. Un Sprite asignado manualmente sigue teniendo prioridad.
 
 La previsualización desactiva los MonoBehaviours, animadores, audio, colliders, cuerpos rígidos, cámaras y luces del clon temporal para evitar que interfieran con el juego. Los prefabs que no tengan componentes Renderer compatibles no producirán miniatura. La captura utiliza Camera.Render y debe comprobarse en el pipeline gráfico y plataforma de destino.
+
+
+### Indicadores anclados al objeto durante el movimiento de cámara
+
+El emisor actualiza la proyección del objeto seleccionado para cada visor a 15 actualizaciones por segundo (configurable entre 5 y 30). El contorno y los botones flotantes se recalculan usando los límites reales de los Renderer y la cámara activa. Por eso siguen al objeto cuando la cámara principal se mueve, cambia el zoom o se desplaza la vista de planta, aunque el objeto permanezca quieto. Si el objeto sale del encuadre, los indicadores se ocultan sin perder la selección ni bloquear los controles de teclado; vuelven a aparecer al regresar al encuadre.
