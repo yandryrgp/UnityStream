@@ -594,6 +594,9 @@ namespace UnityStream.Client
                 case "object.select":
                     SelectObject(viewerId, command);
                     break;
+                case "object.deselect":
+                    DeselectObject(viewerId);
+                    break;
                 case "object.move":
                     MoveSelectedObject(viewerId, command);
                     break;
@@ -716,6 +719,12 @@ namespace UnityStream.Client
             _selectedByViewer[viewerId] = id;
 
             SendResult(viewerId, "object.placed", true, "Objeto creado y seleccionado.", id, command.prefabId, point);
+        }
+
+        private void DeselectObject(string viewerId)
+        {
+            _selectedByViewer.Remove(viewerId);
+            SendResult(viewerId, "object.deselected", true, "Selección cancelada.");
         }
 
         private void SelectObject(string viewerId, Command command)
