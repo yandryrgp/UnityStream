@@ -26,7 +26,7 @@ app.UseWebSockets(new WebSocketOptions
 app.MapGet("/", () => Results.Ok(new
 {
     Application = "UnityStream.Server",
-    Version = "0.2.0",
+    Version = "0.9.0",
     Status = "Running",
     Timestamp = DateTimeOffset.UtcNow
 }));

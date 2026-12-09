@@ -1,307 +1,657 @@
 <!doctype html>
 <html lang="es">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="dark">
-<title>UnityStream · Reproductor</title>
-<style>
-:root{font-family:Inter,"Segoe UI",Arial,sans-serif;color:#edf3fa;background:#070b12;font-synthesis:none}
-*{box-sizing:border-box}
-html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#070b12}
-body{display:flex;flex-direction:column}
-.player{position:relative;display:flex;flex:1;min-height:0;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,#111c2a 0,#070b12 72%);overflow:hidden}
-video{width:100%;height:100%;object-fit:contain;background:#05080d}
-video.camera-unavailable{visibility:hidden}
-.topbar{position:absolute;z-index:2;top:14px;left:14px;right:14px;display:flex;align-items:center;justify-content:space-between;gap:12px;pointer-events:none}
-.brand,.live{display:flex;align-items:center;gap:9px;padding:9px 12px;border:1px solid #26374a;border-radius:10px;background:#0c1522dd;backdrop-filter:blur(12px);font-size:12px;font-weight:650;letter-spacing:.04em}
-.client-info{position:absolute;left:50%;transform:translateX(-50%);max-width:min(65%,560px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:9px 14px;border:1px solid #26374a;border-radius:10px;background:#0c1522dd;backdrop-filter:blur(12px);font-size:12px;font-weight:700;letter-spacing:.035em;text-align:center;color:#e7eff8}
-.brand-mark{width:8px;height:8px;border-radius:50%;background:#36c2a1;box-shadow:0 0 12px #36c2a188}
-.live{color:#9eb0c5;font-weight:500;letter-spacing:0}
-.dot{width:7px;height:7px;border-radius:50%;background:#e4a64b}
-.live.connected .dot{background:#36c2a1;box-shadow:0 0 10px #36c2a188}
-.live.error .dot{background:#e47777}
-.overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;padding:24px}.play-button{pointer-events:auto;display:none;align-items:center;gap:10px;padding:15px 22px;border:1px solid #39b9a7;border-radius:14px;background:#11796d;color:#fff;font-size:14px;font-weight:700;box-shadow:0 12px 36px #0008}.play-button.visible{display:flex}.play-button .play-icon{font-size:18px;line-height:1}
-.message{max-width:min(520px,90%);padding:16px 20px;border:1px solid #26374a;border-radius:14px;background:#0c1522e8;color:#c0ccda;text-align:center;font-size:13px;line-height:1.55;box-shadow:0 18px 50px #0006}
-.message.hidden{display:none}
-.bottom{position:absolute;z-index:3;left:12px;right:12px;bottom:12px;display:flex;align-items:flex-end;justify-content:space-between;gap:9px;pointer-events:none}
-.stats{display:flex;gap:5px;flex-wrap:wrap;max-width:48%;opacity:0;transform:translateY(5px);transition:.18s ease}
-.stats.visible{opacity:1;transform:translateY(0)}
-.metric{min-width:62px;padding:6px 8px;border:1px solid #26374a;border-radius:8px;background:#0c1522e8;backdrop-filter:blur(12px)}
-.metric small{display:block;color:#7f93aa;font-size:8px;text-transform:uppercase;letter-spacing:.07em}
-.metric strong{display:block;margin-top:2px;color:#e7eff8;font-size:10px;font-variant-numeric:tabular-nums}
-.actions{display:flex;align-items:center;justify-content:flex-end;gap:5px;flex-wrap:wrap;max-width:68%;pointer-events:auto}
-button{border:1px solid #30445b;border-radius:7px;padding:7px 9px;background:#101c2b;color:#dce7f3;font:600 10px "Segoe UI",sans-serif;white-space:nowrap;cursor:pointer;transition:.15s ease}
-button:hover:not(:disabled){background:#1a2b40;border-color:#4c6987}
-button:disabled{opacity:.38;cursor:not-allowed}
-button.primary{background:#176b62;border-color:#238b7e;color:white}
-button.primary:hover:not(:disabled){background:#1c8175}
-button:focus-visible,select:focus-visible{outline:2px solid #36c2a1;outline-offset:2px}
-.camera-picker{display:flex;align-items:center;gap:5px;padding:4px 7px;border:1px solid #30445b;border-radius:7px;background:#101c2b;color:#9eb0c5;font:600 9px "Segoe UI",sans-serif;white-space:nowrap}
-.camera-picker select{max-width:125px;border:0;outline:0;background:transparent;color:#e5edf6;font:600 10px "Segoe UI",sans-serif}
-.camera-picker option{background:#101c2b;color:#e5edf6}
-@media(max-width:760px){
- .bottom{left:8px;right:8px;bottom:8px;align-items:stretch;flex-direction:column;gap:6px}
- .stats{max-width:100%;gap:4px}
- .metric{min-width:56px;padding:5px 7px}
- .actions{max-width:100%;justify-content:center;gap:4px}
- button{padding:6px 8px;font-size:9px}
- .camera-picker{padding:4px 6px;font-size:8px}
- .camera-picker select{max-width:105px;font-size:9px}
- .client-info,.live{font-size:10px;padding:7px 9px}
-}
-@media(max-width:420px){
- .bottom{gap:5px}
- .actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
- .actions>*{min-width:0;justify-content:center}
- .camera-picker select{max-width:80px}
- button{padding:6px 5px;font-size:8px}
- .metric{min-width:0;flex:1}
-}
-</style>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="dark">
+    <title>UnityStream · Reproductor</title>
+    <style>
+        :root {
+            font-family: Inter,"Segoe UI",Arial,sans-serif;
+            color: #edf3fa;
+            background: #070b12;
+            font-synthesis: none
+        }
+
+        * {
+            box-sizing: border-box
+        }
+
+        html, body {
+            margin: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #070b12
+        }
+
+        body {
+            display: flex;
+            flex-direction: column
+        }
+
+        .player {
+            position: relative;
+            display: flex;
+            flex: 1;
+            min-height: 0;
+            align-items: center;
+            justify-content: center;
+            background: radial-gradient(ellipse at center,#111c2a 0,#070b12 72%);
+            overflow: hidden
+        }
+
+        video {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            background: #05080d
+        }
+
+            video.camera-unavailable {
+                visibility: hidden
+            }
+
+        .topbar {
+            position: absolute;
+            z-index: 2;
+            top: 14px;
+            left: 14px;
+            right: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            pointer-events: none
+        }
+
+        .brand, .live {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            padding: 9px 12px;
+            border: 1px solid #26374a;
+            border-radius: 10px;
+            background: #0c1522dd;
+            backdrop-filter: blur(12px);
+            font-size: 12px;
+            font-weight: 650;
+            letter-spacing: .04em
+        }
+
+        .client-info {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            max-width: min(65%,560px);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            padding: 9px 14px;
+            border: 1px solid #26374a;
+            border-radius: 10px;
+            background: #0c1522dd;
+            backdrop-filter: blur(12px);
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: .035em;
+            text-align: center;
+            color: #e7eff8
+        }
+
+        .brand-mark {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #36c2a1;
+            box-shadow: 0 0 12px #36c2a188
+        }
+
+        .live {
+            color: #9eb0c5;
+            font-weight: 500;
+            letter-spacing: 0
+        }
+
+        .dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #e4a64b
+        }
+
+        .live.connected .dot {
+            background: #36c2a1;
+            box-shadow: 0 0 10px #36c2a188
+        }
+
+        .live.error .dot {
+            background: #e47777
+        }
+
+        .overlay {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+            padding: 24px
+        }
+
+        .play-button {
+            pointer-events: auto;
+            display: none;
+            align-items: center;
+            gap: 10px;
+            padding: 15px 22px;
+            border: 1px solid #39b9a7;
+            border-radius: 14px;
+            background: #11796d;
+            color: #fff;
+            font-size: 14px;
+            font-weight: 700;
+            box-shadow: 0 12px 36px #0008
+        }
+
+            .play-button.visible {
+                display: flex
+            }
+
+            .play-button .play-icon {
+                font-size: 18px;
+                line-height: 1
+            }
+
+        .message {
+            max-width: min(520px,90%);
+            padding: 16px 20px;
+            border: 1px solid #26374a;
+            border-radius: 14px;
+            background: #0c1522e8;
+            color: #c0ccda;
+            text-align: center;
+            font-size: 13px;
+            line-height: 1.55;
+            box-shadow: 0 18px 50px #0006
+        }
+
+            .message.hidden {
+                display: none
+            }
+
+        .bottom {
+            position: absolute;
+            z-index: 3;
+            left: 12px;
+            right: 12px;
+            bottom: 12px;
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 9px;
+            pointer-events: none
+        }
+
+        .stats {
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap;
+            max-width: 48%;
+            opacity: 0;
+            transform: translateY(5px);
+            transition: .18s ease
+        }
+
+            .stats.visible {
+                opacity: 1;
+                transform: translateY(0)
+            }
+
+        .metric {
+            min-width: 62px;
+            padding: 6px 8px;
+            border: 1px solid #26374a;
+            border-radius: 8px;
+            background: #0c1522e8;
+            backdrop-filter: blur(12px)
+        }
+
+            .metric small {
+                display: block;
+                color: #7f93aa;
+                font-size: 8px;
+                text-transform: uppercase;
+                letter-spacing: .07em
+            }
+
+            .metric strong {
+                display: block;
+                margin-top: 2px;
+                color: #e7eff8;
+                font-size: 10px;
+                font-variant-numeric: tabular-nums
+            }
+
+        .actions {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 5px;
+            flex-wrap: wrap;
+            max-width: 68%;
+            pointer-events: auto
+        }
+
+        button {
+            border: 1px solid #30445b;
+            border-radius: 7px;
+            padding: 7px 9px;
+            background: #101c2b;
+            color: #dce7f3;
+            font: 600 10px "Segoe UI",sans-serif;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: .15s ease
+        }
+
+            button:hover:not(:disabled) {
+                background: #1a2b40;
+                border-color: #4c6987
+            }
+
+            button:disabled {
+                opacity: .38;
+                cursor: not-allowed
+            }
+
+            button.primary {
+                background: #176b62;
+                border-color: #238b7e;
+                color: white
+            }
+
+                button.primary:hover:not(:disabled) {
+                    background: #1c8175
+                }
+
+            button:focus-visible, select:focus-visible {
+                outline: 2px solid #36c2a1;
+                outline-offset: 2px
+            }
+
+        .camera-picker {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 7px;
+            border: 1px solid #30445b;
+            border-radius: 7px;
+            background: #101c2b;
+            color: #9eb0c5;
+            font: 600 9px "Segoe UI",sans-serif;
+            white-space: nowrap
+        }
+
+            .camera-picker select {
+                max-width: 125px;
+                border: 0;
+                outline: 0;
+                background: transparent;
+                color: #e5edf6;
+                font: 600 10px "Segoe UI",sans-serif
+            }
+
+            .camera-picker option {
+                background: #101c2b;
+                color: #e5edf6
+            }
+
+        @media(max-width:760px) {
+            .bottom {
+                left: 8px;
+                right: 8px;
+                bottom: 8px;
+                align-items: stretch;
+                flex-direction: column;
+                gap: 6px
+            }
+
+            .stats {
+                max-width: 100%;
+                gap: 4px
+            }
+
+            .metric {
+                min-width: 56px;
+                padding: 5px 7px
+            }
+
+            .actions {
+                max-width: 100%;
+                justify-content: center;
+                gap: 4px
+            }
+
+            button {
+                padding: 6px 8px;
+                font-size: 9px
+            }
+
+            .camera-picker {
+                padding: 4px 6px;
+                font-size: 8px
+            }
+
+                .camera-picker select {
+                    max-width: 105px;
+                    font-size: 9px
+                }
+
+            .client-info, .live {
+                font-size: 10px;
+                padding: 7px 9px
+            }
+        }
+
+        @media(max-width:420px) {
+            .bottom {
+                gap: 5px
+            }
+
+            .actions {
+                display: grid;
+                grid-template-columns: repeat(3,minmax(0,1fr))
+            }
+
+                .actions > * {
+                    min-width: 0;
+                    justify-content: center
+                }
+
+            .camera-picker select {
+                max-width: 80px
+            }
+
+            button {
+                padding: 6px 5px;
+                font-size: 8px
+            }
+
+            .metric {
+                min-width: 0;
+                flex: 1
+            }
+        }
+    </style>
 </head>
 <body>
-<main class="player" id="player">
- <video id="remoteVideo" autoplay playsinline></video>
- <div class="topbar">
-  <div class="client-info" id="clientInfo">UNITYSTREAM · CLIENTE</div>
-  <div class="live" id="connection"><span class="dot"></span><span id="connectionText">ESPERANDO EMISOR</span></div>
- </div>
- <div class="overlay"><div style="display:flex;flex-direction:column;align-items:center;gap:14px"><div class="message" id="message">Esperando al emisor Unity…</div><button id="playButton" class="play-button" type="button"><span class="play-icon">▶</span> REPRODUCIR VÍDEO</button></div></div>
- <div class="bottom">
-  <div class="stats" id="stats">
-   <div class="metric"><small>FPS</small><strong id="fps">—</strong></div>
-   <div class="metric"><small>Bitrate</small><strong id="bitrate">—</strong></div>
-   <div class="metric"><small>Resolución</small><strong id="resolution">—</strong></div>
-   <div class="metric"><small>Pérdida</small><strong id="loss">—</strong></div>
-   <div class="metric"><small>RTT</small><strong id="rtt">—</strong></div>
-  </div>
-  <div class="actions">
-   <label class="camera-picker">CALIDAD
-    <select id="qualitySelect" disabled><option value="Performance">Performance</option><option value="Balanced">Balanced</option><option value="Quality">Quality</option></select>
-   </label>
-   <label class="camera-picker">CÁMARA
-    <select id="cameraSelect" disabled><option value="">Cargando cámaras…</option></select>
-   </label>
-   <button id="statsButton" type="button">Estadísticas</button>
-   <button id="fitButton" type="button">Ajustar</button>
-   <button id="fullscreenButton" class="primary" type="button">Ampliar</button>
-  </div>
- </div>
-</main>
-<script>
-(() => {
- const deviceId=new URLSearchParams(location.search).get("deviceId");
- const message=document.getElementById("message"),video=document.getElementById("remoteVideo"),playButton=document.getElementById("playButton");
- const connection=document.getElementById("connection"),connectionText=document.getElementById("connectionText");
- const statsPanel=document.getElementById("stats"),cameraSelect=document.getElementById("cameraSelect"),qualitySelect=document.getElementById("qualitySelect"),fullscreenButton=document.getElementById("fullscreenButton");
- let socket=null,peer=null,publisherId=null,pendingIce=[],statsTimer=null,lastStats=null,fitMode="contain",lastNetworkReport=0,lastNetworkLost=null,lastNetworkReceived=null,parentClientCount=null,streamActive=true;
- const report=(text,state="waiting")=>{
-  message.textContent=text;message.classList.toggle("hidden",state==="connected");try{if(window.parent!==window)window.parent.postMessage({type:"unitystream:viewer-status",state,message:text},location.origin);}catch{}
-  connection.className="live "+(state==="connected"?"connected":state==="error"?"error":"");
-  connectionText.textContent=state==="connected"?"TRANSMITIENDO":state==="error"?"SIN CONEXIÓN":state==="paused"?"EN PAUSA":state==="camera_unavailable"?"VIDEO DETENIDO":"CONECTANDO";
-  try{window.chrome?.webview?.postMessage(text);}catch{}
- };
- const showPlayButton=()=>playButton.classList.add("visible");
- const hidePlayButton=()=>playButton.classList.remove("visible");
- const tryPlayVideo=async()=>{
-  if(!video.srcObject)return;
-  try{await video.play();hidePlayButton();report("Vídeo reproduciéndose.","connected");}
-  catch{showPlayButton();report("Vídeo recibido. Pulsa REPRODUCIR VÍDEO para comenzar.","connected");}
- };
- const send=data=>{if(socket?.readyState===WebSocket.OPEN)socket.send(JSON.stringify(data));};
- const resetMetrics=()=>{lastStats=null;for(const id of ["fps","bitrate","resolution","loss","rtt"])document.getElementById(id).textContent="—";};
- const stopStats=()=>{if(statsTimer!==null){clearInterval(statsTimer);statsTimer=null;}resetMetrics();};
- const closePeer=()=>{
-  stopStats();
-  if(peer){peer.onicecandidate=null;peer.ontrack=null;peer.onconnectionstatechange=null;peer.oniceconnectionstatechange=null;peer.close();peer=null;}
-  pendingIce=[];video.srcObject=null;lastNetworkLost=null;lastNetworkReceived=null;lastNetworkReport=0;
- };
- const flushIce=async()=>{if(!peer?.remoteDescription)return;for(const candidate of pendingIce.splice(0))await peer.addIceCandidate(candidate);};
- const createPeer=()=>{
-  closePeer();peer=new RTCPeerConnection({iceServers:[]});
-  peer.ontrack=event=>{
-   video.srcObject=event.streams[0]||new MediaStream([event.track]);
-   if(!streamActive){stopStats();video.pause();report("Transmisión pausada por este espectador.","paused");return;}
-   report("Vídeo recibido. Iniciando reproducción…","connected");
-   tryPlayVideo();
-   startStats();
-  };
-  peer.onicecandidate=event=>{
-   if(event.candidate&&publisherId)send({type:"ice",targetId:publisherId,candidate:event.candidate.candidate,sdpMid:event.candidate.sdpMid,sdpMLineIndex:event.candidate.sdpMLineIndex});
-  };
-  peer.onconnectionstatechange=()=>{
-   if(!peer)return;
-   if(peer.connectionState==="connected")report("Conexión WebRTC establecida.","connected");
-   else if(peer.connectionState==="failed"||peer.connectionState==="closed")report("La conexión WebRTC terminó. Reconecta el visor.","error");
-   else if(peer.connectionState==="disconnected")report("Conexión interrumpida. Esperando recuperación…","waiting");
-  };
-  peer.oniceconnectionstatechange=()=>{
-   if(peer&&peer.iceConnectionState==="failed")report("No se pudo establecer la conexión de medios.","error");
-  };
- };
- const startStats=()=>{
-  stopStats();
-  statsTimer=setInterval(async()=>{
-   if(document.hidden)return;
-   const currentPeer=peer;if(!currentPeer||currentPeer.connectionState==="closed")return;
-   try{
-    const reportSet=await currentPeer.getStats();
-    let inbound=null,pair=null;
-    reportSet.forEach(stat=>{
-     if(stat.type==="inbound-rtp"&&stat.kind==="video"&&!stat.isRemote)inbound=stat;
-     if(stat.type==="candidate-pair"&&stat.state==="succeeded"&&stat.nominated)pair=stat;
-    });
-    if(!inbound)return;
-    const now=performance.now(),bytes=inbound.bytesReceived||0;
-    let rate=0;
-    if(lastStats&&now>lastStats.time)rate=Math.max(0,(bytes-lastStats.bytes)*8/((now-lastStats.time)*1000));
-    lastStats={time:now,bytes};
-    document.getElementById("fps").textContent=(inbound.framesPerSecond??0).toFixed(0);
-    document.getElementById("bitrate").textContent=rate>=1000?(rate/1000).toFixed(1)+" Mbps":Math.round(rate)+" Kbps";
-    document.getElementById("resolution").textContent=(inbound.frameWidth||video.videoWidth||0)+" × "+(inbound.frameHeight||video.videoHeight||0);
-    const lost=inbound.packetsLost||0,received=inbound.packetsReceived||0,total=lost+received;
-    document.getElementById("loss").textContent=total?((lost/total)*100).toFixed(2)+"%":"0%";
-    const rttMs=pair?.currentRoundTripTime!=null?pair.currentRoundTripTime*1000:0;
-    const lossPercent=total?(lost/total)*100:0;
-    document.getElementById("rtt").textContent=rttMs?Math.round(rttMs)+" ms":"—";
-    if(publisherId&&now-lastNetworkReport>=5000){
-     if(lastNetworkLost!==null&&lastNetworkReceived!==null){
-      const intervalLost=Math.max(0,lost-lastNetworkLost);
-      const intervalReceived=Math.max(0,received-lastNetworkReceived);
-      const intervalTotal=intervalLost+intervalReceived;
-      const intervalLoss=intervalTotal?(intervalLost/intervalTotal)*100:0;
-      send({type:"network_quality",targetId:publisherId,rttMs,lossPercent:intervalLoss});
-     }
-     lastNetworkLost=lost;lastNetworkReceived=received;lastNetworkReport=now;
-    }
-   }catch{}
-  },2000);
- };
- playButton.addEventListener("click",tryPlayVideo);
- video.addEventListener("playing",hidePlayButton);
- video.addEventListener("waiting",()=>{if(video.srcObject)showPlayButton();});
- cameraSelect.addEventListener("change",()=>{
-  if(!cameraSelect.value||!publisherId)return;
-  send({type:"select_camera",targetId:publisherId,cameraId:cameraSelect.value});
- });
- qualitySelect.addEventListener("change",()=>{
-  if(!publisherId)return;
-  send({type:"set_quality",targetId:publisherId,quality:qualitySelect.value});
- });
- document.getElementById("statsButton").addEventListener("click",()=>statsPanel.classList.toggle("visible"));
- document.getElementById("fitButton").addEventListener("click",()=>{
-  fitMode=fitMode==="contain"?"cover":"contain";video.style.objectFit=fitMode;
-  document.getElementById("fitButton").textContent=fitMode==="contain"?"Ajustar":"Rellenar";
- });
+    <main class="player" id="player">
+        <video id="remoteVideo" autoplay playsinline></video>
+        <div class="topbar">
+            <div class="client-info" id="clientInfo">UNITYSTREAM · CLIENTE</div>
+            <div class="live" id="connection"><span class="dot"></span><span id="connectionText">ESPERANDO EMISOR</span></div>
+        </div>
+        <div class="overlay"><div style="display:flex;flex-direction:column;align-items:center;gap:14px"><div class="message" id="message">Esperando al emisor Unity…</div><button id="playButton" class="play-button" type="button"><span class="play-icon">▶</span> REPRODUCIR VÍDEO</button></div></div>
+        <div class="bottom">
+            <div class="stats" id="stats">
+                <div class="metric"><small>FPS</small><strong id="fps">—</strong></div>
+                <div class="metric"><small>Bitrate</small><strong id="bitrate">—</strong></div>
+                <div class="metric"><small>Resolución</small><strong id="resolution">—</strong></div>
+                <div class="metric"><small>Pérdida</small><strong id="loss">—</strong></div>
+                <div class="metric"><small>RTT</small><strong id="rtt">—</strong></div>
+            </div>
+            <div class="actions">
+                <label class="camera-picker">
+                    CALIDAD
+                    <select id="qualitySelect" disabled><option value="Performance">Performance</option><option value="Balanced">Balanced</option><option value="Quality">Quality</option></select>
+                </label>
+                <label class="camera-picker">
+                    CÁMARA
+                    <select id="cameraSelect" disabled><option value="">Cargando cámaras…</option></select>
+                </label>
+                <button id="statsButton" type="button">Estadísticas</button>
+                <button id="fitButton" type="button">Ajustar</button>
+                <button id="fullscreenButton" class="primary" type="button">Ampliar</button>
+            </div>
+        </div>
+    </main>
+    <script>
+        (() => {
+            const deviceId = new URLSearchParams(location.search).get("deviceId");
+            const message = document.getElementById("message"), video = document.getElementById("remoteVideo"), playButton = document.getElementById("playButton");
+            const connection = document.getElementById("connection"), connectionText = document.getElementById("connectionText");
+            const statsPanel = document.getElementById("stats"), cameraSelect = document.getElementById("cameraSelect"), qualitySelect = document.getElementById("qualitySelect"), fullscreenButton = document.getElementById("fullscreenButton");
+            let socket = null, peer = null, publisherId = null, pendingIce = [], statsTimer = null, lastStats = null, fitMode = "contain", lastNetworkReport = 0, lastNetworkLost = null, lastNetworkReceived = null, parentClientCount = null, streamActive = true;
+            const report = (text, state = "waiting") => {
+                message.textContent = text; message.classList.toggle("hidden", state === "connected"); try { if (window.parent !== window) window.parent.postMessage({ type: "unitystream:viewer-status", state, message: text }, location.origin); } catch { }
+                connection.className = "live " + (state === "connected" ? "connected" : state === "error" ? "error" : "");
+                connectionText.textContent = state === "connected" ? "TRANSMITIENDO" : state === "error" ? "SIN CONEXIÓN" : state === "paused" ? "EN PAUSA" : state === "camera_unavailable" ? "VIDEO DETENIDO" : "CONECTANDO";
+                try { window.chrome?.webview?.postMessage(text); } catch { }
+            };
+            const showPlayButton = () => playButton.classList.add("visible");
+            const hidePlayButton = () => playButton.classList.remove("visible");
+            const tryPlayVideo = async () => {
+                if (!video.srcObject) return;
+                try { await video.play(); hidePlayButton(); report("Vídeo reproduciéndose.", "connected"); }
+                catch { showPlayButton(); report("Vídeo recibido. Pulsa REPRODUCIR VÍDEO para comenzar.", "connected"); }
+            };
+            const send = data => { if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(data)); };
+            const resetMetrics = () => { lastStats = null; for (const id of ["fps", "bitrate", "resolution", "loss", "rtt"]) document.getElementById(id).textContent = "—"; };
+            const stopStats = () => { if (statsTimer !== null) { clearInterval(statsTimer); statsTimer = null; } resetMetrics(); };
+            const closePeer = () => {
+                stopStats();
+                if (peer) { peer.onicecandidate = null; peer.ontrack = null; peer.onconnectionstatechange = null; peer.oniceconnectionstatechange = null; peer.close(); peer = null; }
+                pendingIce = []; video.srcObject = null; lastNetworkLost = null; lastNetworkReceived = null; lastNetworkReport = 0;
+            };
+            const flushIce = async () => { if (!peer?.remoteDescription) return; for (const candidate of pendingIce.splice(0)) await peer.addIceCandidate(candidate); };
+            const createPeer = () => {
+                closePeer(); peer = new RTCPeerConnection({ iceServers: [] });
+                peer.ontrack = event => {
+                    video.srcObject = event.streams[0] || new MediaStream([event.track]);
+                    if (!streamActive) { stopStats(); video.pause(); report("Transmisión pausada por este espectador.", "paused"); return; }
+                    report("Vídeo recibido. Iniciando reproducción…", "connected");
+                    tryPlayVideo();
+                    startStats();
+                };
+                peer.onicecandidate = event => {
+                    if (event.candidate && publisherId) send({ type: "ice", targetId: publisherId, candidate: event.candidate.candidate, sdpMid: event.candidate.sdpMid, sdpMLineIndex: event.candidate.sdpMLineIndex });
+                };
+                peer.onconnectionstatechange = () => {
+                    if (!peer) return;
+                    if (peer.connectionState === "connected") report("Conexión WebRTC establecida.", "connected");
+                    else if (peer.connectionState === "failed" || peer.connectionState === "closed") report("La conexión WebRTC terminó. Reconecta el visor.", "error");
+                    else if (peer.connectionState === "disconnected") report("Conexión interrumpida. Esperando recuperación…", "waiting");
+                };
+                peer.oniceconnectionstatechange = () => {
+                    if (peer && peer.iceConnectionState === "failed") report("No se pudo establecer la conexión de medios.", "error");
+                };
+            };
+            const getClientName = () => {
+                const name = document.getElementById("clientInfo").textContent.trim();
 
- window.addEventListener("message",event=>{
-  if(window.parent===window||event.origin!==location.origin||event.source!==window.parent)return;
-  if(event.data?.type==="unitystream:stream-state"){
-   const nextActive=event.data.active!==false;
-   if(nextActive===streamActive)return;
-   streamActive=nextActive;
-   if(!publisherId)return;
-   send({type:streamActive?"resume_stream":"pause_stream",targetId:publisherId});
-   if(!streamActive){stopStats();video.pause();report("Transmisión pausada por este espectador. La vista múltiple puede reanudarla.","paused");}
-   else{report("Reanudando recepción de vídeo…","waiting");if(video.srcObject){tryPlayVideo();startStats();}}
-   return;
-  }
-  if(event.data?.type!=="unitystream:client-count")return;
-  const count=Number(event.data.count);
-  if(!Number.isFinite(count))return;
-  parentClientCount=count;
-  fullscreenButton.disabled=count<=1;
-  fullscreenButton.title=count<=1?"Disponible cuando haya más de un cliente conectado":"Ampliar / restaurar";
- });
- window.addEventListener("message",event=>{
-  if(window.parent===window||event.origin!==location.origin||event.source!==window.parent)return;
-  if(event.data?.type==="unitystream:focus-state")fullscreenButton.textContent=event.data.focused?"Restaurar":"Ampliar";
-  if(event.data?.type==="unitystream:client-info"){
-   document.getElementById("clientInfo").textContent=event.data.name||"UNITYSTREAM · CLIENTE";
-  }
- });
- document.getElementById("fullscreenButton").addEventListener("click",async()=>{
-  try{
-   if(window.parent!==window){window.parent.postMessage({type:"unitystream:focus-view"},location.origin);return;}
-   if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen();
-  }catch(error){report("El navegador no permitió activar pantalla completa: "+error.message,"error");}
- });
- document.addEventListener("fullscreenchange",()=>{if(window.parent===window)fullscreenButton.textContent=document.fullscreenElement?"Restaurar":"Ampliar";});
- if(!deviceId){report("Error: falta el identificador del dispositivo.","error");return;}
- const scheme=location.protocol==="https:"?"wss:":"ws:";
- let reconnectTimer=null,reconnectAttempts=0,manualClose=false;
- const connectSignaling=()=>{
-  if(manualClose)return;
-  clearTimeout(reconnectTimer);
-  socket=new WebSocket(scheme+"//"+location.host+"/ws/signaling?role=viewer&deviceId="+encodeURIComponent(deviceId));
-  socket.onopen=()=>{reconnectAttempts=0;report("Señalización conectada. Esperando emisor Unity…");};
-  socket.onclose=()=>{
-   publisherId=null;qualitySelect.disabled=true;cameraSelect.disabled=true;
-   report("Señalización desconectada. Reconectando automáticamente…","waiting");closePeer();
-   if(!manualClose){
-    const delay=Math.min(1000*Math.pow(2,reconnectAttempts),15000);
-    reconnectAttempts=Math.min(reconnectAttempts+1,5);
-    reconnectTimer=setTimeout(connectSignaling,delay);
-   }
-  };
-  socket.onerror=()=>report("No se pudo conectar al servidor de señalización. Reintentando…","waiting");
-  socket.onmessage=async event=>{
-  let data;try{data=JSON.parse(event.data);}catch{return;}
-  try{
-   if(data.type==="hello")report("Conectado. Esperando al emisor Unity…");
-   else if(data.type==="publisher_connected"){publisherId=data.publisherId;report("Emisor conectado. Negociando vídeo…");}
-   else if(data.type==="waiting_for_publisher")report("El emisor aún no está conectado.");
-   else if(data.type==="offer"){
-    publisherId=data.from;createPeer();await peer.setRemoteDescription({type:"offer",sdp:data.sdp});await flushIce();
-    const answer=await peer.createAnswer();await peer.setLocalDescription(answer);
-    send({type:"answer",targetId:publisherId,sdp:peer.localDescription.sdp});if(!streamActive)send({type:"pause_stream",targetId:publisherId});report(streamActive?"Oferta recibida. Configurando reproducción…":"Vídeo pausado para este espectador.","waiting");
-   }else if(data.type==="ice"){
-    const candidate={candidate:data.candidate,sdpMid:data.sdpMid,sdpMLineIndex:data.sdpMLineIndex};
-    if(peer?.remoteDescription)await peer.addIceCandidate(candidate);else pendingIce.push(candidate);
-   }else if(data.type==="camera_catalog"){
-    const cameras=Array.isArray(data.cameras)?data.cameras:[];
-    cameraSelect.replaceChildren();
-    cameras.forEach(camera=>{
-     const option=document.createElement("option");
-     option.value=camera.id;option.textContent=camera.name||camera.id;
-     cameraSelect.appendChild(option);
-    });
-    cameraSelect.disabled=cameras.length===0;
-    qualitySelect.disabled=false;
-    if(data.quality)qualitySelect.value=data.quality;
-    if(data.cameraId)cameraSelect.value=data.cameraId;
-    if(cameras.length===0){const option=document.createElement("option");option.textContent="Sin cámaras disponibles";cameraSelect.appendChild(option);}
-   }else if(data.type==="camera_unavailable"){
-    video.classList.add("camera-unavailable");
-    stopStats();video.pause();hidePlayButton();
-    report(data.message||"La transmisión de vídeo se detuvo porque la cámara dejó de estar activa. Esperando que vuelva a estar disponible…","camera_unavailable");
-   }else if(data.type==="camera_available"){
-    if(data.cameraId)cameraSelect.value=data.cameraId;
-    video.classList.remove("camera-unavailable");
-    if(streamActive){
-     report(data.message||"La cámara volvió a estar activa. Reanudando transmisión…","waiting");
-     if(video.srcObject){tryPlayVideo();startStats();}
-    }
-   }else if(data.type==="camera_selected"){
-    if(data.cameraId)cameraSelect.value=data.cameraId;
-   }else if(data.type==="quality_updated"){
-    if(data.quality)qualitySelect.value=data.quality;
-    report("Calidad de transmisión aplicada: "+(data.quality||qualitySelect.value)+".","connected");
-   }else if(data.type==="viewer_rejected"){
-    qualitySelect.disabled=true;cameraSelect.disabled=true;publisherId=null;closePeer();report(data.message||"El emisor no admite más espectadores.","error");
-   }else if(data.type==="viewer_error"){
-    qualitySelect.disabled=true;cameraSelect.disabled=true;publisherId=null;closePeer();report(data.message||"No se pudo recuperar la conexión WebRTC.","error");
-   }else if(data.type==="camera_error"){
-    report("No se pudo cambiar la cámara: "+(data.message||"error desconocido"),"error");
-   }else if(data.type==="publisher_disconnected"){publisherId=null;qualitySelect.disabled=true;cameraSelect.disabled=true;closePeer();report("El emisor se desconectó.");}
-   else if(data.type==="error")report("Error de señalización: "+(data.message||"desconocido"),"error");
-  }catch(error){report("Error WebRTC: "+error.message,"error");}
-  };
- };
- window.addEventListener("beforeunload",()=>{manualClose=true;clearTimeout(reconnectTimer);closePeer();socket?.close();});
- connectSignaling();
-})();
-</script>
+                return name && name !== "UNITYSTREAM · CLIENTE"
+                    ? name
+                    : "Cliente";
+            };
+            const startStats = () => {
+                stopStats();
+                statsTimer = setInterval(async () => {
+                    if (document.hidden) return;
+                    const currentPeer = peer; if (!currentPeer || currentPeer.connectionState === "closed") return;
+                    try {
+                        const reportSet = await currentPeer.getStats();
+                        let inbound = null, pair = null;
+                        reportSet.forEach(stat => {
+                            if (stat.type === "inbound-rtp" && stat.kind === "video" && !stat.isRemote) inbound = stat;
+                            if (stat.type === "candidate-pair" && stat.state === "succeeded" && stat.nominated) pair = stat;
+                        });
+                        if (!inbound) return;
+                        const now = performance.now(), bytes = inbound.bytesReceived || 0;
+                        let rate = 0;
+                        if (lastStats && now > lastStats.time) rate = Math.max(0, (bytes - lastStats.bytes) * 8 / ((now - lastStats.time) * 1000));
+                        lastStats = { time: now, bytes };
+                        document.getElementById("fps").textContent = (inbound.framesPerSecond ?? 0).toFixed(0);
+                        document.getElementById("bitrate").textContent = rate >= 1000 ? (rate / 1000).toFixed(1) + " Mbps" : Math.round(rate) + " Kbps";
+                        document.getElementById("resolution").textContent = (inbound.frameWidth || video.videoWidth || 0) + " × " + (inbound.frameHeight || video.videoHeight || 0);
+                        const lost = inbound.packetsLost || 0, received = inbound.packetsReceived || 0, total = lost + received;
+                        document.getElementById("loss").textContent = total ? ((lost / total) * 100).toFixed(2) + "%" : "0%";
+                        const rttMs = pair?.currentRoundTripTime != null ? pair.currentRoundTripTime * 1000 : 0;
+                        const lossPercent = total ? (lost / total) * 100 : 0;
+                        document.getElementById("rtt").textContent = rttMs ? Math.round(rttMs) + " ms" : "—";
+                        if (publisherId && now - lastNetworkReport >= 5000) {
+                            if (lastNetworkLost !== null && lastNetworkReceived !== null) {
+                                const intervalLost = Math.max(0, lost - lastNetworkLost);
+                                const intervalReceived = Math.max(0, received - lastNetworkReceived);
+                                const intervalTotal = intervalLost + intervalReceived;
+                                const intervalLoss = intervalTotal ? (intervalLost / intervalTotal) * 100 : 0;
+                                send({ type: "network_quality", targetId: publisherId, rttMs, lossPercent: intervalLoss });
+                            }
+                            lastNetworkLost = lost; lastNetworkReceived = received; lastNetworkReport = now;
+                        }
+                    } catch { }
+                }, 2000);
+            };
+            playButton.addEventListener("click", tryPlayVideo);
+            video.addEventListener("playing", hidePlayButton);
+            video.addEventListener("waiting", () => { if (video.srcObject) showPlayButton(); });
+            cameraSelect.addEventListener("change", () => {
+                if (!cameraSelect.value || !publisherId) return;
+                send({ type: "select_camera", targetId: publisherId, cameraId: cameraSelect.value });
+            });
+            qualitySelect.addEventListener("change", () => {
+                if (!publisherId) return;
+                send({ type: "set_quality", targetId: publisherId, quality: qualitySelect.value });
+            });
+            document.getElementById("statsButton").addEventListener("click", () => statsPanel.classList.toggle("visible"));
+            document.getElementById("fitButton").addEventListener("click", () => {
+                fitMode = fitMode === "contain" ? "cover" : "contain"; video.style.objectFit = fitMode;
+                document.getElementById("fitButton").textContent = fitMode === "contain" ? "Ajustar" : "Rellenar";
+            });
+
+            window.addEventListener("message", event => {
+                if (window.parent === window || event.origin !== location.origin || event.source !== window.parent) return;
+                if (event.data?.type === "unitystream:stream-state") {
+                    const nextActive = event.data.active !== false;
+                    if (nextActive === streamActive) return;
+                    streamActive = nextActive;
+                    if (!publisherId) return;
+                    send({ type: streamActive ? "resume_stream" : "pause_stream", targetId: publisherId });
+                    if (!streamActive) { stopStats(); video.pause(); report("Transmisión pausada por este espectador. La vista múltiple puede reanudarla.", "paused"); }
+                    else { report("Reanudando recepción de vídeo…", "waiting"); if (video.srcObject) { tryPlayVideo(); startStats(); } }
+                    return;
+                }
+                if (event.data?.type !== "unitystream:client-count") return;
+                const count = Number(event.data.count);
+                if (!Number.isFinite(count)) return;
+                parentClientCount = count;
+                fullscreenButton.disabled = count <= 1;
+                fullscreenButton.title = count <= 1 ? "Disponible cuando haya más de un cliente conectado" : "Ampliar / restaurar";
+            });
+            window.addEventListener("message", event => {
+                if (window.parent === window || event.origin !== location.origin || event.source !== window.parent) return;
+                if (event.data?.type === "unitystream:focus-state") fullscreenButton.textContent = event.data.focused ? "Restaurar" : "Ampliar";
+                if (event.data?.type === "unitystream:client-info") {
+                    document.getElementById("clientInfo").textContent = event.data.name || "UNITYSTREAM · CLIENTE";
+                }
+            });
+            document.getElementById("fullscreenButton").addEventListener("click", async () => {
+                try {
+                    if (window.parent !== window) { window.parent.postMessage({ type: "unitystream:focus-view" }, location.origin); return; }
+                    if (!document.fullscreenElement) await document.documentElement.requestFullscreen(); else await document.exitFullscreen();
+                } catch (error) { report("El navegador no permitió activar pantalla completa: " + error.message, "error"); }
+            });
+            document.addEventListener("fullscreenchange", () => { if (window.parent === window) fullscreenButton.textContent = document.fullscreenElement ? "Restaurar" : "Ampliar"; });
+            if (!deviceId) { report("Error: falta el identificador del dispositivo.", "error"); return; }
+            const scheme = location.protocol === "https:" ? "wss:" : "ws:";
+            let reconnectTimer = null, reconnectAttempts = 0, manualClose = false;
+            const connectSignaling = () => {
+                if (manualClose) return;
+                clearTimeout(reconnectTimer);
+                socket = new WebSocket(scheme + "//" + location.host + "/ws/signaling?role=viewer&deviceId=" + encodeURIComponent(deviceId));
+                socket.onopen = () => { reconnectAttempts = 0; report("Señalización conectada. Esperando emisor Unity…"); };
+                socket.onclose = () => {
+                    publisherId = null; qualitySelect.disabled = true; cameraSelect.disabled = true;
+                    report("Señalización desconectada. Reconectando automáticamente…", "waiting"); closePeer();
+                    if (!manualClose) {
+                        const delay = Math.min(1000 * Math.pow(2, reconnectAttempts), 15000);
+                        reconnectAttempts = Math.min(reconnectAttempts + 1, 5);
+                        reconnectTimer = setTimeout(connectSignaling, delay);
+                    }
+                };
+                socket.onerror = () => report("No se pudo conectar al servidor de señalización. Reintentando…", "waiting");
+                socket.onmessage = async event => {
+                    let data; try { data = JSON.parse(event.data); } catch { return; }
+                    try {
+                        if (data.type === "hello") report("Conectado. Esperando al emisor Unity…");
+                        else if (data.type === "publisher_connected") {
+                            publisherId = data.publisherId;
+
+                            const clientName = getClientName();
+
+                            report(`Emisor conectado: ${clientName}. Negociando vídeo…`);
+                        }
+                        else if (data.type === "waiting_for_publisher") report("El emisor aún no está conectado.");
+                        else if (data.type === "offer") {
+                            publisherId = data.from; createPeer(); await peer.setRemoteDescription({ type: "offer", sdp: data.sdp }); await flushIce();
+                            const answer = await peer.createAnswer(); await peer.setLocalDescription(answer);
+                            send({ type: "answer", targetId: publisherId, sdp: peer.localDescription.sdp }); if (!streamActive) send({ type: "pause_stream", targetId: publisherId }); report(streamActive ? "Oferta recibida. Configurando reproducción…" : "Vídeo pausado para este espectador.", "waiting");
+                        } else if (data.type === "ice") {
+                            const candidate = { candidate: data.candidate, sdpMid: data.sdpMid, sdpMLineIndex: data.sdpMLineIndex };
+                            if (peer?.remoteDescription) await peer.addIceCandidate(candidate); else pendingIce.push(candidate);
+                        } else if (data.type === "camera_catalog") {
+                            const cameras = Array.isArray(data.cameras) ? data.cameras : [];
+                            cameraSelect.replaceChildren();
+                            cameras.forEach(camera => {
+                                const option = document.createElement("option");
+                                option.value = camera.id; option.textContent = camera.name || camera.id;
+                                cameraSelect.appendChild(option);
+                            });
+                            cameraSelect.disabled = cameras.length === 0;
+                            qualitySelect.disabled = false;
+                            if (data.quality) qualitySelect.value = data.quality;
+                            if (data.cameraId) cameraSelect.value = data.cameraId;
+                            if (cameras.length === 0) { const option = document.createElement("option"); option.textContent = "Sin cámaras disponibles"; cameraSelect.appendChild(option); }
+                        } else if (data.type === "camera_unavailable") {
+                            video.classList.add("camera-unavailable");
+                            stopStats(); video.pause(); hidePlayButton();
+                            report(data.message || "La transmisión de vídeo se detuvo porque la cámara dejó de estar activa. Esperando que vuelva a estar disponible…", "camera_unavailable");
+                        } else if (data.type === "camera_available") {
+                            if (data.cameraId) cameraSelect.value = data.cameraId;
+                            video.classList.remove("camera-unavailable");
+                            if (streamActive) {
+                                report(data.message || "La cámara volvió a estar activa. Reanudando transmisión…", "waiting");
+                                if (video.srcObject) { tryPlayVideo(); startStats(); }
+                            }
+                        } else if (data.type === "camera_selected") {
+                            if (data.cameraId) cameraSelect.value = data.cameraId;
+                        } else if (data.type === "quality_updated") {
+                            if (data.quality) qualitySelect.value = data.quality;
+                            report("Calidad de transmisión aplicada: " + (data.quality || qualitySelect.value) + ".", "connected");
+                        } else if (data.type === "viewer_rejected") {
+                            qualitySelect.disabled = true; cameraSelect.disabled = true; publisherId = null; closePeer(); report(data.message || "El emisor no admite más espectadores.", "error");
+                        } else if (data.type === "viewer_error") {
+                            qualitySelect.disabled = true; cameraSelect.disabled = true; publisherId = null; closePeer(); report(data.message || "No se pudo recuperar la conexión WebRTC.", "error");
+                        } else if (data.type === "camera_error") {
+                            report("No se pudo cambiar la cámara: " + (data.message || "error desconocido"), "error");
+                        } else if (data.type === "publisher_disconnected") {
+                            const clientName = getClientName();
+
+                            publisherId = null;
+                            qualitySelect.disabled = true;
+                            cameraSelect.disabled = true;
+
+                            closePeer();
+
+                            report(`El emisor ${clientName} se desconectó. Esperando reconexión…`);
+                        }
+                        else if (data.type === "error") report("Error de señalización: " + (data.message || "desconocido"), "error");
+                    } catch (error) { report("Error WebRTC: " + error.message, "error"); }
+                };
+            };
+            window.addEventListener("beforeunload", () => { manualClose = true; clearTimeout(reconnectTimer); closePeer(); socket?.close(); });
+            connectSignaling();
+        })();
+    </script>
 </body>
 </html>

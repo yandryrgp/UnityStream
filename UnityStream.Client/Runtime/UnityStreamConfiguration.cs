@@ -14,7 +14,7 @@ namespace UnityStream.Client
         private const string SectionName = "[UnityStream]";
 
         private static string ConfigDirectory =>
-            Path.Combine(Application.persistentDataPath, "Config");
+            Path.Combine(Application.dataPath, "Resources/Config");
 
         private static string ConfigPath =>
             Path.Combine(ConfigDirectory, "config.ini");
