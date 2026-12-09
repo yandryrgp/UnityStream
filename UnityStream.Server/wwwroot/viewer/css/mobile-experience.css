@@ -252,3 +252,5 @@
 
 /* En tablets y móviles el zoom de planta se realiza con pellizco; los botones quedan para PC. */
 @media (pointer:coarse){#topViewZoomIn,#topViewZoomOut{display:none!important}}
+
+#remoteVideo{touch-action:manipulation}
