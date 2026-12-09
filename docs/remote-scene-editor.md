@@ -28,9 +28,8 @@ Esta funcionalidad permite colocar prefabs, seleccionar y transformar objetos de
 - **Colocar desde la vista de planta**: selecciona un prefab y haz clic en la vista cenital. Unity lanza el raycast desde la cámara ortográfica.
 - **Seleccionar**: haz clic en un objeto creado por este editor desde cualquiera de las dos vistas.
 - **Mover desde planta**: con un objeto seleccionado, cambia a Mover y haz clic en otra posición de la vista cenital para desplazarlo sobre la superficie.
-- **Mover**: con un objeto seleccionado, haz clic en otra superficie para moverlo.
 
-El editor corrige el letterboxing del vídeo y transforma el clic a coordenadas de viewport. Los objetos deben tener Collider para poder seleccionarlos. El terreno debe tener Collider para recibir colocaciones. La selección es independiente por espectador. La cámara de planta se genera automáticamente y no reemplaza ni aparece en el selector de cámara principal. El panel cenital tiene zoom de encuadre mediante `Top View Orthographic Size`; la posición central se configura en Unity.
+El editor corrige el letterboxing del vídeo y transforma el clic a coordenadas de viewport. Los objetos deben tener Collider para poder seleccionarlos. El terreno debe tener Collider para recibir colocaciones. La selección es independiente por espectador. La cámara de planta se genera automáticamente y no reemplaza ni aparece en el selector de cámara principal. El encuadre y el centro de la vista cenital se configuran desde los campos `Top View Orthographic Size` y `Top View Center` del componente en Unity.
 
 ## Alcance y seguridad
 
