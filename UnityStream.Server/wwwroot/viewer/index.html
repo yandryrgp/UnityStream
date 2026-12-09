@@ -577,9 +577,59 @@
             topViewToolbar.addEventListener("pointermove",e=>{if(!topViewView.panelDrag)return;const d=topViewView.panelDrag,left=Math.max(0,Math.min(innerWidth-topViewPanel.offsetWidth,d.left+e.clientX-d.x)),top=Math.max(0,Math.min(innerHeight-topViewPanel.offsetHeight,d.top+e.clientY-d.y));topViewPanel.style.left=left+"px";topViewPanel.style.top=top+"px";topViewPanel.style.right="auto";topViewPanel.style.bottom="auto";});
             const stopTopPanelDrag=()=>topViewView.panelDrag=null;topViewToolbar.addEventListener("pointerup",stopTopPanelDrag);topViewToolbar.addEventListener("pointercancel",stopTopPanelDrag);
             topViewViewport.addEventListener("wheel",e=>{if(!viewerCanEdit)return;e.preventDefault();sendTopViewZoom(e.deltaY<0?1/1.12:1.12);},{passive:false});
-            topViewViewport.addEventListener("pointerdown",e=>{if(!topViewView.panMode||!viewerCanEdit||sceneControl?.readyState!=="open")return;e.preventDefault();const r=topViewViewport.getBoundingClientRect();topViewView.drag={x:e.clientX,y:e.clientY,width:r.width,height:r.height};topViewViewport.setPointerCapture(e.pointerId);});
-            topViewViewport.addEventListener("pointermove",e=>{if(!topViewView.drag)return;const d=topViewView.drag,dx=(e.clientX-d.x)/d.width,dy=(e.clientY-d.y)/d.height;d.x=e.clientX;d.y=e.clientY;if(Math.abs(dx)+Math.abs(dy)>.0001)sendEditor({type:"topView.pan",x:dx,y:dy});});
-            const stopTopPan=()=>topViewView.drag=null;topViewViewport.addEventListener("pointerup",stopTopPan);topViewViewport.addEventListener("pointercancel",stopTopPan);
+            const topViewPointers=new Map();
+            let topViewGesture=null;
+            const getTopViewGesture=(a,b)=>{const dx=b.x-a.x,dy=b.y-a.y;return{distance:Math.max(1,Math.hypot(dx,dy)),midX:(a.x+b.x)/2,midY:(a.y+b.y)/2};};
+            topViewViewport.addEventListener("pointerdown",e=>{
+                if(!viewerCanEdit||sceneControl?.readyState!=="open")return;
+                if(e.pointerType==="touch"||topViewView.panMode){
+                    e.preventDefault();
+                    topViewPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+                    try{topViewViewport.setPointerCapture(e.pointerId);}catch{}
+                    if(topViewPointers.size===2){
+                        const points=[...topViewPointers.values()],g=getTopViewGesture(points[0],points[1]);
+                        topViewGesture={distance:g.distance,midX:g.midX,midY:g.midY};
+                        topViewView.drag=null;
+                    }else if(topViewPointers.size===1&&topViewView.panMode){
+                        const r=topViewViewport.getBoundingClientRect();
+                        topViewView.drag={x:e.clientX,y:e.clientY,width:r.width,height:r.height};
+                    }
+                }
+            });
+            topViewViewport.addEventListener("pointermove",e=>{
+                if(!topViewPointers.has(e.pointerId))return;
+                topViewPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+                if(topViewPointers.size>=2){
+                    e.preventDefault();
+                    const points=[...topViewPointers.values()],g=getTopViewGesture(points[0],points[1]),previous=topViewGesture;
+                    if(previous){
+                        const rect=topViewViewport.getBoundingClientRect();
+                        const zoomFactor=Math.max(.85,Math.min(1.18,previous.distance/g.distance));
+                        if(Math.abs(zoomFactor-1)>.003)sendTopViewZoom(zoomFactor);
+                        const dx=(g.midX-previous.midX)/rect.width,dy=(g.midY-previous.midY)/rect.height;
+                        if(Math.abs(dx)+Math.abs(dy)>.001)sendEditor({type:"topView.pan",x:dx,y:dy});
+                    }
+                    topViewGesture={distance:g.distance,midX:g.midX,midY:g.midY};
+                    return;
+                }
+                if(topViewView.panMode&&topViewView.drag){
+                    const d=topViewView.drag,rect=topViewViewport.getBoundingClientRect(),dx=(e.clientX-d.x)/rect.width,dy=(e.clientY-d.y)/rect.height;
+                    d.x=e.clientX;d.y=e.clientY;
+                    if(Math.abs(dx)+Math.abs(dy)>.0001)sendEditor({type:"topView.pan",x:dx,y:dy});
+                }
+            });
+            const stopTopGesture=e=>{
+                topViewPointers.delete(e.pointerId);
+                if(topViewPointers.size<2)topViewGesture=null;
+                if(topViewPointers.size===0)topViewView.drag=null;
+                else if(topViewPointers.size===1&&topViewView.panMode){
+                    const remaining=[...topViewPointers.values()][0],rect=topViewViewport.getBoundingClientRect();
+                    topViewView.drag={x:remaining.x,y:remaining.y,width:rect.width,height:rect.height};
+                }
+            };
+            topViewViewport.addEventListener("pointerup",stopTopGesture);
+            topViewViewport.addEventListener("pointercancel",stopTopGesture);
+            topViewViewport.addEventListener("lostpointercapture",stopTopGesture);
             const report = (text, state = "waiting") => {
                 message.textContent = text; message.classList.toggle("hidden", state === "connected"); try { if (window.parent !== window) window.parent.postMessage({ type: "unitystream:viewer-status", state, message: text }, location.origin); } catch { }
                 connection.className = "live " + (state === "connected" ? "connected" : state === "error" ? "error" : "");
