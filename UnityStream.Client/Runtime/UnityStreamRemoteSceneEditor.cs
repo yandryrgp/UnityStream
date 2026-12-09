@@ -119,6 +119,32 @@ namespace UnityStream.Client
         private readonly Dictionary<string, string> _selectedByViewer = new Dictionary<string, string>();
         private readonly Dictionary<string, bool> _activeTopViewByViewer = new Dictionary<string, bool>();
         private int _nextObjectId;
+        [SerializeField, Range(5f, 30f)] private float overlayUpdatesPerSecond = 15f;
+        private float _overlayUpdateElapsed;
+
+        private void Update()
+        {
+            if (!editorEnabled || _selectedByViewer.Count == 0)
+                return;
+
+            var interval = 1f / Mathf.Clamp(overlayUpdatesPerSecond, 5f, 30f);
+            _overlayUpdateElapsed += Time.unscaledDeltaTime;
+            if (_overlayUpdateElapsed < interval)
+                return;
+
+            _overlayUpdateElapsed = 0f;
+            foreach (var selection in _selectedByViewer)
+            {
+                if (!_objects.TryGetValue(selection.Value, out var selected) || selected.instance == null)
+                    continue;
+
+                // Reproject the selected object's current world bounds through the
+                // viewer's active camera, so browser overlays follow camera movement,
+                // zoom and top-view panning even when the object itself is stationary.
+                SendResult(selection.Key, "object.overlay", true, string.Empty,
+                    selected.id, selected.prefabId, selected.instance.transform.position);
+            }
+        }
 
         private void Awake()
         {
@@ -859,8 +885,6 @@ namespace UnityStream.Client
                 x = position.x,
                 y = position.y,
                 z = position.z,
-                screenX = GetScreenPosition(viewerId, position).x,
-                screenY = GetScreenPosition(viewerId, position).y,
                 axisXAngle = GetScreenAxisAngle(viewerId, position, Vector3.right),
                 axisYAngle = GetScreenAxisAngle(viewerId, position, Vector3.up),
                 axisZAngle = GetScreenAxisAngle(viewerId, position, Vector3.forward),
@@ -872,6 +896,16 @@ namespace UnityStream.Client
                 response.screenTop = screenBounds.y;
                 response.screenWidth = screenBounds.z;
                 response.screenHeight = screenBounds.w;
+                // Anchor the floating actions to the rendered object's bounds center,
+                // rather than to the prefab root/pivot which may be far from its mesh.
+                response.screenX = screenBounds.x + screenBounds.z * 0.5f;
+                response.screenY = 1f - (screenBounds.y + screenBounds.w * 0.5f);
+            }
+            else
+            {
+                var screenPosition = GetScreenPosition(viewerId, position);
+                response.screenX = screenPosition.x;
+                response.screenY = screenPosition.y;
             }
             streamClient.SendRemoteControlMessage(viewerId, JsonUtility.ToJson(response));
         }
