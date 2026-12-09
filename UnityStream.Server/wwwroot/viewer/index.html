@@ -55,13 +55,16 @@
 
         .top-view-panel{position:absolute;z-index:8;right:18px;bottom:92px;left:auto;top:auto;width:min(34vw,460px);height:min(34vh,270px);min-width:230px;min-height:150px;max-width:calc(100% - 20px);max-height:calc(100% - 20px);overflow:hidden;resize:both;border:1px solid #36c2a1;border-radius:13px;background:#07101b;box-shadow:0 16px 42px #000b;display:none}
         .top-view-panel.visible{display:flex;flex-direction:column}.top-view-panel.expanded{position:fixed!important;inset:8px!important;width:auto!important;height:auto!important;max-width:none;max-height:none;z-index:30;border-radius:12px;resize:none}
+        /* Mantener el panel de edición dentro del área útil, sin quedar debajo del menú lateral. */
+        @media(min-width:761px){.top-view-panel.expanded{inset:8px 8px 8px 90px!important;z-index:40!important}}
+        @media(max-width:760px){.top-view-panel.expanded{inset:8px 8px 66px 8px!important;z-index:40!important}}
         .top-view-toolbar{position:relative;z-index:2;display:flex;flex:0 0 38px;align-items:center;justify-content:space-between;gap:8px;padding:5px 7px;background:#0b1725;border-bottom:1px solid #294155;cursor:move;touch-action:none;user-select:none}
         .top-view-title{color:#bceee2;font-size:9px;font-weight:800;letter-spacing:.1em;white-space:nowrap}.top-view-actions{display:flex;align-items:center;gap:4px}.top-view-actions button{min-width:25px;height:25px;padding:3px 6px;font-size:11px}.top-view-actions button.active{background:#176b62;border-color:#36c2a1}
         .top-view-viewport{position:relative;flex:1;min-height:0;overflow:hidden;background:#080e16;touch-action:none}
         #topViewVideo{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain;background:#080e16;cursor:crosshair;transform-origin:50% 50%}
         .top-view-panel.pan-mode #topViewVideo{cursor:grab}.top-view-resize-hint{position:absolute;right:2px;bottom:1px;z-index:3;color:#72b5a7;font-size:13px;pointer-events:none}
         .object-perspective-preview{position:absolute;z-index:12;right:14px;bottom:14px;width:min(34%,420px);min-width:190px;aspect-ratio:16/9;overflow:hidden;border:1px solid #3cc6a9;border-radius:12px;background:#050a12;box-shadow:0 14px 38px #000c;display:none;pointer-events:none}
-        .object-perspective-preview.visible{display:block}.object-perspective-preview video{display:block;width:100%;height:100%;object-fit:contain;background:#050a12}
+        .object-perspective-preview.visible{display:block}.object-perspective-preview video{display:block;width:100%;height:100%;object-fit:contain;background:#050a12}.object-perspective-preview{min-height:105px}.object-perspective-preview video{position:absolute;inset:0}.object-perspective-label{max-width:calc(100% - 14px)}
         .object-perspective-label{position:absolute;z-index:2;top:7px;left:8px;padding:4px 7px;border:1px solid #35546a;border-radius:6px;background:#071321d9;color:#c8f3e8;font-size:8px;font-weight:800;letter-spacing:.1em;pointer-events:none}
         .top-view-panel.expanded .scene-editor{position:absolute;z-index:15;top:50px;left:12px;width:min(360px,calc(100% - 24px));max-height:calc(100% - 64px);overflow:auto}
         .top-view-panel.expanded .top-view-viewport{position:absolute;inset:38px 0 0}
