@@ -1396,8 +1396,9 @@ namespace UnityStream.Client
                     Diagnostic?.Invoke("Vista de planta preparada en pausa para " + viewerId + ".");
                 }
 
-                if (canEdit && secondaryTopViewCamera != null && secondaryTopViewCamera != initialCamera &&
-                    IsCameraEnabled(secondaryTopViewCamera) && secondaryPreviewCamera != null &&
+                // La cámara cercana es una pista independiente: no debe depender de que
+                // la cámara de planta esté disponible para poder negociarse por WebRTC.
+                if (canEdit && secondaryPreviewCamera != null &&
                     secondaryPreviewCamera != initialCamera && secondaryPreviewCamera != secondaryTopViewCamera &&
                     IsCameraEnabled(secondaryPreviewCamera))
                 {
@@ -1408,7 +1409,16 @@ namespace UnityStream.Client
                         throw new InvalidOperationException("No se pudo inicializar la cámara de perspectiva en pausa.");
                     ReleaseCamera(session.PreviewCamera);
                     session.PreviewPaused = true;
-                    Diagnostic?.Invoke("Cámara de perspectiva preparada en pausa para " + viewerId + ".");
+                    Diagnostic?.Invoke("Cámara de perspectiva preparada en pausa para " + viewerId +
+                        " (" + _secondaryPreviewWidth + "x" + _secondaryPreviewHeight + ").");
+                }
+                else if (canEdit)
+                {
+                    Diagnostic?.Invoke("No se pudo negociar la cámara cercana para " + viewerId +
+                        ". Registrada=" + (secondaryPreviewCamera != null) +
+                        "; activa=" + IsCameraEnabled(secondaryPreviewCamera) +
+                        "; coincide con principal=" + (secondaryPreviewCamera == initialCamera) +
+                        "; coincide con planta=" + (secondaryPreviewCamera == secondaryTopViewCamera) + ".");
                 }
 
                 // Synchronize WebRTC video frames with the Unity application loop
