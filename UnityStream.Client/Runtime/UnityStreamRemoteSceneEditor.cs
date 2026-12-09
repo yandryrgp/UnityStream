@@ -194,7 +194,7 @@ namespace UnityStream.Client
             cameraObject.transform.SetParent(transform, false);
             _perspectivePreviewCamera = cameraObject.AddComponent<Camera>();
             _perspectivePreviewCamera.orthographic = false;
-            _perspectivePreviewCamera.fieldOfView = previewFieldOfView;
+            _perspectivePreviewCamera.fieldOfView = Mathf.Clamp(previewFieldOfView, 25f, 70f);
             _perspectivePreviewCamera.clearFlags = CameraClearFlags.Skybox;
             _perspectivePreviewCamera.depth = -9f;
             _perspectivePreviewCamera.enabled = false;
