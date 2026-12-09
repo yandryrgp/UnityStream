@@ -109,8 +109,6 @@ namespace UnityStream.Client
             RebuildPrefabCatalog();
             if (createTopViewCamera)
                 CreateTopViewCamera();
-            if (createTopViewCamera)
-                CreateTopViewCamera();
         }
 
         private void CreateTopViewCamera()
