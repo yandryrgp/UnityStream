@@ -25,27 +25,29 @@ public sealed class SignalingBroker
         CancellationToken cancellationToken)
     {
         var session = new ClientSession(Guid.NewGuid().ToString("N"), deviceId, role, socket);
-        var added = role == "publisher"
-            ? _publishers.TryAdd(deviceId, session)
-            : _viewers.TryAdd(session.Id, session);
+        bool added;
+        if (role == "publisher")
+        {
+            added = _publishers.TryAdd(deviceId, session);
+        }
+        else
+        {
+            lock (_editorLock)
+            {
+                added = _viewers.TryAdd(session.Id, session);
+                if (added && !_editorOwners.ContainsKey(deviceId))
+                {
+                    _editorOwners[deviceId] = session.Id;
+                    session.CanEdit = true;
+                }
+            }
+        }
 
         if (!added)
         {
             await SendAsync(session, new { type = "error", message = "A publisher is already connected for this device." }, cancellationToken);
             await CloseAsync(socket, WebSocketCloseStatus.PolicyViolation, "Publisher already connected", cancellationToken);
             return;
-        }
-
-        if (role == "viewer")
-        {
-            lock (_editorLock)
-            {
-                if (!_editorOwners.ContainsKey(deviceId))
-                {
-                    _editorOwners[deviceId] = session.Id;
-                    session.CanEdit = true;
-                }
-            }
         }
 
         try
