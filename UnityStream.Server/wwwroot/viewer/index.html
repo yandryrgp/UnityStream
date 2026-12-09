@@ -307,6 +307,12 @@
                 color: #e5edf6
             }
 
+        .scene-editor{position:absolute;z-index:4;top:62px;left:12px;width:min(270px,calc(100% - 24px));padding:12px;border:1px solid #30445b;border-radius:12px;background:#0c1522ed;box-shadow:0 12px 36px #0008;backdrop-filter:blur(12px);display:none;pointer-events:auto}
+        .scene-editor.visible{display:block}.scene-editor h3{margin:0 0 9px;font-size:12px}.scene-editor p{margin:8px 0 0;color:#9eb0c5;font-size:10px;line-height:1.4}
+        .scene-editor select{width:100%;margin:0 0 8px;padding:8px;border:1px solid #30445b;border-radius:7px;background:#101c2b;color:#e5edf6}
+        .editor-tools{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}.editor-tools button.active{border-color:#36c2a1;background:#176b62;color:white}
+        .scene-editor-status{margin-top:8px;padding:7px;border-radius:7px;background:#101c2b;color:#c0ccda;font-size:10px}
+        .player.editor-place-mode video,.player.editor-select-mode video,.player.editor-move-mode video{cursor:crosshair}
         @media(max-width:760px) {
             .bottom {
                 left: 8px;
@@ -392,6 +398,11 @@
             <div class="client-info" id="clientInfo">UNITYSTREAM · CLIENTE</div>
             <div class="live" id="connection"><span class="dot"></span><span id="connectionText">ESPERANDO EMISOR</span></div>
         </div>
+        <section class="scene-editor" id="sceneEditor"><h3>EDITOR DE ESCENA</h3>
+            <select id="editorPrefab" disabled><option value="">Esperando catálogo de prefabs…</option></select>
+            <div class="editor-tools"><button id="editorPlace" class="active" type="button" disabled>Colocar</button><button id="editorSelect" type="button" disabled>Seleccionar</button><button id="editorMove" type="button" disabled>Mover</button></div>
+            <div class="scene-editor-status" id="editorStatus">Conecta con Unity para habilitar el editor.</div>
+            <p>Colocar: elige un prefab y pulsa una superficie visible. Seleccionar/Mover: pulsa un objeto creado desde este editor.</p></section>
         <div class="overlay"><div style="display:flex;flex-direction:column;align-items:center;gap:14px"><div class="message" id="message">Esperando al emisor Unity…</div><button id="playButton" class="play-button" type="button"><span class="play-icon">▶</span> REPRODUCIR VÍDEO</button></div></div>
         <div class="bottom">
             <div class="stats" id="stats">
@@ -410,6 +421,7 @@
                     CÁMARA
                     <select id="cameraSelect" disabled><option value="">Cargando cámaras…</option></select>
                 </label>
+                <button id="editorToggle" type="button" disabled>Editor escena</button>
                 <button id="statsButton" type="button">Estadísticas</button>
                 <button id="fitButton" type="button">Ajustar</button>
                 <button id="fullscreenButton" class="primary" type="button">Ampliar</button>
@@ -422,7 +434,7 @@
             const message = document.getElementById("message"), video = document.getElementById("remoteVideo"), playButton = document.getElementById("playButton");
             const connection = document.getElementById("connection"), connectionText = document.getElementById("connectionText");
             const statsPanel = document.getElementById("stats"), cameraSelect = document.getElementById("cameraSelect"), qualitySelect = document.getElementById("qualitySelect"), fullscreenButton = document.getElementById("fullscreenButton");
-            let socket = null, peer = null, publisherId = null, pendingIce = [], statsTimer = null, lastStats = null, fitMode = "contain", lastNetworkReport = 0, lastNetworkLost = null, lastNetworkReceived = null, parentClientCount = null, streamActive = true;
+            let socket = null, peer = null, publisherId = null, sceneControl = null, pendingIce = [], statsTimer = null, lastStats = null, fitMode = "contain", lastNetworkReport = 0, lastNetworkLost = null, lastNetworkReceived = null, parentClientCount = null, streamActive = true;
             const report = (text, state = "waiting") => {
                 message.textContent = text; message.classList.toggle("hidden", state === "connected"); try { if (window.parent !== window) window.parent.postMessage({ type: "unitystream:viewer-status", state, message: text }, location.origin); } catch { }
                 connection.className = "live " + (state === "connected" ? "connected" : state === "error" ? "error" : "");
@@ -441,12 +453,33 @@
             const stopStats = () => { if (statsTimer !== null) { clearInterval(statsTimer); statsTimer = null; } resetMetrics(); };
             const closePeer = () => {
                 stopStats();
-                if (peer) { peer.onicecandidate = null; peer.ontrack = null; peer.onconnectionstatechange = null; peer.oniceconnectionstatechange = null; peer.close(); peer = null; }
+                if (peer) { peer.onicecandidate = null; peer.ontrack = null; peer.onconnectionstatechange = null; peer.oniceconnectionstatechange = null; peer.ondatachannel = null; peer.close(); peer = null; }
+                sceneControl = null; setEditorEnabled(false);
                 pendingIce = []; video.srcObject = null; lastNetworkLost = null; lastNetworkReceived = null; lastNetworkReport = 0;
             };
             const flushIce = async () => { if (!peer?.remoteDescription) return; for (const candidate of pendingIce.splice(0)) await peer.addIceCandidate(candidate); };
+            const editorPanel = document.getElementById("sceneEditor"), editorPrefab = document.getElementById("editorPrefab"), editorStatus = document.getElementById("editorStatus");
+            const editorButtons = ["editorPlace","editorSelect","editorMove"].map(id => document.getElementById(id));
+            const setEditorEnabled = enabled => { editorButtons.forEach(b => b.disabled = !enabled); editorPrefab.disabled = !enabled || editorPrefab.options.length <= 1; document.getElementById("editorToggle").disabled = !enabled; if (!enabled) { editorStatus.textContent = "Canal de edición desconectado."; editorPanel.classList.remove("visible"); } };
+            const sendEditor = data => { if (!sceneControl || sceneControl.readyState !== "open") { editorStatus.textContent = "Canal de edición no disponible."; return false; } sceneControl.send(JSON.stringify(data)); return true; };
+            let editorMode = "place";
+            const setEditorMode = mode => { editorMode = mode; editorButtons.forEach(b => b.classList.toggle("active", b.id === "editor" + mode[0].toUpperCase() + mode.slice(1))); document.getElementById("player").className = "player editor-" + mode + "-mode"; editorStatus.textContent = mode === "place" ? "Selecciona un prefab y pulsa el terreno." : mode === "select" ? "Pulsa un objeto editable." : "Pulsa el terreno para mover el objeto seleccionado."; };
+            editorButtons[0].addEventListener("click", () => setEditorMode("place")); editorButtons[1].addEventListener("click", () => setEditorMode("select")); editorButtons[2].addEventListener("click", () => setEditorMode("move"));
+            document.getElementById("editorToggle").addEventListener("click", () => editorPanel.classList.toggle("visible"));
+            const videoPoint = event => { const r=video.getBoundingClientRect(); if(!video.videoWidth||!video.videoHeight)return null; const scale=Math.min(r.width/video.videoWidth,r.height/video.videoHeight),w=video.videoWidth*scale,h=video.videoHeight*scale,l=r.left+(r.width-w)/2,t=r.top+(r.height-h)/2,x=(event.clientX-l)/w,y=1-(event.clientY-t)/h; return x<0||x>1||y<0||y>1?null:{x,y}; };
+            video.addEventListener("click", event => { if(!sceneControl||sceneControl.readyState!=="open"||!editorPanel.classList.contains("visible"))return; const p=videoPoint(event); if(!p){editorStatus.textContent="Pulsa dentro de la imagen.";return;} if(editorMode==="place"){if(!editorPrefab.value){editorStatus.textContent="Selecciona un prefab primero.";return;}sendEditor({type:"object.place",prefabId:editorPrefab.value,x:p.x,y:p.y});}else if(editorMode==="select")sendEditor({type:"object.select",x:p.x,y:p.y});else sendEditor({type:"object.move",x:p.x,y:p.y}); });
             const createPeer = () => {
                 closePeer(); peer = new RTCPeerConnection({ iceServers: [] });
+                peer.ondatachannel = event => {
+                    if(event.channel.label!=="unitystream-scene-control"){event.channel.close();return;}
+                    sceneControl=event.channel;
+                    sceneControl.onopen=()=>{setEditorEnabled(true);editorStatus.textContent="Editor conectado. Cargando prefabs…";sendEditor({type:"editor.list"});};
+                    sceneControl.onclose=()=>setEditorEnabled(false);
+                    sceneControl.onmessage=e=>{let d;try{d=JSON.parse(e.data)}catch{return;}
+                        if(d.type==="editor.prefabs"){editorPrefab.replaceChildren();const o=document.createElement("option");o.value="";o.textContent=d.items?.length?"Selecciona un prefab…":"No hay prefabs configurados";editorPrefab.appendChild(o);(d.items||[]).forEach(i=>{const x=document.createElement("option");x.value=i.id;x.textContent=i.name+" · "+i.id;editorPrefab.appendChild(x)});editorPrefab.disabled=!d.items?.length;editorStatus.textContent=d.items?.length?"Catálogo listo. Pulsa el terreno para colocar.":"Configura prefabs en UnityStreamRemoteSceneEditor.";}
+                        else if(d.type?.startsWith("object."))editorStatus.textContent=d.message||(d.success?"Operación completada.":"No se pudo completar.");
+                    };
+                };
                 peer.ontrack = event => {
                     video.srcObject = event.streams[0] || new MediaStream([event.track]);
                     if (!streamActive) { stopStats(); video.pause(); report("Transmisión pausada por este espectador.", "paused"); return; }
