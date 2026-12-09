@@ -1006,10 +1006,13 @@ namespace UnityStream.Client
                     Diagnostic?.Invoke("No se pudo pausar el vídeo para " + session.ViewerId);
                     return false;
                 }
-                if (session.TopViewSender != null) session.TopViewSender.ReplaceTrack(null);
+                if (!session.TopViewPaused)
+                {
+                    if (session.TopViewSender != null) session.TopViewSender.ReplaceTrack(null);
+                    ReleaseCamera(session.TopViewCamera);
+                    session.TopViewPaused = true;
+                }
                 ReleaseCamera(session.CurrentCamera);
-                ReleaseCamera(session.TopViewCamera);
-                session.TopViewPaused = true;
                 session.IsPaused = true;
                 Diagnostic?.Invoke("Vídeo pausado para " + session.ViewerId + "; conexión WebRTC conservada.");
                 return true;
