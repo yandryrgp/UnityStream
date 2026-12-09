@@ -580,7 +580,16 @@ namespace UnityStream.Client
                         if (_peers.Count >= maxViewers)
                             SendSignal(new SignalMessage { type = "viewer_rejected", targetId = message.viewerId, message = "El emisor alcanzó el límite de " + maxViewers + " espectadores." });
                         else
-                            StartCoroutine(CreateOffer(message.viewerId));
+                            StartCoroutine(CreateOffer(message.viewerId, 0, message.canEdit));
+                    }
+                    break;
+
+                case "viewer_promoted":
+                    if (!string.IsNullOrWhiteSpace(message.viewerId) && message.canEdit)
+                    {
+                        _pendingViewerOffers.Remove(message.viewerId);
+                        RemovePeer(message.viewerId);
+                        StartCoroutine(CreateOffer(message.viewerId, 0, true));
                     }
                     break;
 
@@ -1049,7 +1058,7 @@ namespace UnityStream.Client
             }
         }
 
-        private IEnumerator CreateOffer(string viewerId, int recoveryAttempts = 0)
+        private IEnumerator CreateOffer(string viewerId, int recoveryAttempts = 0, bool canEdit = false)
         {
             if (_peers.ContainsKey(viewerId) || !_pendingViewerOffers.Add(viewerId))
                 yield break;
@@ -1091,20 +1100,23 @@ namespace UnityStream.Client
                 yield break;
             }
 
-            var session = new PeerSession(viewerId, peer) { CurrentCamera = initialCamera, Quality = streamingProfile, RecoveryAttempts = recoveryAttempts };
+            var session = new PeerSession(viewerId, peer) { CurrentCamera = initialCamera, Quality = streamingProfile, RecoveryAttempts = recoveryAttempts, CanEdit = canEdit };
             _peers.Add(viewerId, session);
 
-            try
+            if (canEdit)
             {
-                session.ControlChannel = peer.CreateDataChannel("unitystream-scene-control");
-                session.ControlChannel.OnOpen = () =>
-                    _remoteControlIncoming.Enqueue(new RemoteControlPacket(viewerId, null, true));
-                session.ControlChannel.OnMessage = bytes =>
-                    _remoteControlIncoming.Enqueue(new RemoteControlPacket(viewerId, Encoding.UTF8.GetString(bytes), false));
-            }
-            catch (Exception ex)
-            {
-                Debug.LogWarning("[UnityStream] Could not create remote control channel for " + viewerId + ": " + ex.Message);
+                try
+                {
+                    session.ControlChannel = peer.CreateDataChannel("unitystream-scene-control");
+                    session.ControlChannel.OnOpen = () =>
+                        _remoteControlIncoming.Enqueue(new RemoteControlPacket(viewerId, null, true));
+                    session.ControlChannel.OnMessage = bytes =>
+                        _remoteControlIncoming.Enqueue(new RemoteControlPacket(viewerId, Encoding.UTF8.GetString(bytes), false));
+                }
+                catch (Exception ex)
+                {
+                    Debug.LogWarning("[UnityStream] Could not create remote control channel for " + viewerId + ": " + ex.Message);
+                }
             }
 
             peer.OnIceCandidate = candidate =>
@@ -1130,7 +1142,7 @@ namespace UnityStream.Client
                 session.Sender = sender;
                 ApplyStreamingProfile(sender, viewerId, session.Quality);
 
-                if (secondaryTopViewCamera != null && secondaryTopViewCamera != initialCamera && IsCameraEnabled(secondaryTopViewCamera))
+                if (canEdit && secondaryTopViewCamera != null && secondaryTopViewCamera != initialCamera && IsCameraEnabled(secondaryTopViewCamera))
                 {
                     var topCapture = AcquireCamera(secondaryTopViewCamera);
                     session.TopViewSender = peer.AddTrack(topCapture.Track);
@@ -1321,7 +1333,7 @@ namespace UnityStream.Client
             if (!IsCurrentPeer(viewerId, session) || !session.IceFailed)
                 yield break;
             RemovePeer(viewerId);
-            StartCoroutine(CreateOffer(viewerId, nextAttempt));
+            StartCoroutine(CreateOffer(viewerId, nextAttempt, session.CanEdit));
         }
 
         private bool IsCurrentPeer(string viewerId, PeerSession session) =>
@@ -1548,6 +1560,7 @@ namespace UnityStream.Client
             public string ViewerId { get; }
             public RTCPeerConnection Peer { get; }
             public RTCDataChannel ControlChannel { get; set; }
+            public bool CanEdit { get; set; }
             public Queue<SignalMessage> PendingIce { get; } = new();
             public bool RemoteDescriptionSet { get; set; }
             public bool IsPaused { get; set; }
@@ -1598,6 +1611,7 @@ namespace UnityStream.Client
             public string message;
             public string cameraId;
             public string quality;
+            public bool canEdit;
             public float rttMs;
             public float lossPercent;
             public CameraInfo[] cameras;
