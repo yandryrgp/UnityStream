@@ -41,8 +41,13 @@ namespace UnityStream.Client
 
         public void RegisterSecondaryTopViewCamera(Camera camera, int captureWidth = 640, int captureHeight = 360)
         {
-            if (camera == null) return;
+            if (camera == null)
+            {
+                Debug.LogError("[UnityStream][EDITOR] No se pudo registrar la cámara de vista en planta: referencia nula.");
+                return;
+            }
             secondaryTopViewCamera = camera;
+            Debug.Log("[UnityStream][EDITOR] Cámara de vista en planta registrada: " + camera.name);
             if (availableCameras != null) availableCameras.Remove(camera);
             _secondaryTopViewWidth = Mathf.Clamp(captureWidth, 320, 1280);
             _secondaryTopViewHeight = Mathf.Clamp(captureHeight, 240, 720);
@@ -50,8 +55,13 @@ namespace UnityStream.Client
 
         public void RegisterSecondaryPreviewCamera(Camera camera, int captureWidth = 480, int captureHeight = 270)
         {
-            if (camera == null) return;
+            if (camera == null)
+            {
+                Debug.LogError("[UnityStream][EDITOR] No se pudo registrar la cámara de perspectiva: referencia nula.");
+                return;
+            }
             secondaryPreviewCamera = camera;
+            Debug.Log("[UnityStream][EDITOR] Cámara de perspectiva registrada: " + camera.name);
             if (availableCameras != null) availableCameras.Remove(camera);
             if (defaultCamera == camera)
             {
@@ -381,6 +391,9 @@ namespace UnityStream.Client
 
         private void Start()
         {
+            Diagnostic -= LogDiagnosticToUnityConsole;
+            Diagnostic += LogDiagnosticToUnityConsole;
+            Debug.Log("[UnityStream][DIAGNÓSTICO] Registro de diagnósticos activado. Busca mensajes [UnityStream][DIAGNÓSTICO] y [UnityStream][EDITOR].");
             var savedConfiguration = UnityStreamConfiguration.Load(serverBaseUrl, deviceNameOverride);
             serverBaseUrl = savedConfiguration.ServerUrl;
             deviceNameOverride = savedConfiguration.ClientName;
@@ -1694,8 +1707,14 @@ namespace UnityStream.Client
             }
         }
 
+        private void LogDiagnosticToUnityConsole(string message)
+        {
+            Debug.Log("[UnityStream][DIAGNÓSTICO] " + message);
+        }
+
         private void OnDestroy()
         {
+            Diagnostic -= LogDiagnosticToUnityConsole;
             foreach (var viewerId in new List<string>(_peers.Keys))
                 RemovePeer(viewerId);
 
