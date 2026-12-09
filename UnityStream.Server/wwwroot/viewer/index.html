@@ -60,6 +60,13 @@
         .top-view-viewport{position:relative;flex:1;min-height:0;overflow:hidden;background:#080e16;touch-action:none}
         #topViewVideo{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain;background:#080e16;cursor:crosshair;transform-origin:50% 50%}
         .top-view-panel.pan-mode #topViewVideo{cursor:grab}.top-view-resize-hint{position:absolute;right:2px;bottom:1px;z-index:3;color:#72b5a7;font-size:13px;pointer-events:none}
+        .object-perspective-preview{position:absolute;z-index:12;right:14px;bottom:14px;width:min(34%,420px);min-width:190px;aspect-ratio:16/9;overflow:hidden;border:1px solid #3cc6a9;border-radius:12px;background:#050a12;box-shadow:0 14px 38px #000c;display:none}
+        .object-perspective-preview.visible{display:block}.object-perspective-preview video{display:block;width:100%;height:100%;object-fit:contain;background:#050a12}
+        .object-perspective-label{position:absolute;z-index:2;top:7px;left:8px;padding:4px 7px;border:1px solid #35546a;border-radius:6px;background:#071321d9;color:#c8f3e8;font-size:8px;font-weight:800;letter-spacing:.1em;pointer-events:none}
+        .top-view-panel.expanded .scene-editor{position:absolute;z-index:15;top:50px;left:12px;width:min(360px,calc(100% - 24px));max-height:calc(100% - 64px);overflow:auto}
+        .top-view-panel.expanded .top-view-viewport{position:absolute;inset:38px 0 0}
+        .top-view-panel.expanded .object-perspective-preview{right:16px;bottom:16px;width:min(34%,480px)}
+        @media(max-width:760px){.top-view-panel.expanded .scene-editor{top:48px;left:8px;width:min(330px,calc(100% - 16px));max-height:calc(100% - 56px)}.object-perspective-preview{right:8px;bottom:8px;width:42%;min-width:135px}.top-view-panel.expanded .object-perspective-preview{right:8px;bottom:8px;width:min(42%,360px)}}
         @media(max-width:760px){.top-view-panel{right:9px;bottom:142px;width:48vw;height:29vh;min-width:190px;min-height:135px}.top-view-toolbar{flex-basis:35px}.top-view-title{font-size:7px}.top-view-actions{gap:2px}.top-view-actions button{min-width:22px;height:23px;padding:2px 4px}}
         .topbar {
             position: absolute;
@@ -492,18 +499,10 @@
         <video id="remoteVideo" autoplay playsinline></video>
         <div class="top-view-panel" id="topViewPanel">
             <div class="top-view-toolbar" id="topViewToolbar"><span class="top-view-title">VISTA DE PLANTA · ORTOGRÁFICA</span><div class="top-view-actions"><button type="button" id="topViewPanButton" title="Desplazar cámara cenital">✋</button><button type="button" id="topViewZoomOut" title="Alejar">−</button><button type="button" id="topViewZoomIn" title="Acercar">+</button><button type="button" id="topViewZoomReset" title="Restablecer cámara cenital">Reset</button><button type="button" id="topViewFullscreen" title="Expandir vista">⛶</button></div></div>
-            <div class="top-view-viewport" id="topViewViewport"><video id="topViewVideo" autoplay playsinline muted></video></div><div class="top-view-resize-hint">↘</div></div>
-        <div id="selectionHighlight" class="selection-highlight" hidden aria-hidden="true"></div>
-        <div id="transformGizmo" class="object-actions" hidden aria-label="Acciones del objeto seleccionado">
-            <button type="button" class="object-action" id="objectMoveAction" title="Mover (teclado)" aria-label="Mover">✥</button>
-            <button type="button" class="object-action" id="objectRotateAction" title="Rotar (teclado)" aria-label="Rotar">⟳</button>
-            <button type="button" class="object-action object-delete-action" id="objectDeleteAction" title="Eliminar instancia" aria-label="Eliminar">⌫</button>
-        </div>
-        <div class="topbar">
-            <div class="client-info" id="clientInfo">UNITYSTREAM · CLIENTE</div>
-            <div class="live" id="connection"><span class="dot"></span><span id="connectionText">ESPERANDO EMISOR</span></div>
-        </div>
-        <section class="scene-editor" id="sceneEditor" aria-label="Editor remoto de escena">
+            <div class="top-view-viewport" id="topViewViewport"><video id="topViewVideo" autoplay playsinline muted></video></div>
+            <div class="object-perspective-preview" id="objectPerspectivePreview"><span class="object-perspective-label">VISTA CERCANA · PERSPECTIVA</span><video id="previewVideo" autoplay playsinline muted></video></div>
+            <div class="top-view-resize-hint">↘</div>
+                    <section class="scene-editor" id="sceneEditor" aria-label="Editor remoto de escena">
             <div class="editor-heading">
                 <div class="editor-title-group"><span class="editor-kicker">UNITYSTREAM STUDIO</span><h3>Editor de escena</h3><div class="editor-ready">Unity conectado</div></div>
                 <button class="editor-close" id="editorClose" type="button" aria-label="Cerrar editor">×</button>
@@ -550,6 +549,18 @@
             <div class="scene-editor-status" id="editorStatus" role="status" aria-live="polite">Conecta con Unity para habilitar el editor.</div>
             <p class="editor-help"><span class="help-icon">ⓘ</span><span id="editorDeviceHelp">Selecciona un prefab y pulsa la imagen para colocarlo. Selecciona un objeto para ver sus acciones.</span></p>
         </section>
+        </div>
+        <div id="selectionHighlight" class="selection-highlight" hidden aria-hidden="true"></div>
+        <div id="transformGizmo" class="object-actions" hidden aria-label="Acciones del objeto seleccionado">
+            <button type="button" class="object-action" id="objectMoveAction" title="Mover (teclado)" aria-label="Mover">✥</button>
+            <button type="button" class="object-action" id="objectRotateAction" title="Rotar (teclado)" aria-label="Rotar">⟳</button>
+            <button type="button" class="object-action object-delete-action" id="objectDeleteAction" title="Eliminar instancia" aria-label="Eliminar">⌫</button>
+        </div>
+        <div class="topbar">
+            <div class="client-info" id="clientInfo">UNITYSTREAM · CLIENTE</div>
+            <div class="live" id="connection"><span class="dot"></span><span id="connectionText">ESPERANDO EMISOR</span></div>
+        </div>
+
         <div class="overlay"><div style="display:flex;flex-direction:column;align-items:center;gap:14px"><div class="message" id="message">Esperando al emisor Unity…</div><button id="playButton" class="play-button" type="button"><span class="play-icon">▶</span> REPRODUCIR VÍDEO</button></div></div>
         <button class="mobile-controls-toggle" id="mobileControlsToggle" type="button" aria-expanded="false" aria-controls="mobileActions">☷ <span>Controles</span></button>
         <div class="bottom">
@@ -581,7 +592,9 @@
             const deviceId = new URLSearchParams(location.search).get("deviceId");
             let topViewAvailable = false;
             let topViewVisible = false;
-            const message = document.getElementById("message"), video = document.getElementById("remoteVideo"), topViewVideo = document.getElementById("topViewVideo"), topViewPanel = document.getElementById("topViewPanel"), playButton = document.getElementById("playButton");
+            let previewAvailable = false;
+            let previewVisible = false;
+            const message = document.getElementById("message"), video = document.getElementById("remoteVideo"), topViewVideo = document.getElementById("topViewVideo"), previewVideo = document.getElementById("previewVideo"), previewPanel = document.getElementById("objectPerspectivePreview"), topViewPanel = document.getElementById("topViewPanel"), playButton = document.getElementById("playButton");
             const connection = document.getElementById("connection"), connectionText = document.getElementById("connectionText");
             const statsPanel = document.getElementById("stats"), cameraSelect = document.getElementById("cameraSelect"), qualitySelect = document.getElementById("qualitySelect"), fullscreenButton = document.getElementById("fullscreenButton");
             let socket = null, peer = null, publisherId = null, sceneControl = null, editorCheckTimer = null, editorReady = false, viewerCanEdit = false, pendingIce = [], statsTimer = null, lastStats = null, fitMode = "contain", lastNetworkReport = 0, lastNetworkLost = null, lastNetworkReceived = null, parentClientCount = null, streamActive = true, receivedVideoTracks = 0;
@@ -722,7 +735,7 @@
             deleteConfirmAccept.addEventListener("click",()=>{closeDeleteConfirm();sendEditor({type:"object.delete"});});
             deleteConfirmModal.addEventListener("click",event=>{if(event.target===deleteConfirmModal)closeDeleteConfirm();});
             document.addEventListener("keydown",event=>{if(deleteConfirmModal.hidden)return;if(event.key==="Escape"){event.preventDefault();closeDeleteConfirm();}else if(event.key==="Enter"&&document.activeElement===deleteConfirmAccept){event.preventDefault();deleteConfirmAccept.click();}});
-            prefabList.addEventListener("click", event => { const item = event.target.closest(".prefab-item"); if (!item || item.disabled) return; selectedPrefabId = item.dataset.prefabId; prefabList.querySelectorAll(".prefab-item").forEach(b => { const active = b === item; b.classList.toggle("active", active); b.setAttribute("aria-selected", String(active)); }); setEditorMode("place"); });
+            prefabList.addEventListener("click", event => { const item = event.target.closest(".prefab-item"); if (!item || item.disabled) return; selectedPrefabId = item.dataset.prefabId; prefabList.querySelectorAll(".prefab-item").forEach(b => { const active = b === item; b.classList.toggle("active", active); b.setAttribute("aria-selected", String(active)); }); if(!topViewVisible)toggleTopView(); if(!topViewPanel.classList.contains("expanded")){topViewPanel.classList.add("expanded");topViewPanel.classList.add("visible");topViewVisible=true;setTopViewReceiving(true);} setEditorPanelVisible(true);setEditorMode("place");setPreviewReceiving(!!selectedObjectScreen); });
             const touchControlTimers=new Map();
             const runTouchTransform=button=>{const action=button.dataset.touchAction,axis=button.dataset.axis,value=Number(button.dataset.value);if(!viewerCanEdit||!editorReady||!selectedObjectScreen||!editorPanel.classList.contains("visible")){setEditorStatus("Selecciona primero un objeto en la escena.","error");return;}if(action==="move"){if(editorMode!=="move")setEditorMode("move");sendEditor({type:"object.translate",axis,value});}else{if(editorMode!=="rotate")setEditorMode("rotate");sendEditor({type:"object.rotate",axis,degrees:value,keyboardStep:true});}};
             document.querySelectorAll("[data-touch-action]").forEach(button=>{
@@ -740,43 +753,40 @@
             const editorLibrary = document.querySelector(".editor-library"), prefabToggle = document.getElementById("prefabToggle"), prefabCount = document.getElementById("prefabCount");
             prefabToggle.addEventListener("click", () => { const collapsed = editorLibrary.classList.toggle("collapsed"); prefabToggle.setAttribute("aria-expanded", String(!collapsed)); });
             const hideEditorOverlays = () => { transformGizmo.hidden = true; selectionHighlight.hidden = true; };
-            const setEditorPanelVisible = open => { const visible=!!open&&viewerCanEdit&&editorReady; editorPanel.classList.toggle("visible",visible); const navEditor=document.getElementById("navEditor"); navEditor.classList.toggle("active",visible); navEditor.setAttribute("aria-pressed",String(visible)); if(visible)setEditorMode(editorMode); else hideEditorOverlays(); };
+            const setEditorPanelVisible = open => { const visible=!!open&&viewerCanEdit&&editorReady&&topViewVisible&&topViewPanel.classList.contains("expanded"); editorPanel.classList.toggle("visible",visible); sendEditor({type:"editor.view",topView:visible}); if(visible){setEditorMode(editorMode);setPreviewReceiving(!!selectedObjectScreen);}else{hideEditorOverlays();setPreviewReceiving(false);} };
             const setTopViewReceiving = active => {
                 if (!viewerCanEdit || !topViewAvailable || !topViewVideo.srcObject) return;
                 send({ type: active ? "top_view_resume" : "top_view_pause", targetId: publisherId });
-                if (active) {
-                    if (streamActive) topViewVideo.play().catch(() => { });
-                } else {
-                    topViewVideo.pause();
-                }
+                if (active) { if (streamActive) topViewVideo.play().catch(() => { }); }
+                else topViewVideo.pause();
+            };
+            const setPreviewReceiving = active => {
+                const shouldShow=!!active&&viewerCanEdit&&topViewVisible&&topViewPanel.classList.contains("expanded")&&previewAvailable&&!!selectedObjectScreen;
+                previewVisible=shouldShow;previewPanel.classList.toggle("visible",shouldShow);
+                if(!previewAvailable||!publisherId)return;
+                send({type:shouldShow?"preview_resume":"preview_pause",targetId:publisherId});
+                if(shouldShow&&streamActive)previewVideo.play().catch(()=>{});
+                else previewVideo.pause();
             };
             const toggleTopView = () => {
                 if(!viewerCanEdit||!topViewAvailable||!topViewVideo.srcObject)return;
                 topViewVisible=!topViewVisible;
                 topViewPanel.classList.toggle("visible",topViewVisible);
+                topViewPanel.classList.toggle("expanded",topViewVisible);
+                document.getElementById("topViewFullscreen").textContent=topViewVisible?"⤢":"⛶";
                 const navTopView=document.getElementById("navTopView"); navTopView.classList.toggle("active",topViewVisible); navTopView.setAttribute("aria-pressed",String(topViewVisible));
                 setTopViewReceiving(topViewVisible);
-                if(!topViewVisible){topViewPanel.classList.remove("expanded","pan-mode");topViewView.panMode=false;document.getElementById("topViewPanButton").classList.remove("active");}
+                setEditorPanelVisible(topViewVisible);
+                if(!topViewVisible){topViewPanel.classList.remove("pan-mode");topViewView.panMode=false;document.getElementById("topViewPanButton").classList.remove("active");}
             };
-            document.getElementById("navTransmission").addEventListener("click",()=>{setEditorPanelVisible(false);});
-            document.getElementById("navEditor").addEventListener("click",()=>setEditorPanelVisible(!editorPanel.classList.contains("visible")));
+            document.getElementById("navTransmission").addEventListener("click",()=>{if(topViewVisible){topViewVisible=false;topViewPanel.classList.remove("visible","expanded","pan-mode");document.getElementById("navTopView").classList.remove("active");document.getElementById("navTopView").setAttribute("aria-pressed","false");setTopViewReceiving(false);}setEditorPanelVisible(false);});
+            document.getElementById("navEditor").hidden=true;document.getElementById("navEditor").disabled=true;
             document.getElementById("navTopView").addEventListener("click",toggleTopView);
             document.getElementById("editorToggle").addEventListener("click", () => setEditorPanelVisible(!editorPanel.classList.contains("visible")));
             document.getElementById("editorClose").addEventListener("click", () => setEditorPanelVisible(false));
             const videoPoint = (event,target=video) => { const content=getVideoContentRect(target); if(!content)return null; const x=(event.clientX-content.left)/content.width,y=1-(event.clientY-content.top)/content.height; return x<0||x>1||y<0||y>1?null:{x,y}; };
-            const handleEditorSurfaceClick = (event,target,topView) => { if((topView&&topViewView.panMode)||!sceneControl||sceneControl.readyState!=="open"||!editorPanel.classList.contains("visible"))return; setGizmoView(topView); const p=videoPoint(event,target); if(!p){editorStatus.textContent="Pulsa dentro de la imagen.";return;} if(editorMode==="place"){if(!selectedPrefabId){setEditorStatus("Selecciona un prefab de la biblioteca antes de colocarlo.", "error");return;}sendEditor({type:"object.place",prefabId:selectedPrefabId,x:p.x,y:p.y,topView});}else if(editorMode==="select")sendEditor({type:"object.select",x:p.x,y:p.y,topView});else if(topView&&editorMode==="move")sendEditor({type:"object.move",x:p.x,y:p.y,topView:true}); };
-            let mainTouchStart=null;
-            video.addEventListener("pointerdown",event=>{if(event.pointerType==="touch")mainTouchStart={x:event.clientX,y:event.clientY};});
-            video.addEventListener("pointerup",event=>{
-                if(event.pointerType!=="touch"||!mainTouchStart)return;
-                const start=mainTouchStart;mainTouchStart=null;
-                if(Math.hypot(event.clientX-start.x,event.clientY-start.y)<12){
-                    suppressTouchClickUntil=Date.now()+700;
-                    handleEditorSurfaceClick(event,video,false);
-                }
-            });
-            video.addEventListener("pointercancel",()=>mainTouchStart=null);
-            video.addEventListener("click", event => {if(Date.now()<suppressTouchClickUntil)return;handleEditorSurfaceClick(event,video,false);});
+            const handleEditorSurfaceClick = (event,target,topView) => { if(!topView||!topViewVisible||!topViewPanel.classList.contains("expanded")||topViewView.panMode||!sceneControl||sceneControl.readyState!=="open"||!editorPanel.classList.contains("visible"))return; setGizmoView(true); const p=videoPoint(event,target); if(!p){editorStatus.textContent="Pulsa dentro de la imagen.";return;} if(editorMode==="place"){if(!selectedPrefabId){setEditorStatus("Selecciona un prefab de la biblioteca antes de colocarlo.", "error");return;}sendEditor({type:"object.place",prefabId:selectedPrefabId,x:p.x,y:p.y,topView});}else if(editorMode==="select")sendEditor({type:"object.select",x:p.x,y:p.y,topView});else if(topView&&editorMode==="move")sendEditor({type:"object.move",x:p.x,y:p.y,topView:true}); };
+            video.addEventListener("click", event => { /* La transmisión principal es sólo visualización. */ });
             // El viewport recibe el click aunque Pointer Capture retargetee el gesto táctil al contenedor.
             topViewViewport.addEventListener("click", event => {
                 if(event.target.closest("button")||Date.now()<suppressTouchClickUntil)return;
@@ -805,27 +815,31 @@
                     sceneControl.onclose=()=>{setEditorEnabled(false);setEditorStatus("Se perdió el canal de edición. Esperando reconexión.", "error");};
                     sceneControl.onerror=()=>{setEditorEnabled(false);setEditorStatus("Error en el canal de edición.", "error");};
                     sceneControl.onmessage=e=>{let d;try{d=JSON.parse(e.data)}catch{return;}
-                        if(d.type==="editor.prefabs"){setEditorEnabled(true);prefabList.replaceChildren();selectedPrefabId="";prefabCount.textContent=(d.items?.length||0)+" prefabs disponibles";if(d.items?.length){(d.items||[]).forEach((item,index)=>{const button=document.createElement("button");button.type="button";button.className="prefab-item";button.dataset.prefabId=item.id;button.disabled=!editorReady;button.setAttribute("role","option");button.setAttribute("aria-selected","false");button.innerHTML='<span class="prefab-icon" aria-hidden="true">⬡</span><span class="prefab-copy"><span class="prefab-name"></span><span class="prefab-id"></span></span>';if(typeof item.image==="string"&&item.image.startsWith("data:image/png;base64,")){const thumb=document.createElement("img");thumb.className="prefab-thumbnail";thumb.alt="";thumb.src=item.image;button.querySelector(".prefab-icon").replaceChildren(thumb);}button.querySelector(".prefab-name").textContent=item.name||"Prefab";button.querySelector(".prefab-id").textContent=item.id;prefabList.appendChild(button);if(index===0)button.click();});}else{const empty=document.createElement("div");empty.className="prefab-empty";empty.textContent="No hay prefabs permitidos. Añádelos en UnityStreamRemoteSceneEditor.";prefabList.appendChild(empty);}setEditorStatus(d.items?.length?"Editor listo. Selecciona una superficie para colocar el prefab.":"Editor activo, pero no hay prefabs permitidos.",d.items?.length?"success":"");}
-                        else if(d.type==="object.overlay"&&d.success&&d.objectId){placeSelectionHighlight(d);placeGizmo(d.screenX,d.screenY,d);}
-                        else if(d.type?.startsWith("object.")){if(d.type==="object.deleted"&&d.success){selectedObjectScreen=null;transformGizmo.hidden=true;selectionHighlight.hidden=true;setEditorMode("select");}else if(d.success&&d.objectId){placeSelectionHighlight(d);if(d.type==="object.selected"||d.type==="object.placed")setEditorMode("move");placeGizmo(d.screenX,d.screenY,d);}else if(d.type==="object.selected"&&!d.success){selectedObjectScreen=null;transformGizmo.hidden=true;selectionHighlight.hidden=true;}setEditorStatus(d.message||(d.success?"Operación completada.":"No se pudo completar."),d.success?"success":"error");}
+                        if(d.type==="editor.prefabs"){setEditorEnabled(true);prefabList.replaceChildren();selectedPrefabId="";prefabCount.textContent=(d.items?.length||0)+" prefabs disponibles";if(d.items?.length){(d.items||[]).forEach((item,index)=>{const button=document.createElement("button");button.type="button";button.className="prefab-item";button.dataset.prefabId=item.id;button.disabled=!editorReady;button.setAttribute("role","option");button.setAttribute("aria-selected","false");button.innerHTML='<span class="prefab-icon" aria-hidden="true">⬡</span><span class="prefab-copy"><span class="prefab-name"></span><span class="prefab-id"></span></span>';if(typeof item.image==="string"&&item.image.startsWith("data:image/png;base64,")){const thumb=document.createElement("img");thumb.className="prefab-thumbnail";thumb.alt="";thumb.src=item.image;button.querySelector(".prefab-icon").replaceChildren(thumb);}button.querySelector(".prefab-name").textContent=item.name||"Prefab";button.querySelector(".prefab-id").textContent=item.id;prefabList.appendChild(button);});}else{const empty=document.createElement("div");empty.className="prefab-empty";empty.textContent="No hay prefabs permitidos. Añádelos en UnityStreamRemoteSceneEditor.";prefabList.appendChild(empty);}setEditorStatus(d.items?.length?"Editor listo. Selecciona una superficie para colocar el prefab.":"Editor activo, pero no hay prefabs permitidos.",d.items?.length?"success":"");}
+                        else if(d.type==="object.overlay"&&d.success&&d.objectId){placeSelectionHighlight(d);placeGizmo(d.screenX,d.screenY,d);setPreviewReceiving(true);}
+                        else if(d.type?.startsWith("object.")){if(d.type==="object.deleted"&&d.success){selectedObjectScreen=null;transformGizmo.hidden=true;selectionHighlight.hidden=true;setPreviewReceiving(false);setEditorMode("select");}else if(d.success&&d.objectId){placeSelectionHighlight(d);if(d.type==="object.selected"||d.type==="object.placed")setEditorMode("move");placeGizmo(d.screenX,d.screenY,d);setPreviewReceiving(true);}else if(d.type==="object.selected"&&!d.success){selectedObjectScreen=null;transformGizmo.hidden=true;selectionHighlight.hidden=true;setPreviewReceiving(false);}setEditorStatus(d.message||(d.success?"Operación completada.":"No se pudo completar."),d.success?"success":"error");}
                     };
                 };
                 peer.ontrack = event => {
                     const incomingStream = event.streams[0] || new MediaStream([event.track]);
-                    const isTopViewTrack = receivedVideoTracks++ > 0;
-                    if (isTopViewTrack) {
+                            const trackIndex=receivedVideoTracks++;
+                    if(trackIndex===1){
                         if(!viewerCanEdit){event.track.stop();return;}
-                        topViewVideo.srcObject = incomingStream;
-                        topViewAvailable=true;
+                        topViewVideo.srcObject=incomingStream;topViewAvailable=true;
                         document.getElementById("navTopView").disabled=false;
-                        event.track.addEventListener("ended",()=>{topViewAvailable=false;topViewVisible=false;const navTopView=document.getElementById("navTopView");navTopView.disabled=true;navTopView.classList.remove("active");navTopView.setAttribute("aria-pressed","false");topViewPanel.classList.remove("visible","expanded","pan-mode");});
-                        topViewPanel.classList.toggle("visible",topViewVisible);
-                        // La vista inicia detenida: Unity libera su captura hasta que el usuario pulse F8.
-                        setTopViewReceiving(topViewVisible && streamActive);
+                        event.track.addEventListener("ended",()=>{topViewAvailable=false;topViewVisible=false;const navTopView=document.getElementById("navTopView");navTopView.disabled=true;navTopView.classList.remove("active");navTopView.setAttribute("aria-pressed","false");topViewPanel.classList.remove("visible","expanded","pan-mode");setEditorPanelVisible(false);});
+                        setTopViewReceiving(topViewVisible&&streamActive);
+                        return;
+                    }
+                    if(trackIndex===2){
+                        if(!viewerCanEdit){event.track.stop();return;}
+                        previewVideo.srcObject=incomingStream;previewAvailable=true;
+                        event.track.addEventListener("ended",()=>{previewAvailable=false;previewVisible=false;previewPanel.classList.remove("visible");});
+                        setPreviewReceiving(false);
                         return;
                     }
                     video.srcObject = incomingStream;
-                    if (!streamActive) { stopStats(); video.pause(); topViewVideo.pause(); send({type:"top_view_pause",targetId:publisherId}); report("Transmisión pausada por este espectador.", "paused"); return; }
+                    if (!streamActive) { stopStats(); video.pause(); topViewVideo.pause(); previewVideo.pause(); send({type:"top_view_pause",targetId:publisherId});send({type:"preview_pause",targetId:publisherId}); report("Transmisión pausada por este espectador.", "paused"); return; }
                     report("Vídeo recibido. Iniciando reproducción…", "connected");
                     tryPlayVideo();
                     startStats();
@@ -919,7 +933,7 @@
                     if (!publisherId) return;
                     send({ type: streamActive ? "resume_stream" : "pause_stream", targetId: publisherId });
                     if (!streamActive) { stopStats(); video.pause(); report("Transmisión pausada por este espectador. La vista múltiple puede reanudarla.", "paused"); }
-                    else { report("Reanudando recepción de vídeo…", "waiting"); if (video.srcObject) { tryPlayVideo(); startStats(); } if(topViewVisible)setTopViewReceiving(true); }
+                    else { report("Reanudando recepción de vídeo…", "waiting"); if (video.srcObject) { tryPlayVideo(); startStats(); } if(topViewVisible)setTopViewReceiving(true);if(previewVisible)setPreviewReceiving(true); }
                     return;
                 }
                 if (event.data?.type !== "unitystream:client-count") return;
