@@ -64,7 +64,7 @@
         #topViewVideo{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain;background:#080e16;cursor:crosshair;transform-origin:50% 50%}
         .top-view-panel.pan-mode #topViewVideo{cursor:grab}.top-view-resize-hint{position:absolute;right:2px;bottom:1px;z-index:3;color:#72b5a7;font-size:13px;pointer-events:none}
         .object-perspective-preview{position:absolute;z-index:12;right:14px;bottom:14px;width:min(34%,420px);min-width:190px;aspect-ratio:16/9;overflow:hidden;border:1px solid #3cc6a9;border-radius:12px;background:#050a12;box-shadow:0 14px 38px #000c;display:none;pointer-events:none}
-        .object-perspective-preview.visible{display:block}.object-perspective-preview video{display:block;width:100%;height:100%;object-fit:contain;background:#050a12}.object-perspective-preview{min-height:105px}.object-perspective-preview video{position:absolute;inset:0}.object-perspective-label{max-width:calc(100% - 14px)}
+        .object-perspective-preview.visible{display:block}.object-perspective-preview video{display:block;width:100%;height:100%;object-fit:contain;background:#050a12}.object-perspective-preview{min-height:105px}.object-perspective-preview video{position:absolute;inset:0}.object-perspective-label{max-width:calc(100% - 14px)}.object-perspective-status{position:absolute;z-index:3;inset:auto 8px 8px;padding:5px 7px;border:1px solid #29465a;border-radius:6px;background:#071321e8;color:#a9c4d6;font-size:9px;font-weight:700;letter-spacing:.03em;text-align:center;pointer-events:none}.object-perspective-status.live{border-color:#267b69;color:#8cf0d5}
         .object-perspective-label{position:absolute;z-index:2;top:7px;left:8px;padding:4px 7px;border:1px solid #35546a;border-radius:6px;background:#071321d9;color:#c8f3e8;font-size:8px;font-weight:800;letter-spacing:.1em;pointer-events:none}
         .top-view-panel.expanded .scene-editor{position:absolute;z-index:15;top:50px;left:12px;width:min(360px,calc(100% - 24px));max-height:calc(100% - 64px);overflow:auto}
         .top-view-panel.expanded .top-view-viewport{position:absolute;inset:38px 0 0}
@@ -511,7 +511,7 @@
         <div class="top-view-panel" id="topViewPanel">
             <div class="top-view-toolbar" id="topViewToolbar"><span class="top-view-title">VISTA DE PLANTA · ORTOGRÁFICA</span><div class="top-view-actions"><button type="button" id="topViewPanButton" title="Desplazar cámara cenital">✋</button><button type="button" id="topViewZoomOut" title="Alejar">−</button><button type="button" id="topViewZoomIn" title="Acercar">+</button><button type="button" id="topViewZoomReset" title="Restablecer cámara cenital">Reset</button><button type="button" id="topViewFullscreen" title="Expandir vista">⛶</button></div></div>
             <div class="top-view-viewport" id="topViewViewport"><video id="topViewVideo" autoplay playsinline muted></video></div>
-            <div class="object-perspective-preview" id="objectPerspectivePreview"><span class="object-perspective-label">VISTA CERCANA · PERSPECTIVA</span><video id="previewVideo" autoplay playsinline muted></video></div>
+            <div class="object-perspective-preview" id="objectPerspectivePreview"><span class="object-perspective-label">VISTA CERCANA · PERSPECTIVA</span><video id="previewVideo" autoplay playsinline muted></video><span class="object-perspective-status" id="previewStatus">Esperando cámara cercana de Unity…</span></div>
             <div class="top-view-resize-hint">↘</div>
                     <section class="scene-editor" id="sceneEditor" aria-label="Editor remoto de escena">
             <div class="editor-heading">
@@ -605,7 +605,7 @@
             let topViewVisible = false;
             let previewAvailable = false;
             let previewVisible = false;
-            const message = document.getElementById("message"), video = document.getElementById("remoteVideo"), topViewVideo = document.getElementById("topViewVideo"), previewVideo = document.getElementById("previewVideo"), previewPanel = document.getElementById("objectPerspectivePreview"), topViewPanel = document.getElementById("topViewPanel"), playButton = document.getElementById("playButton");
+            const message = document.getElementById("message"), video = document.getElementById("remoteVideo"), topViewVideo = document.getElementById("topViewVideo"), previewVideo = document.getElementById("previewVideo"), previewPanel = document.getElementById("objectPerspectivePreview"), previewStatus = document.getElementById("previewStatus"), topViewPanel = document.getElementById("topViewPanel"), playButton = document.getElementById("playButton");
             const connection = document.getElementById("connection"), connectionText = document.getElementById("connectionText");
             const statsPanel = document.getElementById("stats"), cameraSelect = document.getElementById("cameraSelect"), qualitySelect = document.getElementById("qualitySelect"), fullscreenButton = document.getElementById("fullscreenButton");
             let socket = null, peer = null, publisherId = null, sceneControl = null, editorCheckTimer = null, editorReady = false, viewerCanEdit = false, pendingIce = [], statsTimer = null, lastStats = null, fitMode = "contain", lastNetworkReport = 0, lastNetworkLost = null, lastNetworkReceived = null, parentClientCount = null, streamActive = true, receivedVideoTracks = 0;
@@ -704,7 +704,7 @@
                 topViewAvailable=false; topViewVisible=false; const navTopView=document.getElementById("navTopView"); navTopView.disabled=true; navTopView.classList.remove("active"); navTopView.setAttribute("aria-pressed","false"); topViewPanel.classList.remove("visible","expanded","pan-mode");
                 if (peer) { peer.onicecandidate = null; peer.ontrack = null; peer.onconnectionstatechange = null; peer.oniceconnectionstatechange = null; peer.ondatachannel = null; peer.close(); peer = null; }
                 sceneControl = null; setEditorEnabled(false);
-                pendingIce = []; video.srcObject = null; video.classList.remove("camera-unavailable");mainVideoPausedForTopView=false; topViewVideo.srcObject = null; previewVideo.srcObject = null;previewAvailable=false;previewVisible=false;previewPanel.classList.remove("visible");topViewPanel.classList.remove("visible","expanded");topViewVisible=false; receivedVideoTracks = 0; lastNetworkLost = null; lastNetworkReceived = null; lastNetworkReport = 0;
+                pendingIce = []; video.srcObject = null; video.classList.remove("camera-unavailable");mainVideoPausedForTopView=false;mainVideoPauseSignalSent=false; topViewVideo.srcObject = null; previewVideo.srcObject = null;previewAvailable=false;previewVisible=false;previewPanel.classList.remove("visible");topViewPanel.classList.remove("visible","expanded");topViewVisible=false; receivedVideoTracks = 0; lastNetworkLost = null; lastNetworkReceived = null; lastNetworkReport = 0;
             };
             const flushIce = async () => { if (!peer?.remoteDescription) return; for (const candidate of pendingIce.splice(0)) await peer.addIceCandidate(candidate); };
             const editorPanel = document.getElementById("sceneEditor"), prefabList = document.getElementById("prefabList"), editorStatus = document.getElementById("editorStatus"), selectionHighlight = document.getElementById("selectionHighlight");
@@ -769,14 +769,24 @@
             const hideEditorOverlays = () => { transformGizmo.hidden = true; selectionHighlight.hidden = true; };
             const setEditorPanelVisible = open => { const visible=!!open&&viewerCanEdit&&editorReady&&topViewVisible&&topViewPanel.classList.contains("expanded"); editorPanel.classList.toggle("visible",visible); if(editorReady)sendEditor({type:"editor.view",topView:visible}); if(visible){setEditorMode(editorMode);setPreviewReceiving(!!selectedObjectScreen);}else{hideEditorOverlays();setPreviewReceiving(false);} };
             let mainVideoPausedForTopView = false;
+            let mainVideoPauseSignalSent = false;
             const setMainVideoReceiving = active => {
-                if (!publisherId) return;
-                if (!active && !mainVideoPausedForTopView) {
-                    send({ type: "main_video_pause", targetId: publisherId });
-                    video.pause(); video.classList.add("camera-unavailable"); mainVideoPausedForTopView = true;
-                } else if (active && mainVideoPausedForTopView) {
-                    send({ type: "main_video_resume", targetId: publisherId });
-                    mainVideoPausedForTopView = false; video.classList.remove("camera-unavailable");
+                if (!active) {
+                    mainVideoPausedForTopView = true;
+                    video.pause();
+                    video.classList.add("camera-unavailable");
+                    if (publisherId && !mainVideoPauseSignalSent) {
+                        send({ type: "main_video_pause", targetId: publisherId });
+                        mainVideoPauseSignalSent = true;
+                    }
+                    return;
+                }
+                if (mainVideoPausedForTopView) {
+                    if (publisherId && mainVideoPauseSignalSent)
+                        send({ type: "main_video_resume", targetId: publisherId });
+                    mainVideoPauseSignalSent = false;
+                    mainVideoPausedForTopView = false;
+                    video.classList.remove("camera-unavailable");
                     if (streamActive) tryPlayVideo();
                 }
             };
@@ -792,12 +802,14 @@
                 const shouldShow=!!active&&viewerCanEdit&&topViewVisible&&topViewPanel.classList.contains("expanded")&&!!selectedObjectScreen;
                 const changed=shouldShow!==previewVisible;
                 previewVisible=shouldShow;previewPanel.classList.toggle("visible",shouldShow);
-                if((!changed&&!forceSignal)||!publisherId)return;
-                if(previewAvailable){
-                    send({type:shouldShow?"preview_resume":"preview_pause",targetId:publisherId});
-                    if(shouldShow&&streamActive)previewVideo.play().catch(()=>{});
-                    else previewVideo.pause();
-                }
+                previewStatus.textContent = shouldShow
+                    ? (previewAvailable ? "Conectando cámara cercana…" : "Esperando pista de cámara cercana de Unity…")
+                    : "";
+                previewStatus.classList.toggle("live", false);
+                if((!changed&&!forceSignal)||!publisherId||!previewAvailable)return;
+                send({type:shouldShow?"preview_resume":"preview_pause",targetId:publisherId});
+                if(shouldShow&&streamActive)previewVideo.play().catch(()=>{});
+                else previewVideo.pause();
             };
             const toggleTopView = () => {
                 if(!viewerCanEdit||!topViewAvailable||!topViewVideo.srcObject)return;
@@ -873,7 +885,10 @@
                     if(trackIndex===2){
                         if(!viewerCanEdit){event.track.stop();return;}
                         previewVideo.srcObject=incomingStream;previewAvailable=true;
-                        event.track.addEventListener("ended",()=>{previewAvailable=false;previewVisible=false;previewPanel.classList.remove("visible");previewVideo.srcObject=null;});
+                        previewStatus.textContent = "Pista de cámara recibida; activando…";
+                        event.track.addEventListener("unmute",()=>{previewStatus.textContent="CÁMARA CERCANA EN VIVO";previewStatus.classList.add("live");if(previewVisible&&streamActive)previewVideo.play().catch(()=>{});});
+                        event.track.addEventListener("mute",()=>{previewStatus.textContent="Señal de cámara temporalmente pausada";previewStatus.classList.remove("live");});
+                        event.track.addEventListener("ended",()=>{previewAvailable=false;previewVisible=false;previewPanel.classList.remove("visible");previewVideo.srcObject=null;previewStatus.textContent="La cámara cercana se desconectó.";previewStatus.classList.remove("live");});
                         setPreviewReceiving(!!selectedObjectScreen&&topViewVisible&&topViewPanel.classList.contains("expanded")&&editorPanel.classList.contains("visible"),true);
                          return;
                     }
@@ -1021,6 +1036,10 @@
                         else if (data.type === "viewer_access") { setViewerPermissions(data.canEdit===true); report(data.message || (data.canEdit?"Acceso al editor concedido.":"Modo solo visualización."), "connected"); }
                         else if (data.type === "publisher_connected") {
                             publisherId = data.publisherId;
+                            if (mainVideoPausedForTopView && !mainVideoPauseSignalSent) {
+                                send({ type: "main_video_pause", targetId: publisherId });
+                                mainVideoPauseSignalSent = true;
+                            }
 
                             const clientName = getClientName();
 
@@ -1028,7 +1047,12 @@
                         }
                         else if (data.type === "waiting_for_publisher") report("El emisor aún no está conectado.");
                         else if (data.type === "offer") {
-                            publisherId = data.from; createPeer(); await peer.setRemoteDescription({ type: "offer", sdp: data.sdp }); await flushIce();
+                            publisherId = data.from;
+                            if (mainVideoPausedForTopView && !mainVideoPauseSignalSent) {
+                                send({ type: "main_video_pause", targetId: publisherId });
+                                mainVideoPauseSignalSent = true;
+                            }
+                            createPeer(); await peer.setRemoteDescription({ type: "offer", sdp: data.sdp }); await flushIce();
                             const answer = await peer.createAnswer(); await peer.setLocalDescription(answer);
                             send({ type: "answer", targetId: publisherId, sdp: peer.localDescription.sdp }); if (!streamActive) send({ type: "pause_stream", targetId: publisherId }); report(streamActive ? "Oferta recibida. Configurando reproducción…" : "Vídeo pausado para este espectador.", "waiting");
                         } else if (data.type === "ice") {
