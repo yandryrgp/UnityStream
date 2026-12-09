@@ -105,10 +105,19 @@ namespace UnityStream.Client
         [SerializeField, Range(320, 1280)] private int topViewWidth = 640;
         [SerializeField, Range(240, 720)] private int topViewHeightPixels = 360;
 
+        [Header("Vista cercana del objeto")]
+        [SerializeField] private bool createPerspectivePreviewCamera = true;
+        [SerializeField, Range(320, 960)] private int previewWidth = 480;
+        [SerializeField, Range(180, 540)] private int previewHeight = 270;
+        [SerializeField, Range(25f, 70f)] private float previewFieldOfView = 38f;
+        [SerializeField, Min(1.2f)] private float previewDistanceMultiplier = 2.8f;
+        [SerializeField] private Vector3 previewViewDirection = new Vector3(1f, 0.65f, -1f);
+
         [Header("Transformación por teclado")]
         [SerializeField, Min(0.01f)] private float keyboardMoveStep = 0.25f;
         [SerializeField, Range(1f, 90f)] private float keyboardRotationStep = 15f;
         private Camera _topViewCamera;
+        private Camera _perspectivePreviewCamera;
         private Vector3 _topViewInitialPosition;
         private float _topViewInitialOrthographicSize;
 
@@ -124,6 +133,7 @@ namespace UnityStream.Client
 
         private void Update()
         {
+            UpdatePerspectivePreviewCamera();
             if (!editorEnabled || _selectedByViewer.Count == 0)
                 return;
 
@@ -154,6 +164,8 @@ namespace UnityStream.Client
             RebuildPrefabCatalog();
             if (createTopViewCamera)
                 CreateTopViewCamera();
+            if (createPerspectivePreviewCamera)
+                CreatePerspectivePreviewCamera();
         }
 
         private void CreateTopViewCamera()
@@ -176,12 +188,66 @@ namespace UnityStream.Client
                 streamClient.RegisterSecondaryTopViewCamera(_topViewCamera, topViewWidth, topViewHeightPixels);
         }
 
+        private void CreatePerspectivePreviewCamera()
+        {
+            var cameraObject = new GameObject("UnityStream - Vista cercana del objeto");
+            cameraObject.transform.SetParent(transform, false);
+            _perspectivePreviewCamera = cameraObject.AddComponent<Camera>();
+            _perspectivePreviewCamera.orthographic = false;
+            _perspectivePreviewCamera.fieldOfView = previewFieldOfView;
+            _perspectivePreviewCamera.clearFlags = CameraClearFlags.Skybox;
+            _perspectivePreviewCamera.depth = -9f;
+            _perspectivePreviewCamera.enabled = false;
+            cameraObject.AddComponent<UnityStreamCaptureCamera>();
+            if (streamClient != null)
+                streamClient.RegisterSecondaryPreviewCamera(_perspectivePreviewCamera, previewWidth, previewHeight);
+        }
+
+        private void UpdatePerspectivePreviewCamera()
+        {
+            if (_perspectivePreviewCamera == null) return;
+            RuntimeObject selected = null;
+            foreach (var selection in _selectedByViewer)
+            {
+                if (_objects.TryGetValue(selection.Value, out selected) && selected.instance != null)
+                    break;
+                selected = null;
+            }
+            if (selected == null) return;
+
+            var renderers = selected.instance.GetComponentsInChildren<Renderer>();
+            Bounds bounds;
+            if (renderers != null && renderers.Length > 0)
+            {
+                bounds = renderers[0].bounds;
+                for (var i = 1; i < renderers.Length; i++) bounds.Encapsulate(renderers[i].bounds);
+            }
+            else
+            {
+                bounds = new Bounds(selected.instance.transform.position, Vector3.one);
+            }
+
+            var radius = Mathf.Max(bounds.extents.magnitude, 0.35f);
+            var direction = previewViewDirection.sqrMagnitude > 0.001f
+                ? previewViewDirection.normalized
+                : new Vector3(1f, 0.65f, -1f).normalized;
+            var distance = Mathf.Max(1.2f, radius * previewDistanceMultiplier);
+            _perspectivePreviewCamera.transform.position = bounds.center + direction * distance;
+            _perspectivePreviewCamera.transform.rotation =
+                Quaternion.LookRotation(bounds.center - _perspectivePreviewCamera.transform.position, Vector3.up);
+            _perspectivePreviewCamera.fieldOfView = previewFieldOfView;
+            _perspectivePreviewCamera.nearClipPlane = Mathf.Max(0.01f, distance / 1000f);
+            _perspectivePreviewCamera.farClipPlane = Mathf.Max(100f, distance * 20f);
+        }
+
         private void Start()
         {
             if (streamClient == null)
                 streamClient = FindObjectOfType<UnityStreamClient>();
             if (streamClient != null && _topViewCamera != null)
                 streamClient.RegisterSecondaryTopViewCamera(_topViewCamera, topViewWidth, topViewHeightPixels);
+            if (streamClient != null && _perspectivePreviewCamera != null)
+                streamClient.RegisterSecondaryPreviewCamera(_perspectivePreviewCamera, previewWidth, previewHeight);
         }
 
         private void OnEnable()
@@ -504,9 +570,19 @@ namespace UnityStream.Client
             if (command == null || string.IsNullOrWhiteSpace(command.type))
                 return;
 
+            if (command.type.StartsWith("object.", StringComparison.Ordinal) &&
+                (!_activeTopViewByViewer.TryGetValue(viewerId, out var editViewActive) || !editViewActive))
+            {
+                SendResult(viewerId, "editor.denied", false, "La edición sólo está disponible en la vista en planta ampliada.");
+                return;
+            }
+
             switch (command.type)
             {
                 case "editor.list":
+                case "editor.view":
+                    _activeTopViewByViewer[viewerId] = command.topView;
+                    break;
                     SendPrefabCatalog(viewerId);
                     break;
                 case "object.place":
