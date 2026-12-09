@@ -17,6 +17,16 @@ public sealed class SignalingBroker
     private readonly ConcurrentDictionary<string, ClientSession> _viewers = new();
     private readonly object _editorLock = new();
     private readonly Dictionary<Guid, string> _editorOwners = new();
+    private readonly ConcurrentQueue<MetricSample> _metricHistory = new();
+    private readonly ConcurrentQueue<TraceEvent> _eventHistory = new();
+    private const int MaxMetricSamples = 5000;
+    private const int MaxTraceEvents = 1000;
+
+    private void AddTraceEvent(Guid deviceId, string connectionId, string role, string type, string details)
+    {
+        _eventHistory.Enqueue(new TraceEvent(DateTimeOffset.UtcNow, deviceId, connectionId, role, type, details));
+        while (_eventHistory.Count > MaxTraceEvents && _eventHistory.TryDequeue(out _)) { }
+    }
 
     public async Task HandleClientAsync(
         Guid deviceId,
@@ -49,6 +59,8 @@ public sealed class SignalingBroker
             await CloseAsync(socket, WebSocketCloseStatus.PolicyViolation, "Publisher already connected", cancellationToken);
             return;
         }
+
+        AddTraceEvent(deviceId, session.Id, role, "connected", role + " conectado.");
 
         try
         {
@@ -207,19 +219,25 @@ public sealed class SignalingBroker
             }
             else if (type == "camera_selected")
             {
-                lock (target.ProfileLock) target.CurrentCameraId = ReadString(root, "cameraId") ?? target.CurrentCameraId;
+                var cameraId = ReadString(root, "cameraId");
+                lock (target.ProfileLock) target.CurrentCameraId = cameraId ?? target.CurrentCameraId;
+                AddTraceEvent(sender.DeviceId, target.Id, "viewer", "camera_selected", "Cámara seleccionada: " + (cameraId ?? "desconocida"));
             }
             else if (type == "quality_updated")
             {
-                lock (target.ProfileLock) target.Quality = ReadString(root, "quality") ?? target.Quality;
+                var quality = ReadString(root, "quality");
+                lock (target.ProfileLock) target.Quality = quality ?? target.Quality;
+                AddTraceEvent(sender.DeviceId, target.Id, "viewer", "quality_updated", "Perfil de calidad: " + (quality ?? "desconocido"));
             }
             else if (type == "camera_unavailable")
             {
                 lock (target.ProfileLock) target.MediaState = "CameraUnavailable";
+                AddTraceEvent(sender.DeviceId, target.Id, "viewer", "camera_unavailable", "La cámara dejó de estar disponible.");
             }
             else if (type == "camera_available")
             {
                 lock (target.ProfileLock) target.MediaState = "Available";
+                AddTraceEvent(sender.DeviceId, target.Id, "viewer", "camera_available", "La cámara volvió a estar disponible.");
             }
         }
         else if (sender.Role == "viewer" && type == "network_quality")
@@ -242,6 +260,11 @@ public sealed class SignalingBroker
                 sender.CurrentCameraId = ReadString(root, "cameraId") ?? sender.CurrentCameraId;
                 sender.Quality = ReadString(root, "quality") ?? sender.Quality;
                 sender.MediaState = "Streaming";
+                _metricHistory.Enqueue(new MetricSample(
+                    DateTimeOffset.UtcNow, sender.DeviceId, sender.Id, sender.CurrentCameraId, sender.Quality,
+                    sender.RttMs, sender.LossPercent, sender.BitrateKbps, sender.Fps, sender.JitterMs,
+                    sender.FrameWidth, sender.FrameHeight, sender.FramesDropped));
+                while (_metricHistory.Count > MaxMetricSamples && _metricHistory.TryDequeue(out _)) { }
             }
         }
     }
@@ -266,8 +289,14 @@ public sealed class SignalingBroker
     }
 
     private sealed record CameraSnapshot(string Id, string Name);
+    private sealed record MetricSample(
+        DateTimeOffset timestampUtc, Guid deviceId, string viewerId, string? cameraId, string? quality,
+        double? rttMs, double? lossPercent, double? bitrateKbps, double? fps, double? jitterMs,
+        int? frameWidth, int? frameHeight, int? framesDropped);
+    private sealed record TraceEvent(
+        DateTimeOffset timestampUtc, Guid deviceId, string connectionId, string role, string type, string details);
 
-    public (object publishers, object viewers) GetProfileSnapshot()
+    public (object publishers, object viewers, object metricsHistory, object events) GetProfileSnapshot()
     {
         var publishers = _publishers.Values.Select(session =>
         {
@@ -310,11 +339,12 @@ public sealed class SignalingBroker
                 };
         }).ToArray();
 
-        return (publishers, viewers);
+        return (publishers, viewers, _metricHistory.ToArray(), _eventHistory.ToArray());
     }
 
     private async Task DisconnectAsync(ClientSession session)
     {
+        AddTraceEvent(session.DeviceId, session.Id, session.Role, "disconnected", session.Role + " desconectado.");
         if (session.Role == "publisher")
         {
             if (_publishers.TryGetValue(session.DeviceId, out var currentPublisher) && ReferenceEquals(currentPublisher, session))
