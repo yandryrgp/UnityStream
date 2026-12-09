@@ -627,6 +627,16 @@ namespace UnityStream.Client
                         ResumeViewerStream(resumingPeer);
                     break;
 
+                case "top_view_pause":
+                    if (!string.IsNullOrWhiteSpace(message.from) && _peers.TryGetValue(message.from, out var pausingTopViewPeer))
+                        PauseTopView(pausingTopViewPeer);
+                    break;
+
+                case "top_view_resume":
+                    if (!string.IsNullOrWhiteSpace(message.from) && _peers.TryGetValue(message.from, out var resumingTopViewPeer))
+                        ResumeTopView(resumingTopViewPeer);
+                    break;
+
                 case "select_camera":
                     if (!string.IsNullOrWhiteSpace(message.from) && _peers.TryGetValue(message.from, out var selectingPeer))
                         SelectCameraForViewer(selectingPeer, message.cameraId);
@@ -933,6 +943,59 @@ namespace UnityStream.Client
             });
         }
 
+        private bool PauseTopView(PeerSession session)
+        {
+            if (session == null || session.TopViewPaused || session.IsPaused) return true;
+            try
+            {
+                if (session.TopViewSender == null || !session.TopViewSender.ReplaceTrack(null))
+                {
+                    Diagnostic?.Invoke("No se pudo detener la vista de planta para " + session.ViewerId);
+                    return false;
+                }
+
+                ReleaseCamera(session.TopViewCamera);
+                session.TopViewPaused = true;
+                Diagnostic?.Invoke("Vista de planta pausada para " + session.ViewerId + "; captura y envío liberados.");
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning("[UnityStream] Could not pause top view for " + session.ViewerId + ": " + ex.Message);
+                return false;
+            }
+        }
+
+        private bool ResumeTopView(PeerSession session)
+        {
+            if (session == null || !session.TopViewPaused || session.IsPaused) return true;
+            if (session.TopViewCamera == null || !IsCameraEnabled(session.TopViewCamera))
+            {
+                Diagnostic?.Invoke("No se puede reanudar la vista de planta para " + session.ViewerId + ": cámara no disponible.");
+                return false;
+            }
+
+            try
+            {
+                var capture = AcquireCamera(session.TopViewCamera);
+                if (session.TopViewSender == null || !session.TopViewSender.ReplaceTrack(capture.Track))
+                {
+                    ReleaseCamera(session.TopViewCamera);
+                    Diagnostic?.Invoke("No se pudo reanudar la vista de planta para " + session.ViewerId);
+                    return false;
+                }
+
+                session.TopViewPaused = false;
+                Diagnostic?.Invoke("Vista de planta reanudada para " + session.ViewerId + ".");
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning("[UnityStream] Could not resume top view for " + session.ViewerId + ": " + ex.Message);
+                return false;
+            }
+        }
+
         private bool PauseViewerStream(PeerSession session)
         {
             if (session == null || session.IsPaused) return true;
@@ -946,6 +1009,7 @@ namespace UnityStream.Client
                 if (session.TopViewSender != null) session.TopViewSender.ReplaceTrack(null);
                 ReleaseCamera(session.CurrentCamera);
                 ReleaseCamera(session.TopViewCamera);
+                session.TopViewPaused = true;
                 session.IsPaused = true;
                 Diagnostic?.Invoke("Vídeo pausado para " + session.ViewerId + "; conexión WebRTC conservada.");
                 return true;
@@ -975,7 +1039,7 @@ namespace UnityStream.Client
                     Diagnostic?.Invoke("No se pudo reanudar el vídeo para " + session.ViewerId);
                     return false;
                 }
-                if (session.TopViewCamera != null && IsCameraEnabled(session.TopViewCamera))
+                if (!session.TopViewPaused && session.TopViewCamera != null && IsCameraEnabled(session.TopViewCamera))
                 {
                     var topCapture = AcquireCamera(session.TopViewCamera);
                     if (session.TopViewSender == null || !session.TopViewSender.ReplaceTrack(topCapture.Track))
@@ -1567,6 +1631,7 @@ namespace UnityStream.Client
             public bool WaitingForCamera { get; set; }
             public RTCRtpSender Sender { get; set; }
             public RTCRtpSender TopViewSender { get; set; }
+            public bool TopViewPaused { get; set; }
             public Camera CurrentCamera { get; set; }
             public Camera TopViewCamera { get; set; }
             public StreamingProfile Quality { get; set; } = StreamingProfile.Performance;
