@@ -767,13 +767,17 @@
                 else topViewVideo.pause();
             };
             const setPreviewReceiving = active => {
-                const shouldShow=!!active&&viewerCanEdit&&topViewVisible&&topViewPanel.classList.contains("expanded")&&previewAvailable&&!!selectedObjectScreen;
+                // La tarjeta de perspectiva debe mostrarse al seleccionar/colocar un objeto,
+                // aunque la tercera pista WebRTC todavía no haya llegado.
+                const shouldShow=!!active&&viewerCanEdit&&topViewVisible&&topViewPanel.classList.contains("expanded")&&!!selectedObjectScreen;
                 const changed=shouldShow!==previewVisible;
                 previewVisible=shouldShow;previewPanel.classList.toggle("visible",shouldShow);
-                if(!changed||!previewAvailable||!publisherId)return;
-                send({type:shouldShow?"preview_resume":"preview_pause",targetId:publisherId});
-                if(shouldShow&&streamActive)previewVideo.play().catch(()=>{});
-                else previewVideo.pause();
+                if(!changed||!publisherId)return;
+                if(previewAvailable){
+                    send({type:shouldShow?"preview_resume":"preview_pause",targetId:publisherId});
+                    if(shouldShow&&streamActive)previewVideo.play().catch(()=>{});
+                    else previewVideo.pause();
+                }
             };
             const toggleTopView = () => {
                 if(!viewerCanEdit||!topViewAvailable||!topViewVideo.srcObject)return;
@@ -849,7 +853,7 @@
                         if(!viewerCanEdit){event.track.stop();return;}
                         previewVideo.srcObject=incomingStream;previewAvailable=true;
                         event.track.addEventListener("ended",()=>{previewAvailable=false;previewVisible=false;previewPanel.classList.remove("visible");previewVideo.srcObject=null;});
-                        setPreviewReceiving(false);
+                        setPreviewReceiving(!!selectedObjectScreen&&topViewVisible&&topViewPanel.classList.contains("expanded")&&editorPanel.classList.contains("visible"));
                         return;
                     }
                     video.srcObject = incomingStream;
