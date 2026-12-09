@@ -833,7 +833,7 @@
                 };
                 peer.ontrack = event => {
                     const incomingStream = event.streams[0] || new MediaStream([event.track]);
-                            const trackIndex=receivedVideoTracks++;
+                            const fallbackTrackIndex=receivedVideoTracks++; const negotiatedMid=event.transceiver?.mid; const trackIndex=negotiatedMid!==null&&negotiatedMid!==undefined&&/^\\d+$/.test(String(negotiatedMid))?Number(negotiatedMid):fallbackTrackIndex;
                     if(trackIndex===1){
                         if(!viewerCanEdit){event.track.stop();return;}
                         topViewVideo.srcObject=incomingStream;topViewAvailable=true;
