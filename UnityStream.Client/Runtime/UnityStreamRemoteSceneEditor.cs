@@ -28,6 +28,7 @@ namespace UnityStream.Client
             public float degrees;
             public float x;
             public float y;
+            public bool topView;
         }
 
         [Serializable]
@@ -85,6 +86,15 @@ namespace UnityStream.Client
         [SerializeField] private LayerMask placementLayers = ~0;
         [SerializeField, Min(1f)] private float raycastDistance = 500f;
 
+        [Header("Vista de planta")]
+        [SerializeField] private bool createTopViewCamera = true;
+        [SerializeField] private Vector3 topViewCenter = Vector3.zero;
+        [SerializeField, Min(5f)] private float topViewHeight = 80f;
+        [SerializeField, Min(5f)] private float topViewOrthographicSize = 25f;
+        [SerializeField, Range(320, 1280)] private int topViewWidth = 640;
+        [SerializeField, Range(240, 720)] private int topViewHeightPixels = 360;
+        private Camera _topViewCamera;
+
         private readonly Dictionary<string, GameObject> _prefabs = new Dictionary<string, GameObject>();
         private readonly Dictionary<string, RuntimeObject> _objects = new Dictionary<string, RuntimeObject>();
         private readonly Dictionary<EntityId, RuntimeObject> _objectsByInstance = new Dictionary<EntityId, RuntimeObject>();
@@ -97,6 +107,28 @@ namespace UnityStream.Client
                 streamClient = FindObjectOfType<UnityStreamClient>();
 
             RebuildPrefabCatalog();
+            if (createTopViewCamera)
+                CreateTopViewCamera();
+            if (createTopViewCamera)
+                CreateTopViewCamera();
+        }
+
+        private void CreateTopViewCamera()
+        {
+            var cameraObject = new GameObject("UnityStream - Vista de planta");
+            cameraObject.transform.position = topViewCenter + Vector3.up * topViewHeight;
+            cameraObject.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+            cameraObject.transform.SetParent(transform, true);
+            _topViewCamera = cameraObject.AddComponent<Camera>();
+            _topViewCamera.orthographic = true;
+            _topViewCamera.orthographicSize = topViewOrthographicSize;
+            _topViewCamera.clearFlags = CameraClearFlags.Skybox;
+            _topViewCamera.depth = -10f;
+            _topViewCamera.enabled = false;
+            cameraObject.AddComponent<UnityStreamCaptureCamera>();
+            _topViewCamera.enabled = false;
+            if (streamClient != null)
+                streamClient.RegisterSecondaryTopViewCamera(_topViewCamera);
         }
 
         private void OnEnable()
@@ -187,10 +219,16 @@ namespace UnityStream.Client
             }
         }
 
-        private bool TryGetGroundPoint(string viewerId, float x, float y, out Vector3 point)
+        private Camera GetCommandCamera(string viewerId, bool topView)
+        {
+            if (topView && _topViewCamera != null) return _topViewCamera;
+            return streamClient != null ? streamClient.GetViewerCamera(viewerId) : null;
+        }
+
+        private bool TryGetGroundPoint(string viewerId, float x, float y, out Vector3 point, bool topView = false)
         {
             point = default;
-            var camera = streamClient != null ? streamClient.GetViewerCamera(viewerId) : null;
+            var camera = GetCommandCamera(viewerId, topView);
             if (camera == null || x < 0f || x > 1f || y < 0f || y > 1f)
                 return false;
 
@@ -209,7 +247,7 @@ namespace UnityStream.Client
                 SendResult(viewerId, "object.placed", false, "Prefab no permitido o inexistente.");
                 return;
             }
-            if (!TryGetGroundPoint(viewerId, command.x, command.y, out var point))
+            if (!TryGetGroundPoint(viewerId, command.x, command.y, out var point, command.topView))
             {
                 SendResult(viewerId, "object.placed", false, "No se encontró una superficie en ese punto. Comprueba que el terreno tenga Collider y esté en las capas permitidas.");
                 return;
@@ -227,7 +265,7 @@ namespace UnityStream.Client
 
         private void SelectObject(string viewerId, Command command)
         {
-            var camera = streamClient != null ? streamClient.GetViewerCamera(viewerId) : null;
+            var camera = GetCommandCamera(viewerId, command.topView);
             if (camera == null || command.x < 0f || command.x > 1f || command.y < 0f || command.y > 1f)
             {
                 SendResult(viewerId, "object.selected", false, "Cámara o coordenadas no válidas.");
@@ -281,7 +319,7 @@ namespace UnityStream.Client
                     return;
                 }
             }
-            else if (!TryGetGroundPoint(viewerId, command.x, command.y, out point))
+            else if (!TryGetGroundPoint(viewerId, command.x, command.y, out point, command.topView))
             {
                 SendResult(viewerId, "object.moved", false, "No se encontró una superficie en ese punto.");
                 return;
