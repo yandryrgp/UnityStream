@@ -599,21 +599,21 @@
             const statsPanel = document.getElementById("stats"), cameraSelect = document.getElementById("cameraSelect"), qualitySelect = document.getElementById("qualitySelect"), fullscreenButton = document.getElementById("fullscreenButton");
             let socket = null, peer = null, publisherId = null, sceneControl = null, editorCheckTimer = null, editorReady = false, viewerCanEdit = false, pendingIce = [], statsTimer = null, lastStats = null, fitMode = "contain", lastNetworkReport = 0, lastNetworkLost = null, lastNetworkReceived = null, parentClientCount = null, streamActive = true, receivedVideoTracks = 0;
             const topViewViewport=document.getElementById("topViewViewport"),topViewToolbar=document.getElementById("topViewToolbar"),topViewView={panMode:false,drag:null,panelDrag:null};
-            const sendTopViewZoom=factor=>{if(viewerCanEdit&&sceneControl?.readyState==="open")sendEditor({type:"topView.zoom",value:factor});};
+            const sendTopViewZoom=factor=>{if(viewerCanEdit&&topViewVisible&&topViewPanel.classList.contains("expanded")&&sceneControl?.readyState==="open")sendEditor({type:"topView.zoom",value:factor});};
             document.getElementById("topViewZoomIn").addEventListener("click",()=>sendTopViewZoom(1/1.2));
             document.getElementById("topViewZoomOut").addEventListener("click",()=>sendTopViewZoom(1.2));
-            document.getElementById("topViewZoomReset").addEventListener("click",()=>{if(viewerCanEdit&&sceneControl?.readyState==="open")sendEditor({type:"topView.reset"});});
-            document.getElementById("topViewPanButton").addEventListener("click",()=>{topViewView.panMode=!topViewView.panMode;topViewPanel.classList.toggle("pan-mode",topViewView.panMode);document.getElementById("topViewPanButton").classList.toggle("active",topViewView.panMode);});
+            document.getElementById("topViewZoomReset").addEventListener("click",()=>{if(viewerCanEdit&&topViewVisible&&topViewPanel.classList.contains("expanded")&&sceneControl?.readyState==="open")sendEditor({type:"topView.reset"});});
+            document.getElementById("topViewPanButton").addEventListener("click",()=>{if(!topViewVisible||!topViewPanel.classList.contains("expanded"))return;topViewView.panMode=!topViewView.panMode;topViewPanel.classList.toggle("pan-mode",topViewView.panMode);document.getElementById("topViewPanButton").classList.toggle("active",topViewView.panMode);});
             document.getElementById("topViewFullscreen").addEventListener("click",()=>{const expanded=topViewPanel.classList.toggle("expanded");document.getElementById("topViewFullscreen").textContent=expanded?"⤢":"⛶";if(expanded&&topViewVisible)setEditorPanelVisible(true);else setEditorPanelVisible(false);});
             topViewToolbar.addEventListener("pointerdown",e=>{if(e.target.closest("button")||topViewPanel.classList.contains("expanded"))return;const r=topViewPanel.getBoundingClientRect();topViewView.panelDrag={x:e.clientX,y:e.clientY,left:r.left,top:r.top};topViewToolbar.setPointerCapture(e.pointerId);});
             topViewToolbar.addEventListener("pointermove",e=>{if(!topViewView.panelDrag)return;const d=topViewView.panelDrag,left=Math.max(0,Math.min(innerWidth-topViewPanel.offsetWidth,d.left+e.clientX-d.x)),top=Math.max(0,Math.min(innerHeight-topViewPanel.offsetHeight,d.top+e.clientY-d.y));topViewPanel.style.left=left+"px";topViewPanel.style.top=top+"px";topViewPanel.style.right="auto";topViewPanel.style.bottom="auto";});
             const stopTopPanelDrag=()=>topViewView.panelDrag=null;topViewToolbar.addEventListener("pointerup",stopTopPanelDrag);topViewToolbar.addEventListener("pointercancel",stopTopPanelDrag);
-            topViewViewport.addEventListener("wheel",e=>{if(!viewerCanEdit)return;e.preventDefault();sendTopViewZoom(e.deltaY<0?1/1.12:1.12);},{passive:false});
+            topViewViewport.addEventListener("wheel",e=>{if(!viewerCanEdit||!topViewVisible||!topViewPanel.classList.contains("expanded"))return;e.preventDefault();sendTopViewZoom(e.deltaY<0?1/1.12:1.12);},{passive:false});
             const topViewPointers=new Map();
             let topViewGesture=null, suppressTouchClickUntil=0;
             const getTopViewGesture=(a,b)=>{const dx=b.x-a.x,dy=b.y-a.y;return{distance:Math.max(1,Math.hypot(dx,dy)),midX:(a.x+b.x)/2,midY:(a.y+b.y)/2};};
             topViewViewport.addEventListener("pointerdown",e=>{
-                if(!viewerCanEdit||sceneControl?.readyState!=="open")return;
+                if(!viewerCanEdit||!topViewVisible||!topViewPanel.classList.contains("expanded")||sceneControl?.readyState!=="open")return;
                 if(e.pointerType==="touch"||topViewView.panMode){
                     if(topViewView.panMode)e.preventDefault();
                     topViewPointers.set(e.pointerId,{x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,pointerType:e.pointerType});
