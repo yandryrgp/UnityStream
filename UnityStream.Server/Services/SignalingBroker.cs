@@ -267,7 +267,7 @@ public sealed class SignalingBroker
 
     private sealed record CameraSnapshot(string Id, string Name);
 
-    public object GetProfileSnapshot()
+    public (object publishers, object viewers) GetProfileSnapshot()
     {
         var publishers = _publishers.Values.Select(session =>
         {
@@ -310,7 +310,7 @@ public sealed class SignalingBroker
                 };
         }).ToArray();
 
-        return new { publishers, viewers };
+        return (publishers, viewers);
     }
 
     private async Task DisconnectAsync(ClientSession session)
