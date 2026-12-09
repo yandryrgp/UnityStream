@@ -53,6 +53,11 @@ namespace UnityStream.Client
             if (camera == null) return;
             secondaryPreviewCamera = camera;
             if (availableCameras != null) availableCameras.Remove(camera);
+            if (defaultCamera == camera)
+            {
+                defaultCamera = null;
+                SelectAvailableDefaultCamera();
+            }
             _secondaryPreviewWidth = Mathf.Clamp(captureWidth, 320, 1280);
             _secondaryPreviewHeight = Mathf.Clamp(captureHeight, 240, 720);
         }
