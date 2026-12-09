@@ -217,10 +217,18 @@ namespace UnityStream.Client
                 });
             }
 
-            streamClient.SendRemoteControlMessage(viewerId, JsonUtility.ToJson(new PrefabList
+            var catalog = new PrefabList { items = items.ToArray() };
+            var json = JsonUtility.ToJson(catalog);
+            // Keep the catalog below the common WebRTC DataChannel message-size limit.
+            for (var i = catalog.items.Length - 1; json.Length > 48000 && i >= 0; i--)
             {
-                items = items.ToArray()
-            }));
+                if (string.IsNullOrEmpty(catalog.items[i].image))
+                    continue;
+                catalog.items[i].image = string.Empty;
+                json = JsonUtility.ToJson(catalog);
+            }
+
+            streamClient.SendRemoteControlMessage(viewerId, json);
         }
 
         private static string CreateThumbnailDataUrl(Sprite sprite)
