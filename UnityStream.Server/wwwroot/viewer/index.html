@@ -469,6 +469,14 @@
         .viewer-confirm-actions button:focus-visible{outline:2px solid #55cbb1;outline-offset:3px}
         @media(max-width:480px){.viewer-confirm-dialog{padding:20px}.viewer-confirm-actions button{flex:1}}
 
+            .top-view-panel.expanded .scene-editor{position:absolute!important;top:48px!important;left:12px!important;right:auto!important;bottom:auto!important;width:min(360px,calc(100% - 24px));max-height:calc(100% - 60px);z-index:25}
+        .scene-editor.collapsed{width:260px!important;min-height:48px;max-height:52px!important;padding:9px 12px!important;overflow:hidden!important}
+        .scene-editor.collapsed .editor-heading{margin:0!important;padding:0!important;border:0!important;align-items:center!important}
+        .scene-editor.collapsed .editor-title-group{gap:0}
+        .scene-editor.collapsed .editor-kicker,.scene-editor.collapsed .editor-ready{display:none!important}
+        .scene-editor.collapsed .editor-heading h3{font-size:12px}
+        .scene-editor.collapsed>.editor-library,.scene-editor.collapsed>.editor-control-heading,.scene-editor.collapsed>.editor-tools,.scene-editor.collapsed>.viewer-scene-touch-controls,.scene-editor.collapsed>.editor-rotate,.scene-editor.collapsed>.scene-editor-status,.scene-editor.collapsed>.editor-help,.scene-editor.collapsed>.editor-mode-hint{display:none!important}
+        @media(max-width:760px){.top-view-panel.expanded .scene-editor{top:44px!important;left:8px!important;width:min(320px,calc(100% - 16px));max-height:calc(100% - 52px)}.scene-editor.collapsed{width:220px!important;max-height:48px!important;min-height:46px}}
     </style>
     <link rel="stylesheet" href="css/mobile-experience.css">
 </head>
@@ -607,7 +615,7 @@
             document.getElementById("topViewZoomOut").addEventListener("click",()=>sendTopViewZoom(1.2));
             document.getElementById("topViewZoomReset").addEventListener("click",()=>{if(viewerCanEdit&&topViewVisible&&topViewPanel.classList.contains("expanded")&&sceneControl?.readyState==="open")sendEditor({type:"topView.reset"});});
             document.getElementById("topViewPanButton").addEventListener("click",()=>{if(!topViewVisible||!topViewPanel.classList.contains("expanded"))return;topViewView.panMode=!topViewView.panMode;topViewPanel.classList.toggle("pan-mode",topViewView.panMode);document.getElementById("topViewPanButton").classList.toggle("active",topViewView.panMode);});
-            document.getElementById("topViewFullscreen").addEventListener("click",()=>{const expanded=topViewPanel.classList.toggle("expanded");document.getElementById("topViewFullscreen").textContent=expanded?"⤢":"⛶";if(expanded&&topViewVisible)setEditorPanelVisible(true);else setEditorPanelVisible(false);});
+            document.getElementById("topViewFullscreen").addEventListener("click",()=>{const expanded=topViewPanel.classList.toggle("expanded");document.getElementById("topViewFullscreen").textContent=expanded?"⤢":"⛶";setMainVideoReceiving(!(expanded&&topViewVisible));if(expanded&&topViewVisible)setEditorPanelVisible(true);else setEditorPanelVisible(false);});
             topViewToolbar.addEventListener("pointerdown",e=>{if(e.target.closest("button")||topViewPanel.classList.contains("expanded"))return;const r=topViewPanel.getBoundingClientRect();topViewView.panelDrag={x:e.clientX,y:e.clientY,left:r.left,top:r.top};topViewToolbar.setPointerCapture(e.pointerId);});
             topViewToolbar.addEventListener("pointermove",e=>{if(!topViewView.panelDrag)return;const d=topViewView.panelDrag,left=Math.max(0,Math.min(innerWidth-topViewPanel.offsetWidth,d.left+e.clientX-d.x)),top=Math.max(0,Math.min(innerHeight-topViewPanel.offsetHeight,d.top+e.clientY-d.y));topViewPanel.style.left=left+"px";topViewPanel.style.top=top+"px";topViewPanel.style.right="auto";topViewPanel.style.bottom="auto";});
             const stopTopPanelDrag=()=>topViewView.panelDrag=null;topViewToolbar.addEventListener("pointerup",stopTopPanelDrag);topViewToolbar.addEventListener("pointercancel",stopTopPanelDrag);
@@ -696,7 +704,7 @@
                 topViewAvailable=false; topViewVisible=false; const navTopView=document.getElementById("navTopView"); navTopView.disabled=true; navTopView.classList.remove("active"); navTopView.setAttribute("aria-pressed","false"); topViewPanel.classList.remove("visible","expanded","pan-mode");
                 if (peer) { peer.onicecandidate = null; peer.ontrack = null; peer.onconnectionstatechange = null; peer.oniceconnectionstatechange = null; peer.ondatachannel = null; peer.close(); peer = null; }
                 sceneControl = null; setEditorEnabled(false);
-                pendingIce = []; video.srcObject = null; topViewVideo.srcObject = null; previewVideo.srcObject = null;previewAvailable=false;previewVisible=false;previewPanel.classList.remove("visible");topViewPanel.classList.remove("visible","expanded");topViewVisible=false; receivedVideoTracks = 0; lastNetworkLost = null; lastNetworkReceived = null; lastNetworkReport = 0;
+                pendingIce = []; video.srcObject = null; video.classList.remove("camera-unavailable");mainVideoPausedForTopView=false; topViewVideo.srcObject = null; previewVideo.srcObject = null;previewAvailable=false;previewVisible=false;previewPanel.classList.remove("visible");topViewPanel.classList.remove("visible","expanded");topViewVisible=false; receivedVideoTracks = 0; lastNetworkLost = null; lastNetworkReceived = null; lastNetworkReport = 0;
             };
             const flushIce = async () => { if (!peer?.remoteDescription) return; for (const candidate of pendingIce.splice(0)) await peer.addIceCandidate(candidate); };
             const editorPanel = document.getElementById("sceneEditor"), prefabList = document.getElementById("prefabList"), editorStatus = document.getElementById("editorStatus"), selectionHighlight = document.getElementById("selectionHighlight");
@@ -741,7 +749,7 @@
             deleteConfirmAccept.addEventListener("click",()=>{closeDeleteConfirm();sendEditor({type:"object.delete"});});
             deleteConfirmModal.addEventListener("click",event=>{if(event.target===deleteConfirmModal)closeDeleteConfirm();});
             document.addEventListener("keydown",event=>{if(deleteConfirmModal.hidden)return;if(event.key==="Escape"){event.preventDefault();closeDeleteConfirm();}else if(event.key==="Enter"&&document.activeElement===deleteConfirmAccept){event.preventDefault();deleteConfirmAccept.click();}});
-            prefabList.addEventListener("click", event => { const item = event.target.closest(".prefab-item"); if (!item || item.disabled) return; selectedPrefabId = item.dataset.prefabId; prefabList.querySelectorAll(".prefab-item").forEach(b => { const active = b === item; b.classList.toggle("active", active); b.setAttribute("aria-selected", String(active)); }); if(!topViewVisible)toggleTopView(); if(!topViewPanel.classList.contains("expanded")){topViewPanel.classList.add("expanded");topViewPanel.classList.add("visible");topViewVisible=true;setTopViewReceiving(true);} setEditorPanelVisible(true);setEditorMode("place");setPreviewReceiving(!!selectedObjectScreen); });
+            prefabList.addEventListener("click", event => { const item = event.target.closest(".prefab-item"); if (!item || item.disabled) return; selectedPrefabId = item.dataset.prefabId; prefabList.querySelectorAll(".prefab-item").forEach(b => { const active = b === item; b.classList.toggle("active", active); b.setAttribute("aria-selected", String(active)); }); if(!topViewVisible)toggleTopView(); if(!topViewPanel.classList.contains("expanded")){topViewPanel.classList.add("expanded");topViewPanel.classList.add("visible");topViewVisible=true;setTopViewReceiving(true);} setMainVideoReceiving(false);setEditorPanelVisible(true);setEditorMode("place");setPreviewReceiving(!!selectedObjectScreen); });
             const touchControlTimers=new Map();
             const runTouchTransform=button=>{const action=button.dataset.touchAction,axis=button.dataset.axis,value=Number(button.dataset.value);if(!viewerCanEdit||!editorReady||!selectedObjectScreen||!editorPanel.classList.contains("visible")){setEditorStatus("Selecciona primero un objeto en la escena.","error");return;}if(action==="move"){if(editorMode!=="move")setEditorMode("move");sendEditor({type:"object.translate",axis,value});}else{if(editorMode!=="rotate")setEditorMode("rotate");sendEditor({type:"object.rotate",axis,degrees:value,keyboardStep:true});}};
             document.querySelectorAll("[data-touch-action]").forEach(button=>{
@@ -760,19 +768,31 @@
             prefabToggle.addEventListener("click", () => { const collapsed = editorLibrary.classList.toggle("collapsed"); prefabToggle.setAttribute("aria-expanded", String(!collapsed)); });
             const hideEditorOverlays = () => { transformGizmo.hidden = true; selectionHighlight.hidden = true; };
             const setEditorPanelVisible = open => { const visible=!!open&&viewerCanEdit&&editorReady&&topViewVisible&&topViewPanel.classList.contains("expanded"); editorPanel.classList.toggle("visible",visible); if(editorReady)sendEditor({type:"editor.view",topView:visible}); if(visible){setEditorMode(editorMode);setPreviewReceiving(!!selectedObjectScreen);}else{hideEditorOverlays();setPreviewReceiving(false);} };
+            let mainVideoPausedForTopView = false;
+            const setMainVideoReceiving = active => {
+                if (!publisherId) return;
+                if (!active && !mainVideoPausedForTopView) {
+                    send({ type: "main_video_pause", targetId: publisherId });
+                    video.pause(); video.classList.add("camera-unavailable"); mainVideoPausedForTopView = true;
+                } else if (active && mainVideoPausedForTopView) {
+                    send({ type: "main_video_resume", targetId: publisherId });
+                    mainVideoPausedForTopView = false; video.classList.remove("camera-unavailable");
+                    if (streamActive) tryPlayVideo();
+                }
+            };
             const setTopViewReceiving = active => {
                 if (!viewerCanEdit || !topViewAvailable || !topViewVideo.srcObject) return;
                 send({ type: active ? "top_view_resume" : "top_view_pause", targetId: publisherId });
                 if (active) { if (streamActive) topViewVideo.play().catch(() => { }); }
                 else topViewVideo.pause();
             };
-            const setPreviewReceiving = active => {
+            const setPreviewReceiving = (active, forceSignal = false) => {
                 // La tarjeta de perspectiva debe mostrarse al seleccionar/colocar un objeto,
                 // aunque la tercera pista WebRTC todavía no haya llegado.
                 const shouldShow=!!active&&viewerCanEdit&&topViewVisible&&topViewPanel.classList.contains("expanded")&&!!selectedObjectScreen;
                 const changed=shouldShow!==previewVisible;
                 previewVisible=shouldShow;previewPanel.classList.toggle("visible",shouldShow);
-                if(!changed||!publisherId)return;
+                if((!changed&&!forceSignal)||!publisherId)return;
                 if(previewAvailable){
                     send({type:shouldShow?"preview_resume":"preview_pause",targetId:publisherId});
                     if(shouldShow&&streamActive)previewVideo.play().catch(()=>{});
@@ -794,14 +814,15 @@
                 }
                 document.getElementById("topViewFullscreen").textContent=topViewPanel.classList.contains("expanded")?"⤢":"⛶";
                 const navTopView=document.getElementById("navTopView");navTopView.classList.toggle("active",topViewVisible);navTopView.setAttribute("aria-pressed",String(topViewVisible));
+                setMainVideoReceiving(!(topViewVisible&&topViewPanel.classList.contains("expanded")));
                 setTopViewReceiving(topViewVisible);
                 setEditorPanelVisible(topViewVisible);
             };
-            document.getElementById("navTransmission").addEventListener("click",()=>{if(topViewVisible){topViewVisible=false;topViewPanel.classList.remove("visible","expanded","pan-mode");document.getElementById("navTopView").classList.remove("active");document.getElementById("navTopView").setAttribute("aria-pressed","false");setTopViewReceiving(false);}setEditorPanelVisible(false);});
+            document.getElementById("navTransmission").addEventListener("click",()=>{if(topViewVisible){topViewVisible=false;topViewPanel.classList.remove("visible","expanded","pan-mode");document.getElementById("navTopView").classList.remove("active");document.getElementById("navTopView").setAttribute("aria-pressed","false");setTopViewReceiving(false);}setMainVideoReceiving(true);setEditorPanelVisible(false);});
             document.getElementById("navEditor").hidden=true;document.getElementById("navEditor").disabled=true;
             document.getElementById("navTopView").addEventListener("click",toggleTopView);
             document.getElementById("editorToggle").addEventListener("click", () => setEditorPanelVisible(!editorPanel.classList.contains("visible")));
-            document.getElementById("editorClose").addEventListener("click", () => setEditorPanelVisible(false));
+            const editorCollapseButton=document.getElementById("editorClose");editorCollapseButton.textContent="−";editorCollapseButton.setAttribute("aria-label","Contraer editor");editorCollapseButton.setAttribute("aria-expanded","true");editorCollapseButton.addEventListener("click",()=>{const collapsed=editorPanel.classList.toggle("collapsed");editorCollapseButton.textContent=collapsed?"+":"−";editorCollapseButton.setAttribute("aria-label",collapsed?"Expandir editor":"Contraer editor");editorCollapseButton.setAttribute("aria-expanded",String(!collapsed));});
             const videoPoint = (event,target=video) => { const content=getVideoContentRect(target); if(!content)return null; const x=(event.clientX-content.left)/content.width,y=1-(event.clientY-content.top)/content.height; return x<0||x>1||y<0||y>1?null:{x,y}; };
             const handleEditorSurfaceClick = (event,target,topView) => { if(!topView||!topViewVisible||!topViewPanel.classList.contains("expanded")||topViewView.panMode||!sceneControl||sceneControl.readyState!=="open"||!editorPanel.classList.contains("visible"))return; setGizmoView(true); const p=videoPoint(event,target); if(!p){editorStatus.textContent="Pulsa dentro de la imagen.";return;} if(editorMode==="place"){if(!selectedPrefabId){setEditorStatus("Selecciona un prefab de la biblioteca antes de colocarlo.", "error");return;}sendEditor({type:"object.place",prefabId:selectedPrefabId,x:p.x,y:p.y,topView});}else if(editorMode==="select")sendEditor({type:"object.select",x:p.x,y:p.y,topView});else if(topView&&editorMode==="move")sendEditor({type:"object.move",x:p.x,y:p.y,topView:true}); };
             video.addEventListener("click", event => { /* La transmisión principal es sólo visualización. */ });
@@ -853,8 +874,8 @@
                         if(!viewerCanEdit){event.track.stop();return;}
                         previewVideo.srcObject=incomingStream;previewAvailable=true;
                         event.track.addEventListener("ended",()=>{previewAvailable=false;previewVisible=false;previewPanel.classList.remove("visible");previewVideo.srcObject=null;});
-                        setPreviewReceiving(!!selectedObjectScreen&&topViewVisible&&topViewPanel.classList.contains("expanded")&&editorPanel.classList.contains("visible"));
-                        return;
+                        setPreviewReceiving(!!selectedObjectScreen&&topViewVisible&&topViewPanel.classList.contains("expanded")&&editorPanel.classList.contains("visible"),true);
+                         return;
                     }
                     video.srcObject = incomingStream;
                     if (!streamActive) { stopStats(); video.pause(); topViewVideo.pause(); setPreviewReceiving(false);send({type:"top_view_pause",targetId:publisherId}); report("Transmisión pausada por este espectador.", "paused"); return; }
