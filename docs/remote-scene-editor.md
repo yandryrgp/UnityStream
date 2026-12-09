@@ -83,3 +83,8 @@ El gizmo y el contorno de selección se muestran en la vista activa: la cámara 
 ### Acciones rápidas sobre el objeto seleccionado
 
 Al seleccionar una instancia creada por el editor, aparecen tres botones pequeños sobre el objeto: Mover, Rotar y Eliminar. Los modos Mover y Rotar se controlan con el teclado indicado en el panel. El menú lateral conserva únicamente Colocar y Seleccionar. El botón Eliminar borra la instancia runtime de la escena y no modifica ni elimina el prefab original del proyecto.
+
+
+### Miniaturas del catálogo de prefabs
+
+Cada elemento de **Allowed Prefabs** permite asignar opcionalmente un campo **Thumbnail** de tipo Sprite. La textura del Sprite debe tener activado **Read/Write** en sus import settings. Unity envía una miniatura PNG reducida (máximo 128 × 128 y 24 KB) junto con el catálogo; el navegador la muestra en la biblioteca. Si no se asigna Sprite, la biblioteca conserva el icono genérico. Las miniaturas se envían por el canal de control y no forman parte del vídeo.
