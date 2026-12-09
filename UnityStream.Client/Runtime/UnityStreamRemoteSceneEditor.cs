@@ -24,6 +24,8 @@ namespace UnityStream.Client
             public string type;
             public string prefabId;
             public string objectId;
+            public string axis;
+            public float degrees;
             public float x;
             public float y;
         }
@@ -170,6 +172,9 @@ namespace UnityStream.Client
                 case "object.move":
                     MoveSelectedObject(viewerId, command);
                     break;
+                case "object.rotate":
+                    RotateSelectedObject(viewerId, command);
+                    break;
             }
         }
 
@@ -266,6 +271,40 @@ namespace UnityStream.Client
 
             selected.instance.transform.position = point;
             SendResult(viewerId, "object.moved", true, "Objeto reubicado.", selected.id, selected.prefabId, point);
+        }
+
+        private void RotateSelectedObject(string viewerId, Command command)
+        {
+            if (!_selectedByViewer.TryGetValue(viewerId, out var selectedId) ||
+                !_objects.TryGetValue(selectedId, out var selected) ||
+                selected.instance == null)
+            {
+                SendResult(viewerId, "object.rotated", false, "Primero selecciona un objeto para rotarlo.");
+                return;
+            }
+
+            if (float.IsNaN(command.degrees) || float.IsInfinity(command.degrees) ||
+                Mathf.Abs(command.degrees) < 0.01f || Mathf.Abs(command.degrees) > 360f)
+            {
+                SendResult(viewerId, "object.rotated", false, "Ángulo de rotación no válido.");
+                return;
+            }
+
+            Vector3 axis;
+            switch ((command.axis ?? string.Empty).Trim().ToLowerInvariant())
+            {
+                case "x": axis = Vector3.right; break;
+                case "y": axis = Vector3.up; break;
+                case "z": axis = Vector3.forward; break;
+                default:
+                    SendResult(viewerId, "object.rotated", false, "Eje de rotación no válido.");
+                    return;
+            }
+
+            selected.instance.transform.Rotate(axis, command.degrees, Space.World);
+            SendResult(viewerId, "object.rotated", true,
+                "Objeto rotado " + command.degrees.ToString("0.#") + "° sobre el eje " + command.axis.ToUpperInvariant() + ".",
+                selected.id, selected.prefabId, selected.instance.transform.position);
         }
 
         private void SendResult(string viewerId, string type, bool success, string message,
