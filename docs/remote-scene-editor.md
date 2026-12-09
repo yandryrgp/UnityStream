@@ -78,3 +78,8 @@ Los controles de zoom, rueda y desplazamiento envían comandos por el canal de c
 Con un objeto seleccionado, el modo **Mover** acepta flechas izquierda/derecha para X, arriba/abajo para Z y RePág/AvPág para Y. En modo **Rotar**, Q/E giran sobre Y, R/F sobre X y T/G sobre Z. Los pasos se configuran en el Inspector de `UnityStreamRemoteSceneEditor` mediante `Keyboard Move Step` y `Keyboard Rotation Step`.
 
 El gizmo y el contorno de selección se muestran en la vista activa: la cámara principal o la vista de planta. Al expandir la vista de planta, el gizmo pasa a esa superficie; al restaurarla, vuelve a la cámara principal. También cambia a la vista sobre la que se hace clic para seleccionar o editar.
+
+
+### Acciones rápidas sobre el objeto seleccionado
+
+Al seleccionar una instancia creada por el editor, aparecen tres botones pequeños sobre el objeto: Mover, Rotar y Eliminar. Los modos Mover y Rotar se controlan con el teclado indicado en el panel. El menú lateral conserva únicamente Colocar y Seleccionar. El botón Eliminar borra la instancia runtime de la escena y no modifica ni elimina el prefab original del proyecto.
