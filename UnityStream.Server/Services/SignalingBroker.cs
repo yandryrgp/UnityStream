@@ -168,14 +168,149 @@ public sealed class SignalingBroker
                 ["from"] = sender.Id
             };
 
-            foreach (var field in new[] { "sdp", "candidate", "sdpMid", "sdpMLineIndex", "cameraId", "cameras", "quality", "message", "rttMs", "lossPercent" })
+            foreach (var field in new[] { "sdp", "candidate", "sdpMid", "sdpMLineIndex", "cameraId", "cameras", "quality", "message", "rttMs", "lossPercent", "bitrateKbps", "fps", "frameWidth", "frameHeight", "jitterMs", "packetsLost", "packetsReceived", "framesDropped", "connectionState", "iceConnectionState" })
             {
                 if (root.TryGetProperty(field, out var value))
                     forwarded[field] = JsonElementToObject(value);
             }
 
+            CaptureProfileTelemetry(sender, target, root, type);
             await SendAsync(target, forwarded, cancellationToken);
         }
+    }
+
+    private void CaptureProfileTelemetry(ClientSession sender, ClientSession target, JsonElement root, string type)
+    {
+        if (sender.Role == "publisher" && target.Role == "viewer")
+        {
+            if (type == "camera_catalog")
+            {
+                var cameras = new List<CameraSnapshot>();
+                if (root.TryGetProperty("cameras", out var list) && list.ValueKind == JsonValueKind.Array)
+                {
+                    foreach (var item in list.EnumerateArray())
+                    {
+                        var id = ReadString(item, "id");
+                        var name = ReadString(item, "name");
+                        if (!string.IsNullOrWhiteSpace(id))
+                            cameras.Add(new CameraSnapshot(id, string.IsNullOrWhiteSpace(name) ? id : name));
+                    }
+                }
+
+                lock (sender.ProfileLock) sender.Cameras = cameras;
+                lock (target.ProfileLock)
+                {
+                    target.Cameras = cameras;
+                    target.CurrentCameraId = ReadString(root, "cameraId") ?? target.CurrentCameraId;
+                    target.Quality = ReadString(root, "quality") ?? target.Quality;
+                }
+            }
+            else if (type == "camera_selected")
+            {
+                lock (target.ProfileLock) target.CurrentCameraId = ReadString(root, "cameraId") ?? target.CurrentCameraId;
+            }
+            else if (type == "quality_updated")
+            {
+                lock (target.ProfileLock) target.Quality = ReadString(root, "quality") ?? target.Quality;
+            }
+            else if (type == "camera_unavailable")
+            {
+                lock (target.ProfileLock) target.MediaState = "CameraUnavailable";
+            }
+            else if (type == "camera_available")
+            {
+                lock (target.ProfileLock) target.MediaState = "Available";
+            }
+        }
+        else if (sender.Role == "viewer" && type == "network_quality")
+        {
+            lock (sender.ProfileLock)
+            {
+                sender.LastMetricsAtUtc = DateTimeOffset.UtcNow;
+                sender.RttMs = ReadNumber(root, "rttMs");
+                sender.LossPercent = ReadNumber(root, "lossPercent");
+                sender.BitrateKbps = ReadNumber(root, "bitrateKbps");
+                sender.Fps = ReadNumber(root, "fps");
+                sender.JitterMs = ReadNumber(root, "jitterMs");
+                sender.FrameWidth = ReadInteger(root, "frameWidth");
+                sender.FrameHeight = ReadInteger(root, "frameHeight");
+                sender.PacketsLost = ReadInteger(root, "packetsLost");
+                sender.PacketsReceived = ReadInteger(root, "packetsReceived");
+                sender.FramesDropped = ReadInteger(root, "framesDropped");
+                sender.WebRtcState = ReadString(root, "connectionState") ?? sender.WebRtcState;
+                sender.IceState = ReadString(root, "iceConnectionState") ?? sender.IceState;
+                sender.CurrentCameraId = ReadString(root, "cameraId") ?? sender.CurrentCameraId;
+                sender.Quality = ReadString(root, "quality") ?? sender.Quality;
+                sender.MediaState = "Streaming";
+            }
+        }
+    }
+
+    private static double? ReadNumber(JsonElement root, string property)
+    {
+        if (root.TryGetProperty(property, out var value) &&
+            value.ValueKind == JsonValueKind.Number &&
+            value.TryGetDouble(out var number) &&
+            double.IsFinite(number))
+            return number;
+        return null;
+    }
+
+    private static int? ReadInteger(JsonElement root, string property)
+    {
+        if (root.TryGetProperty(property, out var value) &&
+            value.ValueKind == JsonValueKind.Number &&
+            value.TryGetInt32(out var number))
+            return number;
+        return null;
+    }
+
+    private sealed record CameraSnapshot(string Id, string Name);
+
+    public object GetProfileSnapshot()
+    {
+        var publishers = _publishers.Values.Select(session =>
+        {
+            lock (session.ProfileLock)
+                return new
+                {
+                    deviceId = session.DeviceId,
+                    connectionId = session.Id,
+                    connectedAtUtc = session.ConnectedAt,
+                    cameras = session.Cameras.ToArray()
+                };
+        }).ToArray();
+
+        var viewers = _viewers.Values.Select(session =>
+        {
+            lock (session.ProfileLock)
+                return new
+                {
+                    viewerId = session.Id,
+                    deviceId = session.DeviceId,
+                    canEdit = session.CanEdit,
+                    connectedAtUtc = session.ConnectedAt,
+                    lastMetricsAtUtc = session.LastMetricsAtUtc,
+                    cameraId = session.CurrentCameraId,
+                    quality = session.Quality,
+                    mediaState = session.MediaState,
+                    webRtcState = session.WebRtcState,
+                    iceState = session.IceState,
+                    rttMs = session.RttMs,
+                    lossPercent = session.LossPercent,
+                    bitrateKbps = session.BitrateKbps,
+                    fps = session.Fps,
+                    jitterMs = session.JitterMs,
+                    frameWidth = session.FrameWidth,
+                    frameHeight = session.FrameHeight,
+                    packetsLost = session.PacketsLost,
+                    packetsReceived = session.PacketsReceived,
+                    framesDropped = session.FramesDropped,
+                    cameras = session.Cameras.ToArray()
+                };
+        }).ToArray();
+
+        return new { publishers, viewers };
     }
 
     private async Task DisconnectAsync(ClientSession session)
@@ -286,6 +421,24 @@ public sealed class SignalingBroker
         public WebSocket Socket { get; } = socket;
         public DateTimeOffset ConnectedAt { get; } = DateTimeOffset.UtcNow;
         public bool CanEdit { get; set; }
+        public object ProfileLock { get; } = new();
+        public List<CameraSnapshot> Cameras { get; set; } = [];
+        public string? CurrentCameraId { get; set; }
+        public string? Quality { get; set; }
+        public string MediaState { get; set; } = "Waiting";
+        public string WebRtcState { get; set; } = "new";
+        public string IceState { get; set; } = "new";
+        public DateTimeOffset? LastMetricsAtUtc { get; set; }
+        public double? RttMs { get; set; }
+        public double? LossPercent { get; set; }
+        public double? BitrateKbps { get; set; }
+        public double? Fps { get; set; }
+        public double? JitterMs { get; set; }
+        public int? FrameWidth { get; set; }
+        public int? FrameHeight { get; set; }
+        public int? PacketsLost { get; set; }
+        public int? PacketsReceived { get; set; }
+        public int? FramesDropped { get; set; }
         public SemaphoreSlim SendLock { get; } = new(1, 1);
     }
 }
