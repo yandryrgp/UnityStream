@@ -1299,8 +1299,10 @@ namespace UnityStream.Client
                     Diagnostic?.Invoke("Vista de planta preparada en pausa para " + viewerId + ".");
                 }
 
-                if (canEdit && secondaryPreviewCamera != null && secondaryPreviewCamera != initialCamera &&
-                    secondaryPreviewCamera != secondaryTopViewCamera && IsCameraEnabled(secondaryPreviewCamera))
+                if (canEdit && secondaryTopViewCamera != null && secondaryTopViewCamera != initialCamera &&
+                    IsCameraEnabled(secondaryTopViewCamera) && secondaryPreviewCamera != null &&
+                    secondaryPreviewCamera != initialCamera && secondaryPreviewCamera != secondaryTopViewCamera &&
+                    IsCameraEnabled(secondaryPreviewCamera))
                 {
                     var previewCapture = AcquireCamera(secondaryPreviewCamera);
                     session.PreviewSender = peer.AddTrack(previewCapture.Track);
