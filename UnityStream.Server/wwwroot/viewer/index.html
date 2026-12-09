@@ -511,6 +511,8 @@
     <script>
         (() => {
             const deviceId = new URLSearchParams(location.search).get("deviceId");
+            let topViewAvailable = false;
+            let topViewVisible = false;
             const message = document.getElementById("message"), video = document.getElementById("remoteVideo"), topViewVideo = document.getElementById("topViewVideo"), topViewPanel = document.getElementById("topViewPanel"), playButton = document.getElementById("playButton");
             const connection = document.getElementById("connection"), connectionText = document.getElementById("connectionText");
             const statsPanel = document.getElementById("stats"), cameraSelect = document.getElementById("cameraSelect"), qualitySelect = document.getElementById("qualitySelect"), fullscreenButton = document.getElementById("fullscreenButton");
@@ -548,6 +550,7 @@
             const closePeer = () => {
                 stopStats();
                 selectionHighlight.hidden=true; transformGizmo.hidden=true; selectedObjectScreen=null;
+                topViewAvailable=false; topViewVisible=false; topViewPanel.classList.remove("visible","expanded","pan-mode");
                 if (peer) { peer.onicecandidate = null; peer.ontrack = null; peer.onconnectionstatechange = null; peer.oniceconnectionstatechange = null; peer.ondatachannel = null; peer.close(); peer = null; }
                 sceneControl = null; setEditorEnabled(false);
                 pendingIce = []; video.srcObject = null; topViewVideo.srcObject = null; topViewPanel.classList.remove("visible"); receivedVideoTracks = 0; lastNetworkLost = null; lastNetworkReceived = null; lastNetworkReport = 0;
@@ -557,8 +560,8 @@
             let selectedPrefabId = ""; let selectedObjectScreen = null; const transformGizmo = document.getElementById("transformGizmo");
             const editorButtons = ["editorPlace","editorSelect"].map(id => document.getElementById(id));
             const editorToggle = document.getElementById("editorToggle");
-            const setEditorEnabled = enabled => { editorReady = !!enabled; clearTimeout(editorCheckTimer); editorCheckTimer = null; editorButtons.forEach(b => b.disabled = !editorReady); prefabList.querySelectorAll(".prefab-item").forEach(b => b.disabled = !editorReady); transformGizmo.hidden = !editorReady || !selectedObjectScreen; editorToggle.disabled = !editorReady; editorToggle.hidden = !editorReady; editorToggle.textContent = editorPanel.classList.contains("visible") ? "Cerrar editor" : "Editor escena"; if (!editorReady) { editorPanel.classList.remove("visible"); editorToggle.textContent = "Editor escena"; } };
-            const setViewerPermissions = canEdit => { viewerCanEdit=!!canEdit; topViewPanel.style.display=viewerCanEdit?"":"none"; if(!viewerCanEdit){editorPanel.classList.remove("visible");editorToggle.hidden=true;setEditorEnabled(false);topViewVideo.srcObject=null;} else if(!editorReady){editorToggle.hidden=true;} };
+            const setEditorEnabled = enabled => { editorReady = !!enabled; clearTimeout(editorCheckTimer); editorCheckTimer = null; editorButtons.forEach(b => b.disabled = !editorReady); prefabList.querySelectorAll(".prefab-item").forEach(b => b.disabled = !editorReady); transformGizmo.hidden = !editorReady || !selectedObjectScreen; editorToggle.disabled = true; editorToggle.hidden = true; if (!editorReady) { editorPanel.classList.remove("visible"); hideEditorOverlays(); } };
+            const setViewerPermissions = canEdit => { viewerCanEdit=!!canEdit; if(!viewerCanEdit){editorPanel.classList.remove("visible");setEditorEnabled(false);topViewAvailable=false;topViewVisible=false;topViewPanel.classList.remove("visible","expanded","pan-mode");topViewVideo.srcObject=null;} };
             const setEditorStatus = (text, state = "") => { editorStatus.textContent = text; editorStatus.className = "scene-editor-status" + (state ? " " + state : ""); };
             const sendEditor = data => { if ((!editorReady && data.type !== "editor.list") || !sceneControl || sceneControl.readyState !== "open") { setEditorStatus("La conexión del editor se perdió. Espera a que Unity vuelva a estar disponible.", "error"); setEditorEnabled(false); return false; } sceneControl.send(JSON.stringify(data)); setEditorStatus("Enviando operación a Unity…"); return true; };
             let editorMode = "place";
@@ -578,8 +581,10 @@
             const editorLibrary = document.querySelector(".editor-library"), prefabToggle = document.getElementById("prefabToggle"), prefabCount = document.getElementById("prefabCount");
             prefabToggle.addEventListener("click", () => { const collapsed = editorLibrary.classList.toggle("collapsed"); prefabToggle.setAttribute("aria-expanded", String(!collapsed)); });
             const hideEditorOverlays = () => { transformGizmo.hidden = true; selectionHighlight.hidden = true; };
-            document.getElementById("editorToggle").addEventListener("click", () => { const open = !editorPanel.classList.contains("visible"); editorPanel.classList.toggle("visible", open); editorToggle.textContent = open ? "Cerrar editor" : "Editor escena"; if (open) setEditorMode(editorMode); else hideEditorOverlays(); });
-            document.getElementById("editorClose").addEventListener("click", () => { editorPanel.classList.remove("visible"); editorToggle.textContent = "Editor escena"; hideEditorOverlays(); });
+            const setEditorPanelVisible = open => { const visible=!!open&&viewerCanEdit&&editorReady; editorPanel.classList.toggle("visible",visible); if(visible)setEditorMode(editorMode); else hideEditorOverlays(); };
+            const toggleTopView = () => { if(!viewerCanEdit||!topViewAvailable||!topViewVideo.srcObject)return; topViewVisible=!topViewVisible; topViewPanel.classList.toggle("visible",topViewVisible); if(!topViewVisible){topViewPanel.classList.remove("expanded","pan-mode");topViewView.panMode=false;document.getElementById("topViewPanButton").classList.remove("active");} };
+            document.getElementById("editorToggle").addEventListener("click", () => setEditorPanelVisible(!editorPanel.classList.contains("visible")));
+            document.getElementById("editorClose").addEventListener("click", () => setEditorPanelVisible(false));
             const videoPoint = (event,target=video) => { const content=getVideoContentRect(target); if(!content)return null; const x=(event.clientX-content.left)/content.width,y=1-(event.clientY-content.top)/content.height; return x<0||x>1||y<0||y>1?null:{x,y}; };
             const handleEditorSurfaceClick = (event,target,topView) => { if((topView&&topViewView.panMode)||!sceneControl||sceneControl.readyState!=="open"||!editorPanel.classList.contains("visible"))return; setGizmoView(topView); const p=videoPoint(event,target); if(!p){editorStatus.textContent="Pulsa dentro de la imagen.";return;} if(editorMode==="place"){if(!selectedPrefabId){setEditorStatus("Selecciona un prefab de la biblioteca antes de colocarlo.", "error");return;}sendEditor({type:"object.place",prefabId:selectedPrefabId,x:p.x,y:p.y,topView});}else if(editorMode==="select")sendEditor({type:"object.select",x:p.x,y:p.y,topView});else if(topView&&editorMode==="move")sendEditor({type:"object.move",x:p.x,y:p.y,topView:true}); };
             video.addEventListener("click", event => handleEditorSurfaceClick(event,video,false));
@@ -588,8 +593,10 @@
 
 
             window.addEventListener("keydown",e=>{
-                if(!viewerCanEdit||!editorReady||!editorPanel.classList.contains("visible")||!selectedObjectScreen||!sceneControl||sceneControl.readyState!=="open")return;
                 if(e.target instanceof HTMLElement&&(e.target.isContentEditable||["INPUT","TEXTAREA","SELECT"].includes(e.target.tagName)))return;
+                if(e.key==="F7"){e.preventDefault();if(viewerCanEdit&&editorReady)setEditorPanelVisible(!editorPanel.classList.contains("visible"));return;}
+                if(e.key==="F8"){e.preventDefault();toggleTopView();return;}
+                if(!viewerCanEdit||!editorReady||!editorPanel.classList.contains("visible")||!selectedObjectScreen||!sceneControl||sceneControl.readyState!=="open")return;
                 const moveKeys={ArrowLeft:["x",-1],ArrowRight:["x",1],ArrowUp:["z",1],ArrowDown:["z",-1],PageUp:["y",1],PageDown:["y",-1]};
                 const rotateKeys={q:["y",-1],e:["y",1],r:["x",-1],f:["x",1],t:["z",-1],g:["z",1]};
                 const key=e.key.length===1?e.key.toLowerCase():e.key;
@@ -616,7 +623,9 @@
                     if (isTopViewTrack) {
                         if(!viewerCanEdit){event.track.stop();return;}
                         topViewVideo.srcObject = incomingStream;
-                        topViewPanel.classList.add("visible");
+                        topViewAvailable=true;
+                        event.track.addEventListener("ended",()=>{topViewAvailable=false;topViewVisible=false;topViewPanel.classList.remove("visible","expanded","pan-mode");});
+                        topViewPanel.classList.toggle("visible",topViewVisible);
                         if (streamActive) topViewVideo.play().catch(() => { });
                         else topViewVideo.pause();
                         return;
