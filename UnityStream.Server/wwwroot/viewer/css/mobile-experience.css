@@ -78,11 +78,12 @@
   .topbar { top:12px; left:12px; right:12px; }
   .bottom { left:12px; right:12px; bottom:calc(var(--tablet-nav-height) + var(--tablet-bottom) + 12px); }
   .actions {
-    position:fixed; z-index:44; left:12px; right:12px; bottom:calc(var(--tablet-nav-height) + var(--tablet-bottom) + 12px);
+    display:none !important; position:fixed; z-index:44; left:12px; right:12px; bottom:calc(var(--tablet-nav-height) + var(--tablet-bottom) + 12px);
     width:auto; max-width:none; justify-content:center; flex-wrap:wrap;
     padding:10px; border:1px solid #2a4058; border-radius:14px;
     background:rgba(9,17,29,.96); box-shadow:0 14px 36px #0009;
   }
+  body.mobile-controls-open .actions { display:flex !important; }
   .camera-picker { flex:0 1 190px; }
   .mobile-controls-toggle { display:flex; right:18px; bottom:calc(var(--tablet-nav-height) + var(--tablet-bottom) + 18px); }
   .scene-editor {
