@@ -60,6 +60,20 @@ app.MapPost("/api/devices/{id:guid}/heartbeat",
 
 app.MapGet("/api/devices", (DeviceRegistry registry) => Results.Ok(registry.GetAll()));
 
+app.MapGet("/api/profile/metrics", (DeviceRegistry registry, SignalingBroker broker) =>
+{
+    var snapshot = broker.GetProfileSnapshot();
+    return Results.Ok(new
+    {
+        generatedAtUtc = DateTimeOffset.UtcNow,
+        devices = registry.GetAll(),
+        publishers = snapshot.publishers,
+        viewers = snapshot.viewers
+    });
+});
+
+app.MapGet("/profile", () => Results.Redirect("/profile/index.html"));
+
 app.MapDelete("/api/devices/{id:guid}", (Guid id, DeviceRegistry registry) =>
     registry.Remove(id) ? Results.NoContent() : Results.NotFound());
 
