@@ -68,7 +68,9 @@ app.MapGet("/api/profile/metrics", (DeviceRegistry registry, SignalingBroker bro
         generatedAtUtc = DateTimeOffset.UtcNow,
         devices = registry.GetAll(),
         publishers = snapshot.publishers,
-        viewers = snapshot.viewers
+        viewers = snapshot.viewers,
+        metricsHistory = snapshot.metricsHistory,
+        events = snapshot.events
     });
 });
 
