@@ -273,3 +273,18 @@
 .viewer-scene-touch-controls .touch-control-group[hidden] {
   display:none!important;
 }
+
+
+/* En pantallas táctiles, las acciones del objeto viven en una barra fija
+   en la esquina del viewport y nunca encima del modelo seleccionado. */
+@media (pointer:coarse) {
+  .top-view-viewport .object-actions {
+    top: 10px !important; right: 10px !important; bottom: auto !important; left: auto !important;
+    transform: none !important; z-index: 20; gap: 8px; padding: 7px;
+    touch-action: manipulation; pointer-events: auto;
+  }
+  .top-view-viewport .object-actions .object-action {
+    width: 42px; height: 42px; min-width: 42px; min-height: 42px;
+    touch-action: manipulation;
+  }
+}
