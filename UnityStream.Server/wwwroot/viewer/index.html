@@ -393,6 +393,48 @@
                 flex: 1
             }
         }
+
+        /* Panel de edición: jerarquía visual y controles consistentes */
+        .scene-editor{width:min(360px,calc(100% - 28px));padding:18px;max-height:calc(100% - 132px);border:1px solid #263d52;border-radius:16px;background:linear-gradient(155deg,#101d2cf5,#09121ff5);box-shadow:0 22px 70px #000b,0 0 0 1px #ffffff08 inset;backdrop-filter:blur(20px)}
+        .editor-heading{align-items:flex-start;margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid #26394d}
+        .editor-title-group{display:flex;flex-direction:column;gap:4px}
+        .editor-kicker{color:#6f91a9;font-size:8px;font-weight:800;letter-spacing:.18em}
+        .editor-heading h3{font-size:16px;font-weight:750;letter-spacing:-.025em;text-transform:none}
+        .editor-ready{margin-top:3px;font-size:9px;letter-spacing:.04em}
+        .editor-close{width:30px;height:30px;padding:0;border-radius:9px;background:#172638;font-size:18px;color:#a9bacb}
+        .editor-library{overflow:hidden;margin-bottom:16px;border:1px solid #263b50;border-radius:12px;background:#0b1725}
+        .library-toggle{display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;padding:12px 13px;border:0;border-radius:0;background:transparent;text-align:left;white-space:normal}
+        .library-toggle:hover:not(:disabled){background:#142438;border-color:transparent}
+        .library-toggle-copy{display:flex;min-width:0;flex-direction:column;gap:4px}
+        .editor-section-title{margin:0;color:#dce8f4;font-size:11px;letter-spacing:.015em;text-transform:none}
+        .library-count{color:#7890a7;font-size:9px;font-weight:500}
+        .library-chevron{display:grid;width:25px;height:25px;flex:0 0 25px;place-items:center;border:1px solid #30465c;border-radius:8px;color:#9eb4c8;font-size:16px;transition:transform .18s ease}
+        .editor-library.collapsed .library-chevron{transform:rotate(-90deg)}
+        .editor-library.collapsed .prefab-list{display:none}
+        .prefab-list{max-height:190px;margin:0;padding:0 10px 10px;gap:8px;border-top:1px solid #1d3043}
+        .prefab-item{min-height:55px;padding:8px;border-color:#263b50;border-radius:9px;background:#122033}
+        .prefab-item.active{border-color:#36c2a1;background:linear-gradient(135deg,#123b37,#12302f);box-shadow:0 0 0 1px #36c2a122}
+        .prefab-icon{width:32px;height:32px;flex-basis:32px;border:1px solid #2d4b5c;background:#1a3344}
+        .prefab-name{font-size:10px}
+        .prefab-id{font-size:8px}
+        .editor-control-heading{display:flex;align-items:center;justify-content:space-between;margin:0 1px 8px;color:#dce8f4;font-size:11px;font-weight:750}
+        .editor-control-caption{color:#71879d;font-size:9px;font-weight:500}
+        .editor-tools{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+        .editor-tools button{display:flex;min-width:0;height:62px;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:7px 3px;border:1px solid #2a4056;border-radius:10px;background:#132235;color:#aebfd0;font-size:9px;font-weight:700}
+        .editor-tools button .tool-icon{display:grid;width:25px;height:25px;place-items:center;border-radius:7px;background:#20364b;color:#d4e4f1;font-size:16px;line-height:1}
+        .editor-tools button:hover:not(:disabled){border-color:#52728b;background:#192c41}
+        .editor-tools button.active{border-color:#36c2a1;background:linear-gradient(160deg,#15564e,#123c39);color:#f2fffc;box-shadow:0 0 0 1px #36c2a122}
+        .editor-tools button.active .tool-icon{background:#23776c;color:white}
+        .editor-mode-card{display:flex;align-items:center;gap:10px;margin-top:12px;padding:11px 12px;border:1px solid #263b50;border-radius:10px;background:#101d2c}
+        .mode-indicator{width:8px;height:8px;flex:0 0 8px;border-radius:50%;background:#36c2a1;box-shadow:0 0 12px #36c2a188}
+        .editor-mode-card strong{display:block;color:#e2edf7;font-size:10px}
+        .editor-mode-hint{margin-top:3px;color:#91a5ba;font-size:9px;font-weight:500;line-height:1.45}
+        .scene-editor-status{margin-top:10px;padding:10px 11px;border-color:#2a4054;border-radius:10px;background:#0d1927;font-size:10px}
+        .editor-help{display:flex;gap:7px;margin:12px 1px 0;color:#788fa5;font-size:9px;line-height:1.55}
+        .help-icon{flex:0 0 auto;color:#6f9aab}
+        @media(max-width:760px){.scene-editor{width:min(360px,calc(100% - 16px));padding:14px}.editor-tools button{height:56px;padding:6px 2px;font-size:8px}.editor-tools button .tool-icon{width:23px;height:23px;font-size:15px}}
+        @media(max-width:360px){.editor-tools{gap:4px}.editor-tools button{height:52px;font-size:7px}.editor-tools button .tool-icon{width:21px;height:21px}}
+
     </style>
 </head>
 <body>
@@ -417,14 +459,27 @@
             <div class="live" id="connection"><span class="dot"></span><span id="connectionText">ESPERANDO EMISOR</span></div>
         </div>
         <section class="scene-editor" id="sceneEditor" aria-label="Editor remoto de escena">
-            <div class="editor-heading"><div><h3>EDITOR DE ESCENA</h3><div class="editor-ready">Unity conectado</div></div><button class="editor-close" id="editorClose" type="button" aria-label="Cerrar editor">×</button></div>
-            <div class="editor-section-title">Biblioteca de prefabs</div>
-            <div class="prefab-list" id="prefabList" role="listbox" aria-label="Prefabs disponibles"><div class="prefab-empty">Esperando catálogo de Unity…</div></div>
-            <div class="editor-tools" role="group" aria-label="Herramientas del editor"><button id="editorPlace" class="active" type="button" disabled>＋ Colocar</button><button id="editorSelect" type="button" disabled>⌖ Seleccionar</button><button id="editorMove" type="button" disabled>↔ Mover</button></div>
-            <div class="editor-mode-hint">Usa las flechas para mover y los anillos para rotar, como en Unity.</div>
-            <div class="editor-mode-hint" id="editorModeHint">Modo colocar · Pulsa una superficie en la imagen.</div>
+            <div class="editor-heading">
+                <div class="editor-title-group"><span class="editor-kicker">UNITYSTREAM STUDIO</span><h3>Editor de escena</h3><div class="editor-ready">Unity conectado</div></div>
+                <button class="editor-close" id="editorClose" type="button" aria-label="Cerrar editor">×</button>
+            </div>
+            <div class="editor-library">
+                <button class="library-toggle" id="prefabToggle" type="button" aria-expanded="true" aria-controls="prefabList">
+                    <span class="library-toggle-copy"><span class="editor-section-title">Biblioteca de prefabs</span><span class="library-count" id="prefabCount">Selecciona un elemento para colocarlo</span></span>
+                    <span class="library-chevron" aria-hidden="true">⌄</span>
+                </button>
+                <div class="prefab-list" id="prefabList" role="listbox" aria-label="Prefabs disponibles"><div class="prefab-empty">Esperando catálogo de Unity…</div></div>
+            </div>
+            <div class="editor-control-heading"><span>Herramientas</span><span class="editor-control-caption">Transformación</span></div>
+            <div class="editor-tools" role="group" aria-label="Herramientas del editor">
+                <button id="editorPlace" class="active" type="button" disabled><span class="tool-icon">＋</span><span>Colocar</span></button>
+                <button id="editorSelect" type="button" disabled><span class="tool-icon">⌖</span><span>Seleccionar</span></button>
+                <button id="editorMove" type="button" disabled><span class="tool-icon">↔</span><span>Mover</span></button>
+                <button id="editorRotate" type="button" disabled><span class="tool-icon">⟳</span><span>Rotar</span></button>
+            </div>
+            <div class="editor-mode-card"><span class="mode-indicator"></span><div><strong id="editorModeTitle">Modo colocar</strong><div class="editor-mode-hint" id="editorModeHint">Pulsa una superficie en la imagen para colocar el prefab.</div></div></div>
             <div class="scene-editor-status" id="editorStatus" role="status" aria-live="polite">Conecta con Unity para habilitar el editor.</div>
-            <p class="editor-help">Los objetos creados aquí son temporales durante la sesión. Para seleccionar o mover, pulsa un objeto que hayas colocado con este editor.</p>
+            <p class="editor-help"><span class="help-icon">ⓘ</span> Los cambios son temporales durante la sesión. Selecciona objetos creados con este editor para moverlos o rotarlos.</p>
         </section>
         <div class="overlay"><div style="display:flex;flex-direction:column;align-items:center;gap:14px"><div class="message" id="message">Esperando al emisor Unity…</div><button id="playButton" class="play-button" type="button"><span class="play-icon">▶</span> REPRODUCIR VÍDEO</button></div></div>
         <div class="bottom">
@@ -484,21 +539,23 @@
             const flushIce = async () => { if (!peer?.remoteDescription) return; for (const candidate of pendingIce.splice(0)) await peer.addIceCandidate(candidate); };
             const editorPanel = document.getElementById("sceneEditor"), prefabList = document.getElementById("prefabList"), editorStatus = document.getElementById("editorStatus"), selectionHighlight = document.getElementById("selectionHighlight");
             let selectedPrefabId = ""; let selectedObjectScreen = null; const transformGizmo = document.getElementById("transformGizmo");
-            const editorButtons = ["editorPlace","editorSelect","editorMove"].map(id => document.getElementById(id));
+            const editorButtons = ["editorPlace","editorSelect","editorMove","editorRotate"].map(id => document.getElementById(id));
             const editorToggle = document.getElementById("editorToggle");
             const setEditorEnabled = enabled => { editorReady = !!enabled; clearTimeout(editorCheckTimer); editorCheckTimer = null; editorButtons.forEach(b => b.disabled = !editorReady); prefabList.querySelectorAll(".prefab-item").forEach(b => b.disabled = !editorReady); transformGizmo.hidden = !editorReady || !selectedObjectScreen; editorToggle.disabled = !editorReady; editorToggle.hidden = !editorReady; editorToggle.textContent = editorPanel.classList.contains("visible") ? "Cerrar editor" : "Editor escena"; if (!editorReady) { editorPanel.classList.remove("visible"); editorToggle.textContent = "Editor escena"; } };
             const setEditorStatus = (text, state = "") => { editorStatus.textContent = text; editorStatus.className = "scene-editor-status" + (state ? " " + state : ""); };
             const sendEditor = data => { if ((!editorReady && data.type !== "editor.list") || !sceneControl || sceneControl.readyState !== "open") { setEditorStatus("La conexión del editor se perdió. Espera a que Unity vuelva a estar disponible.", "error"); setEditorEnabled(false); return false; } sceneControl.send(JSON.stringify(data)); setEditorStatus("Enviando operación a Unity…"); return true; };
             let editorMode = "place";
             const modeHint = document.getElementById("editorModeHint");
-            const setEditorMode = mode => { editorMode = mode; editorButtons.forEach(b => b.classList.toggle("active", b.id === "editor" + mode[0].toUpperCase() + mode.slice(1))); document.getElementById("player").className = "player editor-" + mode + "-mode"; modeHint.textContent = mode === "place" ? "Modo colocar · Pulsa una superficie en la imagen." : mode === "select" ? "Modo seleccionar · Pulsa un objeto creado por el editor." : mode === "rotate" ? "Modo rotar · Arrastra los anillos de colores." : "Modo mover · Arrastra las flechas de colores."; setEditorStatus(mode === "place" ? "Elige un prefab y haz clic en el terreno." : mode === "select" ? "Haz clic sobre un objeto editable para seleccionarlo." : mode === "rotate" ? "Arrastra un anillo para rotar el objeto seleccionado." : "Arrastra una flecha para mover el objeto sobre ese eje."); if(selectedObjectScreen) placeGizmo(selectedObjectScreen.x,selectedObjectScreen.y); };
+            const setEditorMode = mode => { editorMode = mode; editorButtons.forEach(b => b.classList.toggle("active", b.id === "editor" + mode[0].toUpperCase() + mode.slice(1))); document.getElementById("player").className = "player editor-" + mode + "-mode"; document.getElementById("editorModeTitle").textContent = "Modo " + (mode === "place" ? "colocar" : mode === "select" ? "seleccionar" : mode === "rotate" ? "rotar" : "mover"); modeHint.textContent = mode === "place" ? "Pulsa una superficie en la imagen para colocar el prefab." : mode === "select" ? "Pulsa un objeto creado por el editor para seleccionarlo." : mode === "rotate" ? "Arrastra los anillos de colores para rotar el objeto." : "Arrastra las flechas de colores para mover el objeto."; setEditorStatus(mode === "place" ? "Elige un prefab y haz clic en el terreno." : mode === "select" ? "Haz clic sobre un objeto editable para seleccionarlo." : mode === "rotate" ? "Arrastra un anillo para rotar el objeto seleccionado." : "Arrastra una flecha para mover el objeto sobre ese eje."); if(selectedObjectScreen) placeGizmo(selectedObjectScreen.x,selectedObjectScreen.y); };
             editorButtons[0].addEventListener("click", () => { placeGizmo(); setEditorMode("place"); }); editorButtons[1].addEventListener("click", () => { placeGizmo(); setEditorMode("select"); }); editorButtons[2].addEventListener("click", () => setEditorMode("move"));
-            const rotateModeButton = document.createElement("button"); rotateModeButton.type="button"; rotateModeButton.id="editorRotate"; rotateModeButton.textContent="⟳ Rotar"; rotateModeButton.disabled=true; document.getElementById("editorMove").after(rotateModeButton); editorButtons.push(rotateModeButton); rotateModeButton.addEventListener("click",()=>setEditorMode("rotate"));
+            document.getElementById("editorRotate").addEventListener("click",()=>setEditorMode("rotate"));
             prefabList.addEventListener("click", event => { const item = event.target.closest(".prefab-item"); if (!item || item.disabled) return; selectedPrefabId = item.dataset.prefabId; prefabList.querySelectorAll(".prefab-item").forEach(b => { const active = b === item; b.classList.toggle("active", active); b.setAttribute("aria-selected", String(active)); }); setEditorMode("place"); });
             const getVideoContentRect = () => { const r=video.getBoundingClientRect(); if(!video.videoWidth||!video.videoHeight)return null; const scale=(fitMode==="cover"?Math.max:Math.min)(r.width/video.videoWidth,r.height/video.videoHeight),w=video.videoWidth*scale,h=video.videoHeight*scale; return {left:r.left+(r.width-w)/2,top:r.top+(r.height-h)/2,width:w,height:h}; };
             const positionOverlay = (element,x,y,w=0,h=0) => { const content=getVideoContentRect(); if(!content){element.hidden=true;return;} const host=player.getBoundingClientRect(); element.style.left=(content.left-host.left+x*content.width)+"px"; element.style.top=(content.top-host.top+(1-y)*content.height)+"px"; if(w)element.style.width=(w*content.width)+"px"; if(h)element.style.height=(h*content.height)+"px"; };
             const placeGizmo = (x, y, d = null) => { selectedObjectScreen = Number.isFinite(x) && Number.isFinite(y) && x>=0 && x<=1 && y>=0 && y<=1 ? {x,y} : null; if (!selectedObjectScreen || !editorReady || !editorPanel.classList.contains("visible") || editorMode === "place" || editorMode === "select") { transformGizmo.hidden = true; return; } positionOverlay(transformGizmo,x,y); if(d){transformGizmo.style.setProperty("--axis-angle-x",(d.axisXAngle||0)+"deg");transformGizmo.style.setProperty("--axis-angle-y",(d.axisYAngle??-90)+"deg");transformGizmo.style.setProperty("--axis-angle-z",(d.axisZAngle??35)+"deg");} transformGizmo.hidden=false; transformGizmo.classList.toggle("rotate-mode",editorMode==="rotate"); };
             const placeSelectionHighlight = d => { if(!(d.screenWidth>0&&d.screenHeight>0&&d.screenLeft>=0&&d.screenTop>=0&&d.screenLeft+d.screenWidth<=1.001&&d.screenTop+d.screenHeight<=1.001)){selectionHighlight.hidden=true;return;} positionOverlay(selectionHighlight,d.screenLeft+d.screenWidth/2,1-(d.screenTop+d.screenHeight/2),d.screenWidth,d.screenHeight); selectionHighlight.hidden=false; };
+            const editorLibrary = document.querySelector(".editor-library"), prefabToggle = document.getElementById("prefabToggle"), prefabCount = document.getElementById("prefabCount");
+            prefabToggle.addEventListener("click", () => { const collapsed = editorLibrary.classList.toggle("collapsed"); prefabToggle.setAttribute("aria-expanded", String(!collapsed)); });
             document.getElementById("editorToggle").addEventListener("click", () => { const open = !editorPanel.classList.contains("visible"); editorPanel.classList.toggle("visible", open); editorToggle.textContent = open ? "Cerrar editor" : "Editor escena"; if (open) setEditorMode(editorMode); });
             document.getElementById("editorClose").addEventListener("click", () => { editorPanel.classList.remove("visible"); editorToggle.textContent = "Editor escena"; });
             const videoPoint = event => { const content=getVideoContentRect(); if(!content)return null; const x=(event.clientX-content.left)/content.width,y=1-(event.clientY-content.top)/content.height; return x<0||x>1||y<0||y>1?null:{x,y}; };
@@ -514,7 +571,7 @@
                     sceneControl.onclose=()=>{setEditorEnabled(false);setEditorStatus("Se perdió el canal de edición. Esperando reconexión.", "error");};
                     sceneControl.onerror=()=>{setEditorEnabled(false);setEditorStatus("Error en el canal de edición.", "error");};
                     sceneControl.onmessage=e=>{let d;try{d=JSON.parse(e.data)}catch{return;}
-                        if(d.type==="editor.prefabs"){setEditorEnabled(true);prefabList.replaceChildren();selectedPrefabId="";if(d.items?.length){(d.items||[]).forEach((item,index)=>{const button=document.createElement("button");button.type="button";button.className="prefab-item";button.dataset.prefabId=item.id;button.disabled=!editorReady;button.setAttribute("role","option");button.setAttribute("aria-selected","false");button.innerHTML='<span class="prefab-icon" aria-hidden="true">⬡</span><span class="prefab-copy"><span class="prefab-name"></span><span class="prefab-id"></span></span>';button.querySelector(".prefab-name").textContent=item.name||"Prefab";button.querySelector(".prefab-id").textContent=item.id;prefabList.appendChild(button);if(index===0)button.click();});}else{const empty=document.createElement("div");empty.className="prefab-empty";empty.textContent="No hay prefabs permitidos. Añádelos en UnityStreamRemoteSceneEditor.";prefabList.appendChild(empty);}setEditorStatus(d.items?.length?"Editor listo. Selecciona una superficie para colocar el prefab.":"Editor activo, pero no hay prefabs permitidos.",d.items?.length?"success":"");}
+                        if(d.type==="editor.prefabs"){setEditorEnabled(true);prefabList.replaceChildren();selectedPrefabId="";prefabCount.textContent=(d.items?.length||0)+" prefabs disponibles";if(d.items?.length){(d.items||[]).forEach((item,index)=>{const button=document.createElement("button");button.type="button";button.className="prefab-item";button.dataset.prefabId=item.id;button.disabled=!editorReady;button.setAttribute("role","option");button.setAttribute("aria-selected","false");button.innerHTML='<span class="prefab-icon" aria-hidden="true">⬡</span><span class="prefab-copy"><span class="prefab-name"></span><span class="prefab-id"></span></span>';button.querySelector(".prefab-name").textContent=item.name||"Prefab";button.querySelector(".prefab-id").textContent=item.id;prefabList.appendChild(button);if(index===0)button.click();});}else{const empty=document.createElement("div");empty.className="prefab-empty";empty.textContent="No hay prefabs permitidos. Añádelos en UnityStreamRemoteSceneEditor.";prefabList.appendChild(empty);}setEditorStatus(d.items?.length?"Editor listo. Selecciona una superficie para colocar el prefab.":"Editor activo, pero no hay prefabs permitidos.",d.items?.length?"success":"");}
                         else if(d.type?.startsWith("object.")){if(d.success&&d.objectId){placeSelectionHighlight(d);if(d.screenX>=0&&d.screenX<=1&&d.screenY>=0&&d.screenY<=1)placeGizmo(d.screenX,d.screenY,d);}else if(d.type==="object.selected"&&!d.success){selectedObjectScreen=null;transformGizmo.hidden=true;selectionHighlight.hidden=true;}setEditorStatus(d.message||(d.success?"Operación completada.":"No se pudo completar."),d.success?"success":"error");}
                     };
                 };
