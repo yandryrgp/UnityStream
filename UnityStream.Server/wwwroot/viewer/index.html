@@ -4,7 +4,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="dark">
-    <title>UnityStream · Reproductor</title>
+    <title>Streaming Unity · Transmisión</title>
+    <link rel="stylesheet" href="css/viewer-shell.css">
     <style>
         :root {
             font-family: Inter,"Segoe UI",Arial,sans-serif;
@@ -447,6 +448,20 @@
     </style>
 </head>
 <body>
+    <nav class="viewer-navigation" id="viewerNavigation" aria-label="Navegación principal">
+        <div class="viewer-brand" aria-label="Streaming Unity"><span class="viewer-brand-mark">▶</span><span class="viewer-brand-name">STREAMING<br>UNITY</span></div>
+        <button class="viewer-nav-item active" id="navTransmission" type="button" aria-current="page">
+            <span class="viewer-nav-icon">⌂</span><span class="viewer-nav-label">Transmisión</span>
+        </button>
+        <button class="viewer-nav-item" id="navEditor" type="button" aria-pressed="false" hidden disabled>
+            <span class="viewer-nav-icon">◇</span><span class="viewer-nav-label">Editor</span>
+        </button>
+        <button class="viewer-nav-item" id="navTopView" type="button" aria-pressed="false" hidden disabled>
+            <span class="viewer-nav-icon">▦</span><span class="viewer-nav-label">Planta</span>
+        </button>
+        <div class="viewer-nav-spacer"></div>
+        <span class="viewer-nav-footer">UNITY 6</span>
+    </nav>
     <main class="player" id="player">
         <video id="remoteVideo" autoplay playsinline></video>
         <div class="top-view-panel" id="topViewPanel">
@@ -550,7 +565,7 @@
             const closePeer = () => {
                 stopStats();
                 selectionHighlight.hidden=true; transformGizmo.hidden=true; selectedObjectScreen=null;
-                topViewAvailable=false; topViewVisible=false; topViewPanel.classList.remove("visible","expanded","pan-mode");
+                topViewAvailable=false; topViewVisible=false; const navTopView=document.getElementById("navTopView"); navTopView.disabled=true; navTopView.classList.remove("active"); navTopView.setAttribute("aria-pressed","false"); topViewPanel.classList.remove("visible","expanded","pan-mode");
                 if (peer) { peer.onicecandidate = null; peer.ontrack = null; peer.onconnectionstatechange = null; peer.oniceconnectionstatechange = null; peer.ondatachannel = null; peer.close(); peer = null; }
                 sceneControl = null; setEditorEnabled(false);
                 pendingIce = []; video.srcObject = null; topViewVideo.srcObject = null; topViewPanel.classList.remove("visible"); receivedVideoTracks = 0; lastNetworkLost = null; lastNetworkReceived = null; lastNetworkReport = 0;
@@ -560,8 +575,8 @@
             let selectedPrefabId = ""; let selectedObjectScreen = null; const transformGizmo = document.getElementById("transformGizmo");
             const editorButtons = ["editorPlace","editorSelect"].map(id => document.getElementById(id));
             const editorToggle = document.getElementById("editorToggle");
-            const setEditorEnabled = enabled => { editorReady = !!enabled; clearTimeout(editorCheckTimer); editorCheckTimer = null; editorButtons.forEach(b => b.disabled = !editorReady); prefabList.querySelectorAll(".prefab-item").forEach(b => b.disabled = !editorReady); transformGizmo.hidden = !editorReady || !selectedObjectScreen; editorToggle.disabled = true; editorToggle.hidden = true; if (!editorReady) { editorPanel.classList.remove("visible"); hideEditorOverlays(); } };
-            const setViewerPermissions = canEdit => { viewerCanEdit=!!canEdit; if(!viewerCanEdit){editorPanel.classList.remove("visible");setEditorEnabled(false);topViewAvailable=false;topViewVisible=false;topViewPanel.classList.remove("visible","expanded","pan-mode");topViewVideo.srcObject=null;} };
+            const setEditorEnabled = enabled => { editorReady = !!enabled; clearTimeout(editorCheckTimer); editorCheckTimer = null; editorButtons.forEach(b => b.disabled = !editorReady); prefabList.querySelectorAll(".prefab-item").forEach(b => b.disabled = !editorReady); transformGizmo.hidden = !editorReady || !selectedObjectScreen; editorToggle.disabled = true; editorToggle.hidden = true; const navEditor=document.getElementById("navEditor"); navEditor.disabled=!editorReady; if (!editorReady) { editorPanel.classList.remove("visible"); navEditor.classList.remove("active"); navEditor.setAttribute("aria-pressed","false"); hideEditorOverlays(); } };
+            const setViewerPermissions = canEdit => { viewerCanEdit=!!canEdit; const navEditor=document.getElementById("navEditor"),navTopView=document.getElementById("navTopView"); navEditor.hidden=!viewerCanEdit; navTopView.hidden=!viewerCanEdit; if(!viewerCanEdit){editorPanel.classList.remove("visible");navEditor.classList.remove("active");navEditor.setAttribute("aria-pressed","false");navTopView.classList.remove("active");navTopView.setAttribute("aria-pressed","false");navTopView.disabled=true;setEditorEnabled(false);topViewAvailable=false;topViewVisible=false;topViewPanel.classList.remove("visible","expanded","pan-mode");topViewVideo.srcObject=null;} };
             const setEditorStatus = (text, state = "") => { editorStatus.textContent = text; editorStatus.className = "scene-editor-status" + (state ? " " + state : ""); };
             const sendEditor = data => { if ((!editorReady && data.type !== "editor.list") || !sceneControl || sceneControl.readyState !== "open") { setEditorStatus("La conexión del editor se perdió. Espera a que Unity vuelva a estar disponible.", "error"); setEditorEnabled(false); return false; } sceneControl.send(JSON.stringify(data)); setEditorStatus("Enviando operación a Unity…"); return true; };
             let editorMode = "place";
@@ -581,7 +596,7 @@
             const editorLibrary = document.querySelector(".editor-library"), prefabToggle = document.getElementById("prefabToggle"), prefabCount = document.getElementById("prefabCount");
             prefabToggle.addEventListener("click", () => { const collapsed = editorLibrary.classList.toggle("collapsed"); prefabToggle.setAttribute("aria-expanded", String(!collapsed)); });
             const hideEditorOverlays = () => { transformGizmo.hidden = true; selectionHighlight.hidden = true; };
-            const setEditorPanelVisible = open => { const visible=!!open&&viewerCanEdit&&editorReady; editorPanel.classList.toggle("visible",visible); if(visible)setEditorMode(editorMode); else hideEditorOverlays(); };
+            const setEditorPanelVisible = open => { const visible=!!open&&viewerCanEdit&&editorReady; editorPanel.classList.toggle("visible",visible); const navEditor=document.getElementById("navEditor"); navEditor.classList.toggle("active",visible); navEditor.setAttribute("aria-pressed",String(visible)); if(visible)setEditorMode(editorMode); else hideEditorOverlays(); };
             const setTopViewReceiving = active => {
                 if (!viewerCanEdit || !topViewAvailable || !topViewVideo.srcObject) return;
                 send({ type: active ? "top_view_resume" : "top_view_pause", targetId: publisherId });
@@ -595,9 +610,13 @@
                 if(!viewerCanEdit||!topViewAvailable||!topViewVideo.srcObject)return;
                 topViewVisible=!topViewVisible;
                 topViewPanel.classList.toggle("visible",topViewVisible);
+                const navTopView=document.getElementById("navTopView"); navTopView.classList.toggle("active",topViewVisible); navTopView.setAttribute("aria-pressed",String(topViewVisible));
                 setTopViewReceiving(topViewVisible);
                 if(!topViewVisible){topViewPanel.classList.remove("expanded","pan-mode");topViewView.panMode=false;document.getElementById("topViewPanButton").classList.remove("active");}
             };
+            document.getElementById("navTransmission").addEventListener("click",()=>{setEditorPanelVisible(false);});
+            document.getElementById("navEditor").addEventListener("click",()=>setEditorPanelVisible(!editorPanel.classList.contains("visible")));
+            document.getElementById("navTopView").addEventListener("click",toggleTopView);
             document.getElementById("editorToggle").addEventListener("click", () => setEditorPanelVisible(!editorPanel.classList.contains("visible")));
             document.getElementById("editorClose").addEventListener("click", () => setEditorPanelVisible(false));
             const videoPoint = (event,target=video) => { const content=getVideoContentRect(target); if(!content)return null; const x=(event.clientX-content.left)/content.width,y=1-(event.clientY-content.top)/content.height; return x<0||x>1||y<0||y>1?null:{x,y}; };
@@ -639,7 +658,8 @@
                         if(!viewerCanEdit){event.track.stop();return;}
                         topViewVideo.srcObject = incomingStream;
                         topViewAvailable=true;
-                        event.track.addEventListener("ended",()=>{topViewAvailable=false;topViewVisible=false;topViewPanel.classList.remove("visible","expanded","pan-mode");});
+                        document.getElementById("navTopView").disabled=false;
+                        event.track.addEventListener("ended",()=>{topViewAvailable=false;topViewVisible=false;const navTopView=document.getElementById("navTopView");navTopView.disabled=true;navTopView.classList.remove("active");navTopView.setAttribute("aria-pressed","false");topViewPanel.classList.remove("visible","expanded","pan-mode");});
                         topViewPanel.classList.toggle("visible",topViewVisible);
                         // La vista inicia detenida: Unity libera su captura hasta que el usuario pulse F8.
                         setTopViewReceiving(topViewVisible && streamActive);
