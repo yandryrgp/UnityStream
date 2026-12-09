@@ -249,3 +249,6 @@
 /* Gestos táctiles de la cámara real de la vista en planta. */
 .top-view-viewport{touch-action:none;overscroll-behavior:contain;-webkit-user-select:none;user-select:none}
 .top-view-viewport video{pointer-events:none}
+
+/* En tablets y móviles el zoom de planta se realiza con pellizco; los botones quedan para PC. */
+@media (pointer:coarse){#topViewZoomIn,#topViewZoomOut{display:none!important}}
