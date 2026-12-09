@@ -52,6 +52,10 @@
                 visibility: hidden
             }
 
+        .top-view-panel{position:absolute;z-index:3;right:18px;bottom:92px;width:min(34vw,460px);height:min(34vh,270px);min-width:210px;min-height:135px;overflow:hidden;border:1px solid #36c2a1;border-radius:13px;background:#07101b;box-shadow:0 16px 42px #000b;display:none}
+        .top-view-panel.visible{display:block}.top-view-panel>span{position:absolute;z-index:1;top:8px;left:9px;padding:5px 8px;border:1px solid #355064;border-radius:6px;background:#091522dd;color:#bceee2;font-size:9px;font-weight:800;letter-spacing:.12em;pointer-events:none}
+        #topViewVideo{display:block;width:100%;height:100%;object-fit:contain;background:#080e16;cursor:crosshair}
+        @media(max-width:760px){.top-view-panel{right:9px;bottom:142px;width:42vw;height:25vh;min-width:150px;min-height:105px}}
         .topbar {
             position: absolute;
             z-index: 2;
@@ -440,6 +444,7 @@
 <body>
     <main class="player" id="player">
         <video id="remoteVideo" autoplay playsinline></video>
+        <div class="top-view-panel" id="topViewPanel"><span>VISTA DE PLANTA · ORTOGRÁFICA</span><video id="topViewVideo" autoplay playsinline muted></video></div>
         <div id="selectionHighlight" class="selection-highlight" hidden aria-hidden="true"></div>
         <div id="transformGizmo" class="transform-gizmo" hidden aria-label="Controles de transformación">
             <div class="gizmo-move" id="gizmoMove" aria-label="Mover por eje">
@@ -509,7 +514,7 @@
     <script>
         (() => {
             const deviceId = new URLSearchParams(location.search).get("deviceId");
-            const message = document.getElementById("message"), video = document.getElementById("remoteVideo"), playButton = document.getElementById("playButton");
+            const message = document.getElementById("message"), video = document.getElementById("remoteVideo"), topViewVideo = document.getElementById("topViewVideo"), topViewPanel = document.getElementById("topViewPanel"), playButton = document.getElementById("playButton");
             const connection = document.getElementById("connection"), connectionText = document.getElementById("connectionText");
             const statsPanel = document.getElementById("stats"), cameraSelect = document.getElementById("cameraSelect"), qualitySelect = document.getElementById("qualitySelect"), fullscreenButton = document.getElementById("fullscreenButton");
             let socket = null, peer = null, publisherId = null, sceneControl = null, editorCheckTimer = null, editorReady = false, pendingIce = [], statsTimer = null, lastStats = null, fitMode = "contain", lastNetworkReport = 0, lastNetworkLost = null, lastNetworkReceived = null, parentClientCount = null, streamActive = true;
@@ -534,7 +539,7 @@
                 selectionHighlight.hidden=true; transformGizmo.hidden=true; selectedObjectScreen=null;
                 if (peer) { peer.onicecandidate = null; peer.ontrack = null; peer.onconnectionstatechange = null; peer.oniceconnectionstatechange = null; peer.ondatachannel = null; peer.close(); peer = null; }
                 sceneControl = null; setEditorEnabled(false);
-                pendingIce = []; video.srcObject = null; lastNetworkLost = null; lastNetworkReceived = null; lastNetworkReport = 0;
+                pendingIce = []; video.srcObject = null; topViewVideo.srcObject = null; topViewPanel.classList.remove("visible"); lastNetworkLost = null; lastNetworkReceived = null; lastNetworkReport = 0;
             };
             const flushIce = async () => { if (!peer?.remoteDescription) return; for (const candidate of pendingIce.splice(0)) await peer.addIceCandidate(candidate); };
             const editorPanel = document.getElementById("sceneEditor"), prefabList = document.getElementById("prefabList"), editorStatus = document.getElementById("editorStatus"), selectionHighlight = document.getElementById("selectionHighlight");
@@ -550,7 +555,7 @@
             editorButtons[0].addEventListener("click", () => { placeGizmo(); setEditorMode("place"); }); editorButtons[1].addEventListener("click", () => { placeGizmo(); setEditorMode("select"); }); editorButtons[2].addEventListener("click", () => setEditorMode("move"));
             document.getElementById("editorRotate").addEventListener("click",()=>setEditorMode("rotate"));
             prefabList.addEventListener("click", event => { const item = event.target.closest(".prefab-item"); if (!item || item.disabled) return; selectedPrefabId = item.dataset.prefabId; prefabList.querySelectorAll(".prefab-item").forEach(b => { const active = b === item; b.classList.toggle("active", active); b.setAttribute("aria-selected", String(active)); }); setEditorMode("place"); });
-            const getVideoContentRect = () => { const r=video.getBoundingClientRect(); if(!video.videoWidth||!video.videoHeight)return null; const scale=(fitMode==="cover"?Math.max:Math.min)(r.width/video.videoWidth,r.height/video.videoHeight),w=video.videoWidth*scale,h=video.videoHeight*scale; return {left:r.left+(r.width-w)/2,top:r.top+(r.height-h)/2,width:w,height:h}; };
+            const getVideoContentRect = (target=video) => { const r=target.getBoundingClientRect(); if(!target.videoWidth||!target.videoHeight)return null; const scale=(fitMode==="cover"?Math.max:Math.min)(r.width/target.videoWidth,r.height/target.videoHeight),w=target.videoWidth*scale,h=target.videoHeight*scale; return {left:r.left+(r.width-w)/2,top:r.top+(r.height-h)/2,width:w,height:h}; };
             const positionOverlay = (element,x,y,w=0,h=0) => { const content=getVideoContentRect(); if(!content){element.hidden=true;return;} const host=player.getBoundingClientRect(); element.style.left=(content.left-host.left+x*content.width)+"px"; element.style.top=(content.top-host.top+(1-y)*content.height)+"px"; if(w)element.style.width=(w*content.width)+"px"; if(h)element.style.height=(h*content.height)+"px"; };
             const placeGizmo = (x, y, d = null) => { selectedObjectScreen = Number.isFinite(x) && Number.isFinite(y) && x>=0 && x<=1 && y>=0 && y<=1 ? {x,y} : null; if (!selectedObjectScreen || !editorReady || !editorPanel.classList.contains("visible") || editorMode === "place" || editorMode === "select") { transformGizmo.hidden = true; return; } positionOverlay(transformGizmo,x,y); if(d){transformGizmo.style.setProperty("--axis-angle-x",(d.axisXAngle||0)+"deg");transformGizmo.style.setProperty("--axis-angle-y",(d.axisYAngle??-90)+"deg");transformGizmo.style.setProperty("--axis-angle-z",(d.axisZAngle??35)+"deg");} transformGizmo.hidden=false; transformGizmo.classList.toggle("rotate-mode",editorMode==="rotate"); };
             const placeSelectionHighlight = d => { if(!(d.screenWidth>0&&d.screenHeight>0&&d.screenLeft>=0&&d.screenTop>=0&&d.screenLeft+d.screenWidth<=1.001&&d.screenTop+d.screenHeight<=1.001)){selectionHighlight.hidden=true;return;} positionOverlay(selectionHighlight,d.screenLeft+d.screenWidth/2,1-(d.screenTop+d.screenHeight/2),d.screenWidth,d.screenHeight); selectionHighlight.hidden=false; };
@@ -558,8 +563,10 @@
             prefabToggle.addEventListener("click", () => { const collapsed = editorLibrary.classList.toggle("collapsed"); prefabToggle.setAttribute("aria-expanded", String(!collapsed)); });
             document.getElementById("editorToggle").addEventListener("click", () => { const open = !editorPanel.classList.contains("visible"); editorPanel.classList.toggle("visible", open); editorToggle.textContent = open ? "Cerrar editor" : "Editor escena"; if (open) setEditorMode(editorMode); });
             document.getElementById("editorClose").addEventListener("click", () => { editorPanel.classList.remove("visible"); editorToggle.textContent = "Editor escena"; });
-            const videoPoint = event => { const content=getVideoContentRect(); if(!content)return null; const x=(event.clientX-content.left)/content.width,y=1-(event.clientY-content.top)/content.height; return x<0||x>1||y<0||y>1?null:{x,y}; };
-            video.addEventListener("click", event => { if(!sceneControl||sceneControl.readyState!=="open"||!editorPanel.classList.contains("visible"))return; const p=videoPoint(event); if(!p){editorStatus.textContent="Pulsa dentro de la imagen.";return;} if(editorMode==="place"){if(!selectedPrefabId){setEditorStatus("Selecciona un prefab de la biblioteca antes de colocarlo.", "error");return;}sendEditor({type:"object.place",prefabId:selectedPrefabId,x:p.x,y:p.y});}else if(editorMode==="select")sendEditor({type:"object.select",x:p.x,y:p.y}); });
+            const videoPoint = (event,target=video) => { const content=getVideoContentRect(target); if(!content)return null; const x=(event.clientX-content.left)/content.width,y=1-(event.clientY-content.top)/content.height; return x<0||x>1||y<0||y>1?null:{x,y}; };
+            const handleEditorSurfaceClick = (event,target,topView) => { if(!sceneControl||sceneControl.readyState!=="open"||!editorPanel.classList.contains("visible"))return; const p=videoPoint(event,target); if(!p){editorStatus.textContent="Pulsa dentro de la imagen.";return;} if(editorMode==="place"){if(!selectedPrefabId){setEditorStatus("Selecciona un prefab de la biblioteca antes de colocarlo.", "error");return;}sendEditor({type:"object.place",prefabId:selectedPrefabId,x:p.x,y:p.y,topView});}else if(editorMode==="select")sendEditor({type:"object.select",x:p.x,y:p.y,topView});else if(topView&&editorMode==="move")sendEditor({type:"object.move",x:p.x,y:p.y,topView:true}); };
+            video.addEventListener("click", event => handleEditorSurfaceClick(event,video,false));
+            topViewVideo.addEventListener("click", event => handleEditorSurfaceClick(event,topViewVideo,true));
             let gizmoDrag=null; const gizmoPointerDown=e=>{const handle=e.target.closest("[data-axis]");if(!handle||transformGizmo.hidden)return;e.preventDefault();e.stopPropagation();const axis=handle.dataset.axis,isRotate=handle.classList.contains("rotation-handle"),cx=parseFloat(transformGizmo.style.left)+player.getBoundingClientRect().left,cy=parseFloat(transformGizmo.style.top)+player.getBoundingClientRect().top;gizmoDrag={axis,isRotate,lastAngle:Math.atan2(e.clientY-cy,e.clientX-cx),pointerId:e.pointerId};handle.setPointerCapture?.(e.pointerId);};
             transformGizmo.addEventListener("pointerdown",gizmoPointerDown);window.addEventListener("pointermove",e=>{if(!gizmoDrag)return;const content=getVideoContentRect();if(!content)return;const x=(e.clientX-content.left)/content.width,y=1-(e.clientY-content.top)/content.height;if(gizmoDrag.isRotate){const cx=parseFloat(transformGizmo.style.left)+player.getBoundingClientRect().left,cy=parseFloat(transformGizmo.style.top)+player.getBoundingClientRect().top,angle=Math.atan2(e.clientY-cy,e.clientX-cx);let delta=(angle-gizmoDrag.lastAngle)*180/Math.PI;if(delta>180)delta-=360;if(delta<-180)delta+=360;gizmoDrag.lastAngle=angle;if(Math.abs(delta)>.2)sendEditor({type:"object.rotate",axis:gizmoDrag.axis,degrees:delta});}else if(x>=0&&x<=1&&y>=0&&y<=1)sendEditor({type:"object.move",axis:gizmoDrag.axis,x,y});});window.addEventListener("pointerup",()=>gizmoDrag=null);window.addEventListener("pointercancel",()=>gizmoDrag=null);
             const createPeer = () => {
@@ -576,8 +583,16 @@
                     };
                 };
                 peer.ontrack = event => {
-                    video.srcObject = event.streams[0] || new MediaStream([event.track]);
-                    if (!streamActive) { stopStats(); video.pause(); report("Transmisión pausada por este espectador.", "paused"); return; }
+                    const incomingStream = event.streams[0] || new MediaStream([event.track]);
+                    if (event.transceiver?.mid === "1") {
+                        topViewVideo.srcObject = incomingStream;
+                        topViewPanel.classList.add("visible");
+                        if (streamActive) topViewVideo.play().catch(() => { });
+                        else topViewVideo.pause();
+                        return;
+                    }
+                    video.srcObject = incomingStream;
+                    if (!streamActive) { stopStats(); video.pause(); topViewVideo.pause(); report("Transmisión pausada por este espectador.", "paused"); return; }
                     report("Vídeo recibido. Iniciando reproducción…", "connected");
                     tryPlayVideo();
                     startStats();
@@ -666,7 +681,7 @@
                     if (!publisherId) return;
                     send({ type: streamActive ? "resume_stream" : "pause_stream", targetId: publisherId });
                     if (!streamActive) { stopStats(); video.pause(); report("Transmisión pausada por este espectador. La vista múltiple puede reanudarla.", "paused"); }
-                    else { report("Reanudando recepción de vídeo…", "waiting"); if (video.srcObject) { tryPlayVideo(); startStats(); } }
+                    else { report("Reanudando recepción de vídeo…", "waiting"); if (video.srcObject) { tryPlayVideo(); startStats(); } if(topViewVideo.srcObject)topViewVideo.play().catch(()=>{}); }
                     return;
                 }
                 if (event.data?.type !== "unitystream:client-count") return;
