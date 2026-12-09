@@ -886,7 +886,9 @@
                         if(!viewerCanEdit){event.track.stop();return;}
                         previewVideo.srcObject=incomingStream;previewAvailable=true;
                         previewStatus.textContent = "Pista de cámara recibida; activando…";
-                        event.track.addEventListener("unmute",()=>{previewStatus.textContent="CÁMARA CERCANA EN VIVO";previewStatus.classList.add("live");if(previewVisible&&streamActive)previewVideo.play().catch(()=>{});});
+                        const markPreviewLive=()=>{previewStatus.textContent="CÁMARA CERCANA EN VIVO";previewStatus.classList.add("live");if(previewVisible&&streamActive)previewVideo.play().catch(()=>{});};
+                        if(!event.track.muted)markPreviewLive();
+                        event.track.addEventListener("unmute",markPreviewLive);
                         event.track.addEventListener("mute",()=>{previewStatus.textContent="Señal de cámara temporalmente pausada";previewStatus.classList.remove("live");});
                         event.track.addEventListener("ended",()=>{previewAvailable=false;previewVisible=false;previewPanel.classList.remove("visible");previewVideo.srcObject=null;previewStatus.textContent="La cámara cercana se desconectó.";previewStatus.classList.remove("live");});
                         setPreviewReceiving(!!selectedObjectScreen&&topViewVisible&&topViewPanel.classList.contains("expanded")&&editorPanel.classList.contains("visible"),true);
