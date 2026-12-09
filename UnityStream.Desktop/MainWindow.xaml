@@ -37,7 +37,7 @@
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
         <DockPanel Grid.Row="0" Margin="0,0,0,20">
             <StackPanel>
-                <TextBlock Text="UNITYSTREAM  /  CONTROL ROOM" Foreground="{StaticResource AccentBrush}" FontSize="10" FontWeight="Bold"/>
+                <TextBlock Text="UNITYSTREAM  /  CONTROL ROOM  ·  v0.12.0" Foreground="{StaticResource AccentBrush}" FontSize="10" FontWeight="Bold"/>
                 <TextBlock Text="Centro de supervisión" FontSize="28" FontWeight="SemiBold" Margin="0,5,0,0"/>
                 <TextBlock Text="Administra tus emisores Unity y visualiza transmisiones de tu red local."
                            Foreground="{StaticResource MutedBrush}" FontSize="12" Margin="0,5,0,0"/>
