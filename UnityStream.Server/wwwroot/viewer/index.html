@@ -872,8 +872,22 @@
                     };
                 };
                 peer.ontrack = event => {
-                    const incomingStream = new MediaStream([event.track]); // Cada elemento de vídeo debe recibir exclusivamente su pista negociada (MID 0/1/2).
-                            const fallbackTrackIndex=receivedVideoTracks++; const negotiatedMid=event.transceiver?.mid; const trackIndex=negotiatedMid!==null&&negotiatedMid!==undefined&&/^\d+$/.test(String(negotiatedMid))?Number(negotiatedMid):fallbackTrackIndex;
+                    const incomingStream = new MediaStream([event.track]);
+                    const fallbackTrackIndex = receivedVideoTracks++;
+                    const negotiatedMid = event.transceiver?.mid;
+                    const trackIndex = negotiatedMid !== null && negotiatedMid !== undefined && /^\d+$/.test(String(negotiatedMid))
+                        ? Number(negotiatedMid)
+                        : fallbackTrackIndex;
+                    console.info("[UnityStream][WEBRTC] Pista recibida", {
+                        id: event.track.id,
+                        kind: event.track.kind,
+                        mid: negotiatedMid,
+                        fallbackIndex: fallbackTrackIndex,
+                        assignedIndex: trackIndex,
+                        muted: event.track.muted,
+                        readyState: event.track.readyState,
+                        transceiverDirection: event.transceiver?.currentDirection
+                    });
                     if(trackIndex===1){
                         if(!viewerCanEdit){event.track.stop();return;}
                         topViewVideo.srcObject=incomingStream;topViewAvailable=true;
