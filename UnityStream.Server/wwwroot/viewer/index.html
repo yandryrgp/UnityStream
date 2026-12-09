@@ -446,6 +446,7 @@
         @media(max-width:360px){.editor-tools{gap:4px}.editor-tools button{height:52px;font-size:7px}.editor-tools button .tool-icon{width:21px;height:21px}}
 
     </style>
+    <link rel="stylesheet" href="css/mobile-experience.css">
 </head>
 <body>
     <nav class="viewer-navigation" id="viewerNavigation" aria-label="Navegación principal">
@@ -499,6 +500,7 @@
             <p class="editor-help"><span class="help-icon">ⓘ</span> Selecciona un objeto y usa sus iconos para elegir Mover, Rotar o Eliminar. Movimiento: flechas X/Z y RePág/AvPág Y. Rotación: Q/E (Y), R/F (X), T/G (Z).</p>
         </section>
         <div class="overlay"><div style="display:flex;flex-direction:column;align-items:center;gap:14px"><div class="message" id="message">Esperando al emisor Unity…</div><button id="playButton" class="play-button" type="button"><span class="play-icon">▶</span> REPRODUCIR VÍDEO</button></div></div>
+        <button class="mobile-controls-toggle" id="mobileControlsToggle" type="button" aria-expanded="false" aria-controls="mobileActions">☷ <span>Controles</span></button>
         <div class="bottom">
             <div class="stats" id="stats">
                 <div class="metric"><small>FPS</small><strong id="fps">—</strong></div>
@@ -507,7 +509,7 @@
                 <div class="metric"><small>Pérdida</small><strong id="loss">—</strong></div>
                 <div class="metric"><small>RTT</small><strong id="rtt">—</strong></div>
             </div>
-            <div class="actions">
+            <div class="actions" id="mobileActions">
                 <label class="camera-picker">
                     CALIDAD
                     <select id="qualitySelect" disabled><option value="Performance">Performance</option><option value="Balanced">Balanced</option><option value="Quality">Quality</option></select>
@@ -741,6 +743,11 @@
                 send({ type: "set_quality", targetId: publisherId, quality: qualitySelect.value });
             });
             document.getElementById("statsButton").addEventListener("click", () => statsPanel.classList.toggle("visible"));
+            const mobileControlsToggle=document.getElementById("mobileControlsToggle");
+            mobileControlsToggle.addEventListener("click",()=>{const opened=document.body.classList.toggle("mobile-controls-open");mobileControlsToggle.setAttribute("aria-expanded",String(opened));mobileControlsToggle.querySelector("span").textContent=opened?"Cerrar":"Controles";});
+            document.getElementById("navTransmission").addEventListener("click",()=>{document.body.classList.remove("mobile-controls-open");mobileControlsToggle.setAttribute("aria-expanded","false");mobileControlsToggle.querySelector("span").textContent="Controles";});
+            document.getElementById("navEditor").addEventListener("click",()=>{document.body.classList.remove("mobile-controls-open");mobileControlsToggle.setAttribute("aria-expanded","false");mobileControlsToggle.querySelector("span").textContent="Controles";});
+            document.getElementById("navTopView").addEventListener("click",()=>{document.body.classList.remove("mobile-controls-open");mobileControlsToggle.setAttribute("aria-expanded","false");mobileControlsToggle.querySelector("span").textContent="Controles";});
             document.getElementById("fitButton").addEventListener("click", () => {
                 fitMode = fitMode === "contain" ? "cover" : "contain"; video.style.objectFit = fitMode;
                 document.getElementById("fitButton").textContent = fitMode === "contain" ? "Ajustar" : "Rellenar";
