@@ -1,0 +1,164 @@
+/* Streaming Unity — shell responsive para la pantalla de transmisión */
+:root {
+    --shell-bg: #080e18;
+    --shell-panel: #101a29;
+    --shell-border: #26384d;
+    --shell-text: #e8f0f8;
+    --shell-muted: #91a4b9;
+    --shell-accent: #3988f5;
+    --shell-accent-soft: #142f53;
+}
+body { background: var(--shell-bg); }
+.viewer-navigation {
+    position: fixed;
+    z-index: 50;
+    inset: 0 auto 0 0;
+    width: 82px;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 9px;
+    padding: 15px 9px 12px;
+    border-right: 1px solid var(--shell-border);
+    background: linear-gradient(180deg,#101b2b 0%,#0b1421 100%);
+}
+.viewer-brand {
+    min-height: 58px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    margin-bottom: 12px;
+    color: var(--shell-text);
+}
+.viewer-brand-mark {
+    display: grid;
+    width: 30px;
+    height: 30px;
+    place-items: center;
+    border-radius: 9px;
+    background: linear-gradient(145deg,#55a4ff,#1764d4);
+    color: white;
+    font-size: 15px;
+    box-shadow: 0 5px 18px #1671e955;
+}
+.viewer-brand-name { font-size: 7px; line-height: 1.35; font-weight: 850; letter-spacing: .08em; }
+.viewer-nav-item {
+    min-height: 66px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 3px;
+    border: 1px solid transparent;
+    border-radius: 11px;
+    background: transparent;
+    color: var(--shell-muted);
+    cursor: pointer;
+}
+.viewer-nav-item:hover:not(:disabled) { border-color: #2d4b70; background: #14243a; color: white; }
+.viewer-nav-item.active { border-color: #285b98; background: linear-gradient(145deg,#17365d,#122743); color: #8fc3ff; box-shadow: inset 3px 0 #3988f5; }
+.viewer-nav-item:disabled { opacity: .35; cursor: not-allowed; }
+.viewer-nav-item[hidden] { display: none; }
+.viewer-nav-icon { font-size: 22px; line-height: 1; }
+.viewer-nav-label { font-size: 9px; font-weight: 700; }
+.viewer-nav-spacer { flex: 1; }
+.viewer-nav-footer { padding: 8px 0 2px; color: #52677e; text-align: center; font-size: 8px; font-weight: 800; letter-spacing: .12em; }
+.player {
+    width: calc(100% - 82px);
+    height: 100%;
+    min-width: 0;
+    margin-left: 82px;
+    flex: 1 1 auto;
+    border-left: 0;
+    background: radial-gradient(ellipse at 52% 42%,#15243a 0,#080e18 72%);
+}
+.player > video { object-fit: contain; }
+.topbar { top: 12px; left: 14px; right: 14px; }
+.brand, .live, .client-info { border-color: #2a405b; background: #0c1726eF; box-shadow: 0 8px 24px #0003; }
+.live { min-height: 35px; }
+.client-info { max-width: min(58%,560px); }
+.scene-editor { top: 62px; left: 14px; }
+.bottom { left: 14px; right: 14px; bottom: 12px; }
+.actions { max-width: 72%; }
+button.primary { background: #176bd1; border-color: #3988f5; }
+button.primary:hover:not(:disabled) { background: #247be5; }
+.top-view-panel { border-color: #3988f5; }
+.top-view-title { color: #b9d9ff; }
+.top-view-actions button.active { background: #174d89; border-color: #3988f5; }
+.selection-highlight { border-color: #55a4ff; box-shadow: 0 0 0 1px #06121b,0 0 18px #3988f588; }
+.object-action:hover, .object-action.active { border-color: #3988f5; background: #174d89; }
+@media (min-width: 761px) {
+    .scene-editor { left: 16px; }
+    .top-view-panel { right: 20px; bottom: 86px; }
+}
+@media (min-width: 761px) and (max-width: 1100px) {
+    .viewer-navigation { width: 70px; padding-inline: 7px; }
+    .player { width: calc(100% - 70px); margin-left: 70px; }
+    .viewer-nav-label { font-size: 8px; }
+    .client-info { max-width: 48%; }
+    .scene-editor { width: min(330px,44%); }
+}
+@media (max-width: 760px) {
+    .viewer-navigation {
+        inset: auto 0 0 0;
+        width: 100%;
+        height: 58px;
+        flex-direction: row;
+        align-items: stretch;
+        justify-content: center;
+        gap: 7px;
+        padding: 5px max(10px,env(safe-area-inset-right)) calc(5px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
+        border-top: 1px solid var(--shell-border);
+        border-right: 0;
+        background: #0b1421f5;
+        backdrop-filter: blur(16px);
+    }
+    .viewer-brand, .viewer-nav-spacer, .viewer-nav-footer { display: none; }
+    .viewer-nav-item { min-width: 76px; min-height: 45px; flex: 1 1 0; flex-direction: row; gap: 7px; padding: 5px 9px; border-radius: 9px; }
+    .viewer-nav-item.active { box-shadow: inset 0 2px #3988f5; }
+    .viewer-nav-icon { font-size: 19px; }
+    .viewer-nav-label { font-size: 10px; }
+    .player { width: 100%; height: calc(100% - 58px); margin: 0 0 58px; }
+    .topbar { top: 7px; left: 7px; right: 7px; gap: 5px; }
+    .client-info { left: 50%; max-width: 48%; padding: 6px 8px; font-size: 9px; }
+    .live { padding: 6px 8px; font-size: 9px; }
+    .bottom { left: 7px; right: 7px; bottom: 7px; gap: 5px; }
+    .actions { gap: 4px; }
+    .scene-editor { top: 48px; left: 7px; width: min(340px,calc(100% - 14px)); max-height: calc(100% - 125px); }
+    .top-view-panel { right: 8px; bottom: 112px; width: min(52vw,340px); height: min(34vh,230px); min-width: 175px; min-height: 120px; }
+}
+@media (max-width: 760px) and (orientation: landscape) {
+    .viewer-navigation { height: 52px; padding-top: 3px; padding-bottom: 3px; }
+    .viewer-nav-item { min-height: 44px; max-width: 170px; }
+    .player { height: calc(100% - 52px); margin-bottom: 52px; }
+    .topbar { top: 6px; }
+    .bottom { bottom: 59px; align-items: center; flex-direction: row; }
+    .stats { max-width: 43%; }
+    .stats.visible { display: flex; }
+    .actions { max-width: 68%; justify-content: flex-end; }
+    .actions > * { min-width: 0; }
+    .camera-picker { padding: 3px 5px; }
+    .camera-picker select { max-width: 88px; }
+    .scene-editor { top: 48px; left: 7px; width: min(330px,42vw); max-height: calc(100% - 120px); }
+    .top-view-panel { right: 8px; bottom: 108px; width: min(42vw,310px); height: min(45vh,190px); }
+}
+@media (max-width: 420px) and (orientation: landscape) {
+    .viewer-nav-item { min-width: 0; padding-inline: 5px; }
+    .viewer-nav-label { font-size: 9px; }
+    .actions { gap: 3px; }
+    .actions button { padding: 5px 6px; font-size: 8px; }
+    .camera-picker { font-size: 7px; }
+    .camera-picker select { max-width: 65px; font-size: 8px; }
+    .stats { display: none; }
+}
+@media (max-width: 760px) and (orientation: portrait) {
+    .player { min-height: 0; }
+    .bottom { bottom: 7px; }
+    .actions { display: flex; flex-wrap: wrap; justify-content: center; }
+    .top-view-panel { bottom: 145px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .viewer-nav-item, button { transition: none !important; }
+}
