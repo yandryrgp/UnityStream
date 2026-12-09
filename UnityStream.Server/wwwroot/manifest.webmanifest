@@ -1,0 +1,20 @@
+{
+  "id": "/",
+  "name": "UnityStream · Centro de monitoreo",
+  "short_name": "UnityStream",
+  "description": "Centro de monitoreo y transmisión de Unity",
+  "start_url": "/",
+  "scope": "/",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "background_color": "#080d14",
+  "theme_color": "#080d14",
+  "icons": [
+    {
+      "src": "/unitystream-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
