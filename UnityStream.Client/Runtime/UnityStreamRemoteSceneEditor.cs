@@ -87,6 +87,12 @@ namespace UnityStream.Client
         [Header("Allowed prefabs")]
         [SerializeField] private List<PrefabEntry> allowedPrefabs = new List<PrefabEntry>();
 
+        [Header("Miniaturas automáticas")]
+        [SerializeField] private bool generateMissingThumbnails = true;
+        [SerializeField, Range(64, 256)] private int thumbnailResolution = 128;
+        [SerializeField, Range(8, 31)] private int thumbnailLayer = 31;
+        [SerializeField] private Color thumbnailBackground = new Color(0.08f, 0.11f, 0.15f, 1f);
+
         [Header("Placement")]
         [SerializeField] private LayerMask placementLayers = ~0;
         [SerializeField, Min(1f)] private float raycastDistance = 500f;
@@ -107,6 +113,7 @@ namespace UnityStream.Client
         private float _topViewInitialOrthographicSize;
 
         private readonly Dictionary<string, GameObject> _prefabs = new Dictionary<string, GameObject>();
+        private readonly Dictionary<string, string> _thumbnailCache = new Dictionary<string, string>();
         private readonly Dictionary<string, RuntimeObject> _objects = new Dictionary<string, RuntimeObject>();
         private readonly Dictionary<EntityId, RuntimeObject> _objectsByInstance = new Dictionary<EntityId, RuntimeObject>();
         private readonly Dictionary<string, string> _selectedByViewer = new Dictionary<string, string>();
@@ -179,6 +186,7 @@ namespace UnityStream.Client
         private void RebuildPrefabCatalog()
         {
             _prefabs.Clear();
+            _thumbnailCache.Clear();
             foreach (var entry in allowedPrefabs)
             {
                 if (entry == null || entry.prefab == null || string.IsNullOrWhiteSpace(entry.id))
@@ -213,7 +221,7 @@ namespace UnityStream.Client
                 {
                     id = entry.id.Trim(),
                     name = entry.prefab.name,
-                    image = CreateThumbnailDataUrl(entry.thumbnail)
+                    image = GetPrefabThumbnail(entry)
                 });
             }
 
@@ -229,6 +237,183 @@ namespace UnityStream.Client
             }
 
             streamClient.SendRemoteControlMessage(viewerId, json);
+        }
+
+        private string GetPrefabThumbnail(PrefabEntry entry)
+        {
+            if (entry == null || entry.prefab == null)
+                return string.Empty;
+
+            // A manually assigned Sprite takes precedence over the generated preview.
+            if (entry.thumbnail != null)
+                return CreateThumbnailDataUrl(entry.thumbnail);
+
+            if (!generateMissingThumbnails)
+                return string.Empty;
+
+            var id = entry.id.Trim();
+            if (_thumbnailCache.TryGetValue(id, out var cached))
+                return cached;
+
+            var generated = GeneratePrefabThumbnail(entry.prefab);
+            _thumbnailCache[id] = generated;
+            return generated;
+        }
+
+        /// <summary>
+        /// Renders a prefab in an isolated preview layer. This works in player builds
+        /// and does not require UnityEditor or a manually assigned Sprite.
+        /// </summary>
+        private string GeneratePrefabThumbnail(GameObject prefab)
+        {
+            if (prefab == null)
+                return string.Empty;
+
+            GameObject previewRoot = null;
+            RenderTexture renderTexture = null;
+            Texture2D readback = null;
+
+            try
+            {
+                previewRoot = new GameObject("UnityStream - Prefab Preview");
+                previewRoot.hideFlags = HideFlags.HideAndDontSave;
+                previewRoot.SetActive(false);
+
+                var previewInstance = Instantiate(prefab, previewRoot.transform, false);
+                previewInstance.name = prefab.name + " (Preview)";
+                SetLayerRecursively(previewInstance, thumbnailLayer);
+
+                // Prevent preview copies from running gameplay logic or physics.
+                foreach (var behaviour in previewInstance.GetComponentsInChildren<MonoBehaviour>(true))
+                    behaviour.enabled = false;
+                foreach (var animator in previewInstance.GetComponentsInChildren<Animator>(true))
+                    animator.enabled = false;
+                foreach (var audio in previewInstance.GetComponentsInChildren<AudioSource>(true))
+                    audio.enabled = false;
+                foreach (var collider in previewInstance.GetComponentsInChildren<Collider>(true))
+                    collider.enabled = false;
+                foreach (var body in previewInstance.GetComponentsInChildren<Rigidbody>(true))
+                {
+                    body.isKinematic = true;
+                    body.detectCollisions = false;
+                }
+                foreach (var previewCamera in previewInstance.GetComponentsInChildren<Camera>(true))
+                    previewCamera.enabled = false;
+                foreach (var previewLight in previewInstance.GetComponentsInChildren<Light>(true))
+                    previewLight.enabled = false;
+
+                var renderers = previewInstance.GetComponentsInChildren<Renderer>(true);
+                var hasBounds = false;
+                var bounds = new Bounds(previewInstance.transform.position, Vector3.one * 0.1f);
+                foreach (var renderer in renderers)
+                {
+                    if (renderer == null || !renderer.enabled)
+                        continue;
+
+                    if (!hasBounds)
+                    {
+                        bounds = renderer.bounds;
+                        hasBounds = true;
+                    }
+                    else
+                    {
+                        bounds.Encapsulate(renderer.bounds);
+                    }
+                }
+
+                if (!hasBounds)
+                {
+                    Debug.LogWarning("[UnityStream Editor] No se generó miniatura para '" + prefab.name +
+                        "': el prefab no contiene Renderer.");
+                    return string.Empty;
+                }
+
+                var resolution = Mathf.Clamp(thumbnailResolution, 64, 256);
+                var previewCameraObject = new GameObject("Preview Camera");
+                previewCameraObject.transform.SetParent(previewRoot.transform, false);
+                previewCameraObject.layer = thumbnailLayer;
+                var previewCamera = previewCameraObject.AddComponent<Camera>();
+                previewCamera.enabled = false;
+                previewCamera.orthographic = true;
+                previewCamera.aspect = 1f;
+                previewCamera.clearFlags = CameraClearFlags.SolidColor;
+                previewCamera.backgroundColor = thumbnailBackground;
+                previewCamera.cullingMask = 1 << thumbnailLayer;
+                previewCamera.useOcclusionCulling = false;
+                previewCamera.allowHDR = false;
+                previewCamera.allowMSAA = false;
+                previewCamera.nearClipPlane = 0.01f;
+                previewCamera.farClipPlane = 10000f;
+
+                var lightObject = new GameObject("Preview Light");
+                lightObject.transform.SetParent(previewRoot.transform, false);
+                lightObject.layer = thumbnailLayer;
+                lightObject.transform.rotation = Quaternion.Euler(35f, -35f, 0f);
+                var previewLight = lightObject.AddComponent<Light>();
+                previewLight.type = LightType.Directional;
+                previewLight.intensity = 1.25f;
+                previewLight.shadows = LightShadows.None;
+                previewLight.cullingMask = 1 << thumbnailLayer;
+
+                var radius = Mathf.Max(bounds.extents.magnitude, 0.1f);
+                var direction = new Vector3(1f, 0.8f, 1f).normalized;
+                previewCamera.transform.position = bounds.center + direction * (radius * 3.5f);
+                previewCamera.transform.rotation = Quaternion.LookRotation(bounds.center - previewCamera.transform.position, Vector3.up);
+                previewCamera.orthographicSize = Mathf.Max(bounds.extents.x, bounds.extents.y, bounds.extents.z, radius * 0.62f) * 1.35f;
+
+                renderTexture = new RenderTexture(resolution, resolution, 24, RenderTextureFormat.ARGB32);
+                renderTexture.name = "UnityStream Prefab Thumbnail";
+                renderTexture.Create();
+                previewCamera.targetTexture = renderTexture;
+
+                previewRoot.SetActive(true);
+                previewCamera.Render();
+
+                var previousActive = RenderTexture.active;
+                RenderTexture.active = renderTexture;
+                readback = new Texture2D(resolution, resolution, TextureFormat.RGBA32, false);
+                readback.ReadPixels(new Rect(0, 0, resolution, resolution), 0, 0);
+                readback.Apply(false, false);
+                RenderTexture.active = previousActive;
+
+                var png = readback.EncodeToPNG();
+                if (png == null || png.Length > 24 * 1024)
+                {
+                    Debug.LogWarning("[UnityStream Editor] Miniatura generada para '" + prefab.name +
+                        "' supera el límite de 24 KB.");
+                    return string.Empty;
+                }
+
+                return "data:image/png;base64," + Convert.ToBase64String(png);
+            }
+            catch (Exception exception)
+            {
+                Debug.LogWarning("[UnityStream Editor] No se pudo generar la miniatura de '" +
+                    prefab.name + "': " + exception.Message);
+                return string.Empty;
+            }
+            finally
+            {
+                if (readback != null)
+                    DestroyImmediate(readback);
+                if (renderTexture != null)
+                {
+                    renderTexture.Release();
+                    DestroyImmediate(renderTexture);
+                }
+                if (previewRoot != null)
+                    DestroyImmediate(previewRoot);
+            }
+        }
+
+        private static void SetLayerRecursively(GameObject target, int layer)
+        {
+            if (target == null)
+                return;
+
+            target.layer = layer;
+            foreach (Transform child in target.transform)
+                SetLayerRecursively(child.gameObject, layer);
         }
 
         private static string CreateThumbnailDataUrl(Sprite sprite)
