@@ -61,6 +61,9 @@ namespace UnityStream.Client
             public float screenTop;
             public float screenWidth;
             public float screenHeight;
+            public float axisXAngle;
+            public float axisYAngle;
+            public float axisZAngle;
         }
 
         [Serializable]
@@ -357,6 +360,18 @@ namespace UnityStream.Client
             return new Vector2(viewport.x, viewport.y);
         }
 
+        private float GetScreenAxisAngle(string viewerId, Vector3 position, Vector3 axis)
+        {
+            var camera = streamClient != null ? streamClient.GetViewerCamera(viewerId) : null;
+            if (camera == null) return 0f;
+            var origin = camera.WorldToViewportPoint(position);
+            var endpoint = camera.WorldToViewportPoint(position + axis);
+            if (origin.z <= 0f || endpoint.z <= 0f) return 0f;
+            var dx = endpoint.x - origin.x;
+            var dy = -(endpoint.y - origin.y);
+            return Mathf.Atan2(dy, dx) * Mathf.Rad2Deg;
+        }
+
         private bool TryGetScreenBounds(string viewerId, string objectId, out Vector4 bounds)
         {
             bounds = Vector4.zero;
@@ -401,7 +416,10 @@ namespace UnityStream.Client
                 y = position.y,
                 z = position.z,
                 screenX = GetScreenPosition(viewerId, position).x,
-                screenY = GetScreenPosition(viewerId, position).y
+                screenY = GetScreenPosition(viewerId, position).y,
+                axisXAngle = GetScreenAxisAngle(viewerId, position, Vector3.right),
+                axisYAngle = GetScreenAxisAngle(viewerId, position, Vector3.up),
+                axisZAngle = GetScreenAxisAngle(viewerId, position, Vector3.forward)
             };
             if (success && TryGetScreenBounds(viewerId, objectId, out var screenBounds))
             {
