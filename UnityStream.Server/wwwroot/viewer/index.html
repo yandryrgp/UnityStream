@@ -847,7 +847,7 @@
                         return;
                     }
                     video.srcObject = incomingStream;
-                    if (!streamActive) { stopStats(); video.pause(); topViewVideo.pause(); previewVideo.pause(); send({type:"top_view_pause",targetId:publisherId});send({type:"preview_pause",targetId:publisherId}); report("Transmisión pausada por este espectador.", "paused"); return; }
+                    if (!streamActive) { stopStats(); video.pause(); topViewVideo.pause(); setPreviewReceiving(false);send({type:"top_view_pause",targetId:publisherId}); report("Transmisión pausada por este espectador.", "paused"); return; }
                     report("Vídeo recibido. Iniciando reproducción…", "connected");
                     tryPlayVideo();
                     startStats();
@@ -941,7 +941,7 @@
                     if (!publisherId) return;
                     send({ type: streamActive ? "resume_stream" : "pause_stream", targetId: publisherId });
                     if (!streamActive) { stopStats(); video.pause(); report("Transmisión pausada por este espectador. La vista múltiple puede reanudarla.", "paused"); }
-                    else { report("Reanudando recepción de vídeo…", "waiting"); if (video.srcObject) { tryPlayVideo(); startStats(); } if(topViewVisible)setTopViewReceiving(true);if(previewVisible)setPreviewReceiving(true); }
+                    else { report("Reanudando recepción de vídeo…", "waiting"); if (video.srcObject) { tryPlayVideo(); startStats(); } if(topViewVisible)setTopViewReceiving(true);if(selectedObjectScreen&&topViewVisible&&editorPanel.classList.contains("visible"))setPreviewReceiving(true); }
                     return;
                 }
                 if (event.data?.type !== "unitystream:client-count") return;
