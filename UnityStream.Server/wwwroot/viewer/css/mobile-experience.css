@@ -1,3 +1,104 @@
+
+/* Experiencia tablet — controles persistentes y editor lateral */
+@media (min-width: 761px) and (max-width: 1180px) and (pointer: coarse) {
+  :root { --tablet-nav-width:76px; --tablet-bottom:env(safe-area-inset-bottom,0px); }
+  html, body { width:100%; height:100%; height:100dvh; overflow:hidden; overscroll-behavior:none; }
+  body { min-height:0; background:#070c13; }
+  .viewer-navigation {
+    inset:0 auto 0 0; width:var(--tablet-nav-width); height:100%;
+    flex-direction:column; align-items:stretch; gap:10px; padding:14px 8px;
+    border-top:0; border-right:1px solid #293b50; background:rgba(9,17,29,.97);
+    box-shadow:8px 0 28px #0003;
+  }
+  .viewer-brand { display:flex; min-height:58px; margin:0 0 12px; flex-direction:column; gap:6px; }
+  .viewer-brand-name { font-size:7px; text-align:center; }
+  .viewer-nav-spacer,.viewer-nav-footer { display:block; }
+  .viewer-nav-item {
+    min-width:0; min-height:68px; max-width:none; flex:0 0 auto;
+    flex-direction:column; gap:7px; padding:8px 3px; border-radius:12px;
+  }
+  .viewer-nav-icon { font-size:23px; }
+  .viewer-nav-label { font-size:9px; }
+  .viewer-nav-item.active { box-shadow:inset 3px 0 #39c5a8; }
+  .player {
+    width:calc(100% - var(--tablet-nav-width)); height:100%;
+    margin:0 0 0 var(--tablet-nav-width); min-height:0;
+    background:radial-gradient(ellipse at 52% 42%,#14243a 0,#070c13 72%);
+  }
+  .topbar { top:12px; left:14px; right:14px; gap:9px; }
+  .client-info { max-width:min(48%,480px); padding:9px 12px; font-size:11px; }
+  .live { min-height:36px; padding:8px 11px; font-size:10px; }
+  .bottom { left:14px; right:14px; bottom:14px; gap:10px; align-items:flex-end; }
+  .actions {
+    display:flex !important; max-width:none; width:auto; flex:1 1 auto;
+    flex-wrap:wrap; justify-content:flex-end; align-items:center; gap:8px;
+    padding:10px; border:1px solid #2a4058; border-radius:14px;
+    background:rgba(9,17,29,.92); box-shadow:0 10px 32px #0007;
+    backdrop-filter:blur(14px);
+  }
+  .actions button { min-height:42px; padding:9px 13px; border-radius:10px; font-size:10px; }
+  .camera-picker { min-height:42px; flex:0 1 170px; gap:8px; padding:6px 10px; border-radius:10px; font-size:9px; }
+  .camera-picker select { min-height:30px; max-width:112px; font-size:10px; }
+  .stats { display:none; }
+  .stats.visible {
+    display:flex; position:static; flex:0 1 auto; max-width:42%;
+    flex-wrap:wrap; gap:6px; padding:9px; border:1px solid #293d55;
+    border-radius:13px; background:rgba(9,17,29,.92); box-shadow:0 10px 30px #0006;
+  }
+  .metric { min-width:65px; flex:1 1 65px; padding:7px 9px; }
+  .metric small { font-size:8px; }
+  .metric strong { font-size:11px; }
+  .mobile-controls-toggle { display:none !important; }
+  .scene-editor {
+    top:70px; left:auto; right:14px; bottom:90px; width:min(360px,38%);
+    max-height:none; overflow:auto; border-radius:16px; padding:15px;
+    box-shadow:0 18px 55px #000c;
+  }
+  .prefab-list { max-height:26dvh; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .prefab-item { min-height:58px; }
+  .editor-tools { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .editor-tools button { min-height:58px; }
+  .top-view-panel { right:16px; bottom:100px; width:min(38%,420px); height:min(42dvh,300px); min-width:230px; min-height:160px; }
+  .top-view-panel.expanded { inset:12px 12px 88px 88px !important; }
+}
+@media (min-width: 761px) and (max-width: 1180px) and (pointer: coarse) and (orientation: portrait) {
+  :root { --tablet-nav-width:0px; --tablet-nav-height:66px; }
+  .viewer-navigation {
+    inset:auto 0 0 0; width:100%; height:calc(var(--tablet-nav-height) + var(--tablet-bottom));
+    flex-direction:row; align-items:stretch; justify-content:center; gap:10px;
+    padding:6px max(16px,env(safe-area-inset-right)) calc(6px + var(--tablet-bottom)) max(16px,env(safe-area-inset-left));
+    border-right:0; border-top:1px solid #293b50; box-shadow:0 -8px 28px #0005;
+  }
+  .viewer-brand,.viewer-nav-spacer,.viewer-nav-footer { display:none; }
+  .viewer-nav-item { min-width:100px; max-width:190px; min-height:50px; flex:1 1 0; flex-direction:row; gap:9px; padding:7px 12px; }
+  .viewer-nav-item.active { box-shadow:inset 0 2px #39c5a8; }
+  .viewer-nav-icon { font-size:21px; }
+  .viewer-nav-label { font-size:10px; }
+  .player { width:100%; height:calc(100% - var(--tablet-nav-height) - var(--tablet-bottom)); margin:0 0 calc(var(--tablet-nav-height) + var(--tablet-bottom)); }
+  .topbar { top:12px; left:12px; right:12px; }
+  .bottom { left:12px; right:12px; bottom:calc(var(--tablet-nav-height) + var(--tablet-bottom) + 12px); }
+  .actions {
+    position:fixed; z-index:44; left:12px; right:12px; bottom:calc(var(--tablet-nav-height) + var(--tablet-bottom) + 12px);
+    width:auto; max-width:none; justify-content:center; flex-wrap:wrap;
+    padding:10px; border:1px solid #2a4058; border-radius:14px;
+    background:rgba(9,17,29,.96); box-shadow:0 14px 36px #0009;
+  }
+  .camera-picker { flex:0 1 190px; }
+  .mobile-controls-toggle { display:flex; right:18px; bottom:calc(var(--tablet-nav-height) + var(--tablet-bottom) + 18px); }
+  .scene-editor {
+    top:auto; left:12px; right:12px; bottom:calc(var(--tablet-nav-height) + var(--tablet-bottom) + 12px);
+    width:auto; max-height:min(65dvh,560px); border-radius:17px;
+  }
+  .prefab-list { max-height:24dvh; grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .top-view-panel { right:14px; bottom:calc(var(--tablet-nav-height) + var(--tablet-bottom) + 12px); width:min(55vw,480px); height:min(38dvh,300px); }
+  .top-view-panel.expanded { inset:12px 12px calc(var(--tablet-nav-height) + var(--tablet-bottom) + 12px) 12px !important; }
+  .stats.visible { position:fixed; z-index:43; left:12px; right:12px; bottom:calc(var(--tablet-nav-height) + var(--tablet-bottom) + 76px); max-width:none; }
+}
+@media (min-width: 761px) and (max-width: 1180px) and (pointer: coarse) and (orientation: landscape) {
+  .actions { display:flex !important; }
+  .mobile-controls-toggle { display:none !important; }
+}
+
 /* Experiencia móvil táctil — Streaming Unity */
 @media (max-width: 760px) {
   :root { --mobile-nav-height: 58px; --mobile-safe-bottom: env(safe-area-inset-bottom, 0px); }
