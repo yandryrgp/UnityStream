@@ -517,7 +517,7 @@
             const message = document.getElementById("message"), video = document.getElementById("remoteVideo"), topViewVideo = document.getElementById("topViewVideo"), topViewPanel = document.getElementById("topViewPanel"), playButton = document.getElementById("playButton");
             const connection = document.getElementById("connection"), connectionText = document.getElementById("connectionText");
             const statsPanel = document.getElementById("stats"), cameraSelect = document.getElementById("cameraSelect"), qualitySelect = document.getElementById("qualitySelect"), fullscreenButton = document.getElementById("fullscreenButton");
-            let socket = null, peer = null, publisherId = null, sceneControl = null, editorCheckTimer = null, editorReady = false, pendingIce = [], statsTimer = null, lastStats = null, fitMode = "contain", lastNetworkReport = 0, lastNetworkLost = null, lastNetworkReceived = null, parentClientCount = null, streamActive = true;
+            let socket = null, peer = null, publisherId = null, sceneControl = null, editorCheckTimer = null, editorReady = false, pendingIce = [], statsTimer = null, lastStats = null, fitMode = "contain", lastNetworkReport = 0, lastNetworkLost = null, lastNetworkReceived = null, parentClientCount = null, streamActive = true, receivedVideoTracks = 0;
             const report = (text, state = "waiting") => {
                 message.textContent = text; message.classList.toggle("hidden", state === "connected"); try { if (window.parent !== window) window.parent.postMessage({ type: "unitystream:viewer-status", state, message: text }, location.origin); } catch { }
                 connection.className = "live " + (state === "connected" ? "connected" : state === "error" ? "error" : "");
@@ -539,7 +539,7 @@
                 selectionHighlight.hidden=true; transformGizmo.hidden=true; selectedObjectScreen=null;
                 if (peer) { peer.onicecandidate = null; peer.ontrack = null; peer.onconnectionstatechange = null; peer.oniceconnectionstatechange = null; peer.ondatachannel = null; peer.close(); peer = null; }
                 sceneControl = null; setEditorEnabled(false);
-                pendingIce = []; video.srcObject = null; topViewVideo.srcObject = null; topViewPanel.classList.remove("visible"); lastNetworkLost = null; lastNetworkReceived = null; lastNetworkReport = 0;
+                pendingIce = []; video.srcObject = null; topViewVideo.srcObject = null; topViewPanel.classList.remove("visible"); receivedVideoTracks = 0; lastNetworkLost = null; lastNetworkReceived = null; lastNetworkReport = 0;
             };
             const flushIce = async () => { if (!peer?.remoteDescription) return; for (const candidate of pendingIce.splice(0)) await peer.addIceCandidate(candidate); };
             const editorPanel = document.getElementById("sceneEditor"), prefabList = document.getElementById("prefabList"), editorStatus = document.getElementById("editorStatus"), selectionHighlight = document.getElementById("selectionHighlight");
@@ -584,7 +584,8 @@
                 };
                 peer.ontrack = event => {
                     const incomingStream = event.streams[0] || new MediaStream([event.track]);
-                    if (event.transceiver?.mid === "1") {
+                    const isTopViewTrack = receivedVideoTracks++ > 0;
+                    if (isTopViewTrack) {
                         topViewVideo.srcObject = incomingStream;
                         topViewPanel.classList.add("visible");
                         if (streamActive) topViewVideo.play().catch(() => { });
