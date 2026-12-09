@@ -582,7 +582,22 @@
             prefabToggle.addEventListener("click", () => { const collapsed = editorLibrary.classList.toggle("collapsed"); prefabToggle.setAttribute("aria-expanded", String(!collapsed)); });
             const hideEditorOverlays = () => { transformGizmo.hidden = true; selectionHighlight.hidden = true; };
             const setEditorPanelVisible = open => { const visible=!!open&&viewerCanEdit&&editorReady; editorPanel.classList.toggle("visible",visible); if(visible)setEditorMode(editorMode); else hideEditorOverlays(); };
-            const toggleTopView = () => { if(!viewerCanEdit||!topViewAvailable||!topViewVideo.srcObject)return; topViewVisible=!topViewVisible; topViewPanel.classList.toggle("visible",topViewVisible); if(!topViewVisible){topViewPanel.classList.remove("expanded","pan-mode");topViewView.panMode=false;document.getElementById("topViewPanButton").classList.remove("active");} };
+            const setTopViewReceiving = active => {
+                if (!viewerCanEdit || !topViewAvailable || !topViewVideo.srcObject) return;
+                send({ type: active ? "top_view_resume" : "top_view_pause", targetId: publisherId });
+                if (active) {
+                    if (streamActive) topViewVideo.play().catch(() => { });
+                } else {
+                    topViewVideo.pause();
+                }
+            };
+            const toggleTopView = () => {
+                if(!viewerCanEdit||!topViewAvailable||!topViewVideo.srcObject)return;
+                topViewVisible=!topViewVisible;
+                topViewPanel.classList.toggle("visible",topViewVisible);
+                setTopViewReceiving(topViewVisible);
+                if(!topViewVisible){topViewPanel.classList.remove("expanded","pan-mode");topViewView.panMode=false;document.getElementById("topViewPanButton").classList.remove("active");}
+            };
             document.getElementById("editorToggle").addEventListener("click", () => setEditorPanelVisible(!editorPanel.classList.contains("visible")));
             document.getElementById("editorClose").addEventListener("click", () => setEditorPanelVisible(false));
             const videoPoint = (event,target=video) => { const content=getVideoContentRect(target); if(!content)return null; const x=(event.clientX-content.left)/content.width,y=1-(event.clientY-content.top)/content.height; return x<0||x>1||y<0||y>1?null:{x,y}; };
@@ -626,12 +641,12 @@
                         topViewAvailable=true;
                         event.track.addEventListener("ended",()=>{topViewAvailable=false;topViewVisible=false;topViewPanel.classList.remove("visible","expanded","pan-mode");});
                         topViewPanel.classList.toggle("visible",topViewVisible);
-                        if (streamActive) topViewVideo.play().catch(() => { });
-                        else topViewVideo.pause();
+                        // La vista inicia detenida: Unity libera su captura hasta que el usuario pulse F8.
+                        setTopViewReceiving(topViewVisible && streamActive);
                         return;
                     }
                     video.srcObject = incomingStream;
-                    if (!streamActive) { stopStats(); video.pause(); topViewVideo.pause(); report("Transmisión pausada por este espectador.", "paused"); return; }
+                    if (!streamActive) { stopStats(); video.pause(); topViewVideo.pause(); send({type:"top_view_pause",targetId:publisherId}); report("Transmisión pausada por este espectador.", "paused"); return; }
                     report("Vídeo recibido. Iniciando reproducción…", "connected");
                     tryPlayVideo();
                     startStats();
@@ -720,7 +735,7 @@
                     if (!publisherId) return;
                     send({ type: streamActive ? "resume_stream" : "pause_stream", targetId: publisherId });
                     if (!streamActive) { stopStats(); video.pause(); report("Transmisión pausada por este espectador. La vista múltiple puede reanudarla.", "paused"); }
-                    else { report("Reanudando recepción de vídeo…", "waiting"); if (video.srcObject) { tryPlayVideo(); startStats(); } if(topViewVideo.srcObject)topViewVideo.play().catch(()=>{}); }
+                    else { report("Reanudando recepción de vídeo…", "waiting"); if (video.srcObject) { tryPlayVideo(); startStats(); } if(topViewVisible)setTopViewReceiving(true); }
                     return;
                 }
                 if (event.data?.type !== "unitystream:client-count") return;
