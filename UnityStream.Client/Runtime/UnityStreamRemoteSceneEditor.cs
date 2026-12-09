@@ -129,6 +129,14 @@ namespace UnityStream.Client
                 streamClient.RegisterSecondaryTopViewCamera(_topViewCamera, topViewWidth, topViewHeightPixels);
         }
 
+        private void Start()
+        {
+            if (streamClient == null)
+                streamClient = FindObjectOfType<UnityStreamClient>();
+            if (streamClient != null && _topViewCamera != null)
+                streamClient.RegisterSecondaryTopViewCamera(_topViewCamera, topViewWidth, topViewHeightPixels);
+        }
+
         private void OnEnable()
         {
             if (streamClient == null)
