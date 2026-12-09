@@ -66,6 +66,7 @@ namespace UnityStream.Client
             public float axisXAngle;
             public float axisYAngle;
             public float axisZAngle;
+            public bool topView;
         }
 
         [Serializable]
@@ -94,6 +95,10 @@ namespace UnityStream.Client
         [SerializeField, Min(5f)] private float topViewOrthographicSize = 25f;
         [SerializeField, Range(320, 1280)] private int topViewWidth = 640;
         [SerializeField, Range(240, 720)] private int topViewHeightPixels = 360;
+
+        [Header("Transformación por teclado")]
+        [SerializeField, Min(0.01f)] private float keyboardMoveStep = 0.25f;
+        [SerializeField, Range(1f, 90f)] private float keyboardRotationStep = 15f;
         private Camera _topViewCamera;
         private Vector3 _topViewInitialPosition;
         private float _topViewInitialOrthographicSize;
@@ -102,6 +107,7 @@ namespace UnityStream.Client
         private readonly Dictionary<string, RuntimeObject> _objects = new Dictionary<string, RuntimeObject>();
         private readonly Dictionary<EntityId, RuntimeObject> _objectsByInstance = new Dictionary<EntityId, RuntimeObject>();
         private readonly Dictionary<string, string> _selectedByViewer = new Dictionary<string, string>();
+        private readonly Dictionary<string, bool> _activeTopViewByViewer = new Dictionary<string, bool>();
         private int _nextObjectId;
 
         private void Awake()
@@ -161,7 +167,11 @@ namespace UnityStream.Client
             streamClient.ViewerDisconnected -= OnViewerDisconnected;
         }
 
-        private void OnViewerDisconnected(string viewerId) => _selectedByViewer.Remove(viewerId);
+        private void OnViewerDisconnected(string viewerId)
+        {
+            _selectedByViewer.Remove(viewerId);
+            _activeTopViewByViewer.Remove(viewerId);
+        }
 
         private void RebuildPrefabCatalog()
         {
@@ -223,6 +233,9 @@ namespace UnityStream.Client
                     break;
                 case "object.move":
                     MoveSelectedObject(viewerId, command);
+                    break;
+                case "object.translate":
+                    TranslateSelectedObject(viewerId, command);
                     break;
                 case "object.rotate":
                     RotateSelectedObject(viewerId, command);
@@ -304,6 +317,7 @@ namespace UnityStream.Client
 
         private void PlaceObject(string viewerId, Command command)
         {
+            _activeTopViewByViewer[viewerId] = command.topView;
             if (!_prefabs.TryGetValue(command.prefabId ?? string.Empty, out var prefab))
             {
                 SendResult(viewerId, "object.placed", false, "Prefab no permitido o inexistente.");
@@ -327,6 +341,7 @@ namespace UnityStream.Client
 
         private void SelectObject(string viewerId, Command command)
         {
+            _activeTopViewByViewer[viewerId] = command.topView;
             var camera = GetCommandCamera(viewerId, command.topView);
             if (camera == null || command.x < 0f || command.x > 1f || command.y < 0f || command.y > 1f)
             {
@@ -364,6 +379,8 @@ namespace UnityStream.Client
 
         private void MoveSelectedObject(string viewerId, Command command)
         {
+            if (string.IsNullOrWhiteSpace(command.axis))
+                _activeTopViewByViewer[viewerId] = command.topView;
             if (!_selectedByViewer.TryGetValue(viewerId, out var selectedId) ||
                 !_objects.TryGetValue(selectedId, out var selected) ||
                 selected.instance == null)
@@ -394,7 +411,7 @@ namespace UnityStream.Client
         private bool TryGetAxisConstrainedPoint(string viewerId, float x, float y, Vector3 origin, string axisName, out Vector3 point)
         {
             point = origin;
-            var camera = streamClient != null ? streamClient.GetViewerCamera(viewerId) : null;
+            var camera = GetActiveCamera(viewerId);
             if (camera == null || x < 0f || x > 1f || y < 0f || y > 1f) return false;
             Vector3 axis;
             switch ((axisName ?? string.Empty).Trim().ToLowerInvariant())
@@ -413,6 +430,34 @@ namespace UnityStream.Client
             var distanceAlongAxis = (Vector3.Dot(axis, offset) - dot * Vector3.Dot(direction, offset)) / denominator;
             point = origin + axis * distanceAlongAxis;
             return IsFinite(point.x) && IsFinite(point.y) && IsFinite(point.z);
+        }
+
+        private void TranslateSelectedObject(string viewerId, Command command)
+        {
+            if (!_selectedByViewer.TryGetValue(viewerId, out var selectedId) ||
+                !_objects.TryGetValue(selectedId, out var selected) || selected.instance == null)
+            {
+                SendResult(viewerId, "object.moved", false, "Primero selecciona un objeto.");
+                return;
+            }
+            if (!IsFinite(command.value) || Mathf.Abs(command.value) < 0.0001f || Mathf.Abs(command.value) > 100f)
+            {
+                SendResult(viewerId, "object.moved", false, "Desplazamiento no válido.");
+                return;
+            }
+            Vector3 axis;
+            switch ((command.axis ?? string.Empty).Trim().ToLowerInvariant())
+            {
+                case "x": axis = Vector3.right; break;
+                case "y": axis = Vector3.up; break;
+                case "z": axis = Vector3.forward; break;
+                default:
+                    SendResult(viewerId, "object.moved", false, "Eje de movimiento no válido.");
+                    return;
+            }
+            selected.instance.transform.position += axis * command.value;
+            SendResult(viewerId, "object.moved", true, "Objeto desplazado sobre el eje " +
+                command.axis.ToUpperInvariant() + ".", selected.id, selected.prefabId, selected.instance.transform.position);
         }
 
         private static bool IsFinite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
@@ -451,9 +496,16 @@ namespace UnityStream.Client
                 selected.id, selected.prefabId, selected.instance.transform.position);
         }
 
+        private Camera GetActiveCamera(string viewerId)
+        {
+            return _activeTopViewByViewer.TryGetValue(viewerId, out var useTopView) && useTopView && _topViewCamera != null
+                ? _topViewCamera
+                : (streamClient != null ? streamClient.GetViewerCamera(viewerId) : null);
+        }
+
         private Vector2 GetScreenPosition(string viewerId, Vector3 position)
         {
-            var camera = streamClient != null ? streamClient.GetViewerCamera(viewerId) : null;
+            var camera = GetActiveCamera(viewerId);
             if (camera == null) return new Vector2(-1f, -1f);
             var viewport = camera.WorldToViewportPoint(position);
             if (viewport.z <= 0f) return new Vector2(-1f, -1f);
@@ -462,7 +514,7 @@ namespace UnityStream.Client
 
         private float GetScreenAxisAngle(string viewerId, Vector3 position, Vector3 axis)
         {
-            var camera = streamClient != null ? streamClient.GetViewerCamera(viewerId) : null;
+            var camera = GetActiveCamera(viewerId);
             if (camera == null) return 0f;
             var origin = camera.WorldToViewportPoint(position);
             var endpoint = camera.WorldToViewportPoint(position + axis);
@@ -477,7 +529,7 @@ namespace UnityStream.Client
             bounds = Vector4.zero;
             if (string.IsNullOrWhiteSpace(objectId) || !_objects.TryGetValue(objectId, out var runtimeObject) || runtimeObject.instance == null)
                 return false;
-            var camera = streamClient != null ? streamClient.GetViewerCamera(viewerId) : null;
+            var camera = GetActiveCamera(viewerId);
             if (camera == null) return false;
             var renderers = runtimeObject.instance.GetComponentsInChildren<Renderer>();
             if (renderers == null || renderers.Length == 0) return false;
@@ -519,7 +571,8 @@ namespace UnityStream.Client
                 screenY = GetScreenPosition(viewerId, position).y,
                 axisXAngle = GetScreenAxisAngle(viewerId, position, Vector3.right),
                 axisYAngle = GetScreenAxisAngle(viewerId, position, Vector3.up),
-                axisZAngle = GetScreenAxisAngle(viewerId, position, Vector3.forward)
+                axisZAngle = GetScreenAxisAngle(viewerId, position, Vector3.forward),
+                topView = _activeTopViewByViewer.TryGetValue(viewerId, out var useTopView) && useTopView
             };
             if (success && TryGetScreenBounds(viewerId, objectId, out var screenBounds))
             {
