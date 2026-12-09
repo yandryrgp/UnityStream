@@ -1,6 +1,6 @@
 # Editor remoto de escena y vista de planta
 
-Esta funcionalidad permite colocar prefabs, seleccionar y transformar objetos desde el visor web. Incluye una cámara cenital ortográfica secundaria que se transmite simultáneamente con la cámara principal.
+Esta funcionalidad permite que un espectador autorizado coloque prefabs, seleccione y transforme objetos desde el visor web. Solo ese espectador recibe la cámara cenital ortográfica secundaria; los demás ven únicamente la cámara principal.
 
 ## Componentes añadidos
 
@@ -39,6 +39,14 @@ El editor corrige el letterboxing del vídeo y transforma el clic a coordenadas 
 - Usa **+**, **−**, el porcentaje o la rueda del ratón para controlar el zoom (100 % a 500 %).
 - Activa **✋ Desplazar vista** y arrastra el fondo para recorrer la imagen; desactívalo para volver a colocar o seleccionar objetos.
 - Estos ajustes de panel, zoom y desplazamiento son locales a ese navegador y no cambian la cámara principal ni la vista de otros espectadores. El desplazamiento mueve la ventana sobre la imagen recibida; el área de mundo que capta la cámara cenital sigue dependiendo de `Top View Center` y `Top View Orthographic Size` en Unity.
+
+## Acceso de espectadores y control exclusivo
+
+- El servidor asigna el control de escena a un solo espectador por dispositivo/emisor: el primero que se conecta recibe el permiso de edición.
+- Ese espectador recibe el canal DataChannel de control y el segundo flujo de vídeo de la cámara cenital.
+- Los demás espectadores reciben únicamente la cámara principal. No reciben la vista de planta ni un canal de control, y no pueden abrir el editor.
+- Si el espectador que controla se desconecta, el servidor concede el permiso al siguiente espectador conectado. Unity vuelve a negociar su conexión para habilitar el canal de control y la vista de planta.
+- La interfaz web oculta las herramientas para los espectadores sin permiso, pero la restricción principal se aplica en la asignación de sesiones del servidor y en la creación del canal/track desde Unity.
 
 ## Alcance y seguridad
 
