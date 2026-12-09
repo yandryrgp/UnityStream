@@ -76,6 +76,15 @@ app.MapGet("/api/profile/metrics", (DeviceRegistry registry, SignalingBroker bro
 
 app.MapGet("/profile", () => Results.Redirect("/profile/index.html"));
 
+// Abre directamente el visor de transmisión del cliente solicitado.
+app.MapGet("/transmission/{deviceId:guid}", (Guid deviceId, DeviceRegistry registry) =>
+{
+    if (!registry.GetAll().Any(device => device.Id == deviceId))
+        return Results.NotFound(new { Error = "Cliente no registrado.", deviceId });
+
+    return Results.Redirect("/viewer/?deviceId=" + Uri.EscapeDataString(deviceId.ToString()));
+});
+
 app.MapDelete("/api/devices/{id:guid}", (Guid id, DeviceRegistry registry) =>
     registry.Remove(id) ? Results.NoContent() : Results.NotFound());
 
