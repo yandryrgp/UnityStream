@@ -88,3 +88,12 @@ Al seleccionar una instancia creada por el editor, aparecen tres botones pequeñ
 ### Miniaturas del catálogo de prefabs
 
 Cada elemento de **Allowed Prefabs** permite asignar opcionalmente un campo **Thumbnail** de tipo Sprite. La textura del Sprite debe tener activado **Read/Write** en sus import settings. Unity envía una miniatura PNG reducida (máximo 128 × 128 y 24 KB) junto con el catálogo; el navegador la muestra en la biblioteca. Si no se asigna Sprite, la biblioteca conserva el icono genérico. Las miniaturas se envían por el canal de control y no forman parte del vídeo.
+
+
+### Generación automática de miniaturas 3D
+
+El componente genera automáticamente una miniatura para cada prefab permitido que no tenga un Sprite asignado. Utiliza una cámara y una luz temporales, renderiza el modelo en una capa aislada y captura una imagen PNG. No requiere UnityEditor y está diseñado para ejecutarse también en builds.
+
+En el Inspector, la sección **Miniaturas automáticas** permite activar/desactivar esta función, elegir resolución (64–256 px), capa de previsualización (8–31) y color de fondo. La miniatura generada se conserva en caché durante la ejecución. Un Sprite asignado manualmente sigue teniendo prioridad.
+
+La previsualización desactiva los MonoBehaviours, animadores, audio, colliders, cuerpos rígidos, cámaras y luces del clon temporal para evitar que interfieran con el juego. Los prefabs que no tengan componentes Renderer compatibles no producirán miniatura. La captura utiliza Camera.Render y debe comprobarse en el pipeline gráfico y plataforma de destino.
