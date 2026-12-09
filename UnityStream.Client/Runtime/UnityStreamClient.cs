@@ -1412,15 +1412,19 @@ namespace UnityStream.Client
                     secondaryPreviewCamera != initialCamera && secondaryPreviewCamera != secondaryTopViewCamera &&
                     IsCameraEnabled(secondaryPreviewCamera))
                 {
-                    var previewCapture = AcquireCamera(secondaryPreviewCamera);
-                    session.PreviewSender = peer.AddTrack(previewCapture.Track);
+                    // Reservar explícitamente una sección m=video para la cámara cercana.
+                    // AddTransceiver(TrackKind.Video) crea el m-line antes de la oferta,
+                    // incluso cuando la captura permanece pausada y todavía no hay Track asociado.
+                    var previewTransceiver = peer.AddTransceiver(TrackKind.Video);
+                    if (previewTransceiver == null || previewTransceiver.Sender == null)
+                        throw new InvalidOperationException("No se pudo crear el transceiver WebRTC de la cámara cercana.");
+
+                    previewTransceiver.Direction = RTCRtpTransceiverDirection.SendOnly;
+                    session.PreviewSender = previewTransceiver.Sender;
                     session.PreviewCamera = secondaryPreviewCamera;
-                    if (!session.PreviewSender.ReplaceTrack(null))
-                        throw new InvalidOperationException("No se pudo inicializar la cámara de perspectiva en pausa.");
-                    ReleaseCamera(session.PreviewCamera);
                     session.PreviewPaused = true;
-                    Diagnostic?.Invoke("Cámara de perspectiva preparada en pausa para " + viewerId +
-                        " (" + _secondaryPreviewWidth + "x" + _secondaryPreviewHeight + ").");
+                    Diagnostic?.Invoke("Transceiver de cámara de perspectiva reservado en modo SendOnly para " + viewerId +
+                        " (" + _secondaryPreviewWidth + "x" + _secondaryPreviewHeight + "). La captura se iniciará al abrir la vista cercana.");
                 }
                 else if (canEdit)
                 {
@@ -1483,6 +1487,11 @@ namespace UnityStream.Client
             }
 
             var description = offerOperation.Desc;
+            var offeredVideoSections = (description.sdp ?? string.Empty)
+                .Split(new[] { '\\r\\n', '\\n' }, StringSplitOptions.RemoveEmptyEntries)
+                .Count(line => line.StartsWith("m=video", StringComparison.Ordinal));
+            Diagnostic?.Invoke("Oferta WebRTC para " + viewerId + ": " + offeredVideoSections +
+                " sección(es) m=video; cámara cercana " + (session.PreviewSender != null ? "reservada" : "no reservada") + ".");
             RTCSetSessionDescriptionAsyncOperation localOperation;
             try
             {
