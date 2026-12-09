@@ -38,8 +38,6 @@ namespace UnityStream.Client
         {
             if (camera == null) return;
             secondaryTopViewCamera = camera;
-            if (availableCameras == null) availableCameras = new List<Camera>();
-            if (!availableCameras.Contains(camera)) availableCameras.Add(camera);
             if (cameraConfigurations == null) cameraConfigurations = new List<CameraConfiguration>();
             if (cameraConfigurations.Find(x => x != null && x.camera == camera) == null)
                 cameraConfigurations.Add(new CameraConfiguration { camera = camera, displayName = "Vista de planta", width = 640, height = 360, maxFramerate = 20 });
@@ -770,7 +768,7 @@ namespace UnityStream.Client
             {
                 if (marker == null) continue;
                 var camera = marker.GetComponent<Camera>();
-                if (!IsDedicatedCaptureCamera(camera) || availableCameras.Contains(camera)) continue;
+                if (!IsDedicatedCaptureCamera(camera) || camera == secondaryTopViewCamera || availableCameras.Contains(camera)) continue;
 
                 availableCameras.Add(camera);
                 cameraConfigurations.Add(new CameraConfiguration { camera = camera });
