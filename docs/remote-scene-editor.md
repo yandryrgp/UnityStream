@@ -1,12 +1,12 @@
-# Editor remoto de escena (primera etapa)
+# Editor remoto de escena y vista de planta
 
-Esta funcionalidad permite colocar prefabs, seleccionar los objetos creados desde el editor y moverlos haciendo clic directamente sobre el vídeo del visor web.
+Esta funcionalidad permite colocar prefabs, seleccionar y transformar objetos desde el visor web. Incluye una cámara cenital ortográfica secundaria que se transmite simultáneamente con la cámara principal.
 
 ## Componentes añadidos
 
 - `UnityStreamClient`: abre un canal WebRTC DataChannel independiente por espectador (`unitystream-scene-control`). Los mensajes recibidos se pasan a la cola de Unity y se procesan desde `Update`.
-- `UnityStreamRemoteSceneEditor`: catálogo de prefabs permitidos, raycasts con la cámara que transmite a ese espectador y operaciones de colocar/seleccionar/mover.
-- `UnityStream.Server/wwwroot/viewer/index.html`: panel Editor escena, modos Colocar/Seleccionar/Mover y conversión de clic a coordenadas normalizadas del vídeo, respetando `object-fit: contain/cover`.
+- `UnityStreamRemoteSceneEditor`: catálogo de prefabs permitidos, cámara cenital runtime y operaciones de colocar/seleccionar/mover.
+- `UnityStream.Server/wwwroot/viewer/index.html`: panel Editor escena, vídeo principal y panel adicional de vista de planta. El segundo track WebRTC se enruta a su propio elemento de vídeo.
 
 ## Configuración en Unity
 
@@ -14,20 +14,23 @@ Esta funcionalidad permite colocar prefabs, seleccionar los objetos creados desd
 2. En la escena que emite vídeo, crea un GameObject llamado por ejemplo `RemoteSceneEditor`.
 3. Añade el componente `UnityStreamRemoteSceneEditor`.
 4. Asigna el componente `UnityStreamClient` al campo Stream Client (si no lo asignas, se busca automáticamente).
-5. En Allowed Prefabs, agrega cada prefab permitido:
+5. En la sección **Vista de planta**, deja activado `Create Top View Camera`. Configura `Top View Center` para indicar el centro del área que deseas editar, `Top View Height` para la altura de la cámara y `Top View Orthographic Size` para el área visible. `Top View Width` y `Top View Height Pixels` controlan la resolución del segundo flujo.
+6. En Allowed Prefabs, agrega cada prefab permitido:
    - `id`: identificador corto único, por ejemplo `crate`.
    - `prefab`: prefab que se podrá instanciar.
-6. Configura Placement Layers para incluir el terreno y las superficies sobre las que se permitirá colocar. Esas superficies deben tener Collider.
-7. La cámara que usa el espectador debe ser la cámara que renderiza el vídeo. El raycast utiliza la cámara asociada a esa sesión.
-8. Ejecuta la escena y abre el visor web. Cuando el DataChannel esté abierto, pulsa **Editor escena**.
+7. Configura Placement Layers para incluir el terreno y las superficies sobre las que se permitirá colocar. Esas superficies deben tener Collider.
+8. La cámara que usa el espectador debe ser la cámara que renderiza el vídeo. El raycast utiliza la cámara asociada a esa sesión.
+9. Ejecuta la escena y abre el visor web. Cuando el DataChannel esté abierto, pulsa **Editor escena**.
 
 ## Uso
 
-- **Colocar**: selecciona un prefab del catálogo y haz clic en el terreno. Unity lanza un raycast desde la cámara del espectador y crea el prefab en el punto de impacto.
-- **Seleccionar**: haz clic en un objeto que haya sido creado por este editor.
+- **Colocar desde la vista principal**: selecciona un prefab y haz clic en una superficie visible.
+- **Colocar desde la vista de planta**: selecciona un prefab y haz clic en la vista cenital. Unity lanza el raycast desde la cámara ortográfica.
+- **Seleccionar**: haz clic en un objeto creado por este editor desde cualquiera de las dos vistas.
+- **Mover desde planta**: con un objeto seleccionado, cambia a Mover y haz clic en otra posición de la vista cenital para desplazarlo sobre la superficie.
 - **Mover**: con un objeto seleccionado, haz clic en otra superficie para moverlo.
 
-El editor corrige el letterboxing del vídeo y transforma el clic a coordenadas de viewport. Los objetos deben tener Collider para poder seleccionarlos. El terreno debe tener Collider para recibir colocaciones. La selección es independiente por espectador.
+El editor corrige el letterboxing del vídeo y transforma el clic a coordenadas de viewport. Los objetos deben tener Collider para poder seleccionarlos. El terreno debe tener Collider para recibir colocaciones. La selección es independiente por espectador. La cámara de planta se genera automáticamente y no reemplaza ni aparece en el selector de cámara principal. El panel cenital tiene zoom de encuadre mediante `Top View Orthographic Size`; la posición central se configura en Unity.
 
 ## Alcance y seguridad
 
@@ -44,5 +47,6 @@ El editor corrige el letterboxing del vídeo y transforma el clic a coordenadas 
 3. Abre el visor y espera a que indique que el editor está conectado.
 4. Pulsa Editor escena, elige el cubo y haz clic en una zona visible del Plane.
 5. Cambia a Seleccionar, pulsa el cubo y después cambia a Mover y pulsa otra zona del Plane.
+6. Comprueba que la vista de planta aparece al mismo tiempo que el vídeo principal y que puedes colocar un segundo objeto desde la vista cenital.
 
 Si el clic no produce impacto, comprueba que el Collider está habilitado y que su layer está incluido en Placement Layers.
