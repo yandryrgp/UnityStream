@@ -33,14 +33,15 @@ namespace UnityStream.Client
         public int ConnectedViewerCount => _peers.Count;
         public int ActiveCameraCount => _cameraCaptures.Count;
         [SerializeField] private Camera secondaryTopViewCamera;
+        private int _secondaryTopViewWidth = 640;
+        private int _secondaryTopViewHeight = 360;
 
-        public void RegisterSecondaryTopViewCamera(Camera camera)
+        public void RegisterSecondaryTopViewCamera(Camera camera, int captureWidth = 640, int captureHeight = 360)
         {
             if (camera == null) return;
             secondaryTopViewCamera = camera;
-            if (cameraConfigurations == null) cameraConfigurations = new List<CameraConfiguration>();
-            if (cameraConfigurations.Find(x => x != null && x.camera == camera) == null)
-                cameraConfigurations.Add(new CameraConfiguration { camera = camera, displayName = "Vista de planta", width = 640, height = 360, maxFramerate = 20 });
+            _secondaryTopViewWidth = Mathf.Clamp(captureWidth, 320, 1280);
+            _secondaryTopViewHeight = Mathf.Clamp(captureHeight, 240, 720);
         }
         public float AverageFrameTimeMs { get; private set; }
         public string DeviceId => _deviceId;
@@ -882,6 +883,12 @@ namespace UnityStream.Client
 
         private void GetCaptureDimensions(Camera camera, out int captureWidth, out int captureHeight)
         {
+            if (camera != null && camera == secondaryTopViewCamera)
+            {
+                captureWidth = _secondaryTopViewWidth;
+                captureHeight = _secondaryTopViewHeight;
+                return;
+            }
             var config = cameraConfigurations.Find(x => x != null && x.camera == camera);
             captureWidth = config != null ? config.width : width;
             captureHeight = config != null ? config.height : height;
