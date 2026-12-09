@@ -57,6 +57,10 @@ namespace UnityStream.Client
             public float z;
             public float screenX;
             public float screenY;
+            public float screenLeft;
+            public float screenTop;
+            public float screenWidth;
+            public float screenHeight;
         }
 
         [Serializable]
@@ -353,11 +357,40 @@ namespace UnityStream.Client
             return new Vector2(viewport.x, viewport.y);
         }
 
+        private bool TryGetScreenBounds(string viewerId, string objectId, out Vector4 bounds)
+        {
+            bounds = Vector4.zero;
+            if (string.IsNullOrWhiteSpace(objectId) || !_objects.TryGetValue(objectId, out var runtimeObject) || runtimeObject.instance == null)
+                return false;
+            var camera = streamClient != null ? streamClient.GetViewerCamera(viewerId) : null;
+            if (camera == null) return false;
+            var renderers = runtimeObject.instance.GetComponentsInChildren<Renderer>();
+            if (renderers == null || renderers.Length == 0) return false;
+            var worldBounds = renderers[0].bounds;
+            for (var i = 1; i < renderers.Length; i++) worldBounds.Encapsulate(renderers[i].bounds);
+            var minX = 1f; var minY = 1f; var maxX = 0f; var maxY = 0f; var any = false;
+            var center = worldBounds.center; var ext = worldBounds.extents;
+            for (var ix = -1; ix <= 1; ix += 2)
+            for (var iy = -1; iy <= 1; iy += 2)
+            for (var iz = -1; iz <= 1; iz += 2)
+            {
+                var world = center + Vector3.Scale(ext, new Vector3(ix, iy, iz));
+                var screen = camera.WorldToViewportPoint(world);
+                if (screen.z <= 0f) continue;
+                any = true; minX = Mathf.Min(minX, screen.x); maxX = Mathf.Max(maxX, screen.x);
+                minY = Mathf.Min(minY, screen.y); maxY = Mathf.Max(maxY, screen.y);
+            }
+            if (!any) return false;
+            minX = Mathf.Clamp01(minX); maxX = Mathf.Clamp01(maxX); minY = Mathf.Clamp01(minY); maxY = Mathf.Clamp01(maxY);
+            bounds = new Vector4(minX, 1f - maxY, Mathf.Max(0f, maxX - minX), Mathf.Max(0f, maxY - minY));
+            return bounds.z > 0f && bounds.w > 0f;
+        }
+
         private void SendResult(string viewerId, string type, bool success, string message,
             string objectId = null, string prefabId = null, Vector3 position = default)
         {
             if (streamClient == null) return;
-            streamClient.SendRemoteControlMessage(viewerId, JsonUtility.ToJson(new EditorResponse
+            var response = new EditorResponse
             {
                 type = type,
                 success = success,
@@ -369,7 +402,15 @@ namespace UnityStream.Client
                 z = position.z,
                 screenX = GetScreenPosition(viewerId, position).x,
                 screenY = GetScreenPosition(viewerId, position).y
-            }));
+            };
+            if (success && TryGetScreenBounds(viewerId, objectId, out var screenBounds))
+            {
+                response.screenLeft = screenBounds.x;
+                response.screenTop = screenBounds.y;
+                response.screenWidth = screenBounds.z;
+                response.screenHeight = screenBounds.w;
+            }
+            streamClient.SendRemoteControlMessage(viewerId, JsonUtility.ToJson(response));
         }
     }
 }
