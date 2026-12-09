@@ -32,6 +32,18 @@ namespace UnityStream.Client
         public UnityStreamConnectionState ConnectionState { get; private set; } = UnityStreamConnectionState.Stopped;
         public int ConnectedViewerCount => _peers.Count;
         public int ActiveCameraCount => _cameraCaptures.Count;
+        [SerializeField] private Camera secondaryTopViewCamera;
+
+        public void RegisterSecondaryTopViewCamera(Camera camera)
+        {
+            if (camera == null) return;
+            secondaryTopViewCamera = camera;
+            if (availableCameras == null) availableCameras = new List<Camera>();
+            if (!availableCameras.Contains(camera)) availableCameras.Add(camera);
+            if (cameraConfigurations == null) cameraConfigurations = new List<CameraConfiguration>();
+            if (cameraConfigurations.Find(x => x != null && x.camera == camera) == null)
+                cameraConfigurations.Add(new CameraConfiguration { camera = camera, displayName = "Vista de planta", width = 640, height = 360, maxFramerate = 20 });
+        }
         public float AverageFrameTimeMs { get; private set; }
         public string DeviceId => _deviceId;
         [Header("01 · SERVER CONNECTION")]
@@ -916,7 +928,9 @@ namespace UnityStream.Client
                     Diagnostic?.Invoke("No se pudo pausar el vídeo para " + session.ViewerId);
                     return false;
                 }
+                if (session.TopViewSender != null) session.TopViewSender.ReplaceTrack(null);
                 ReleaseCamera(session.CurrentCamera);
+                ReleaseCamera(session.TopViewCamera);
                 session.IsPaused = true;
                 Diagnostic?.Invoke("Vídeo pausado para " + session.ViewerId + "; conexión WebRTC conservada.");
                 return true;
@@ -945,6 +959,18 @@ namespace UnityStream.Client
                     ReleaseCamera(session.CurrentCamera);
                     Diagnostic?.Invoke("No se pudo reanudar el vídeo para " + session.ViewerId);
                     return false;
+                }
+                if (session.TopViewCamera != null && IsCameraEnabled(session.TopViewCamera))
+                {
+                    var topCapture = AcquireCamera(session.TopViewCamera);
+                    if (session.TopViewSender == null || !session.TopViewSender.ReplaceTrack(topCapture.Track))
+                    {
+                        ReleaseCamera(session.TopViewCamera);
+                        session.Sender.ReplaceTrack(null);
+                        ReleaseCamera(session.CurrentCamera);
+                        Diagnostic?.Invoke("No se pudo reanudar la vista de planta para " + session.ViewerId);
+                        return false;
+                    }
                 }
                 session.IsPaused = false;
                 ApplyStreamingProfile(session.Sender, session.ViewerId, session.Quality);
@@ -1097,6 +1123,13 @@ namespace UnityStream.Client
                 var sender = peer.AddTrack(initialCapture.Track);
                 session.Sender = sender;
                 ApplyStreamingProfile(sender, viewerId, session.Quality);
+
+                if (secondaryTopViewCamera != null && secondaryTopViewCamera != initialCamera && IsCameraEnabled(secondaryTopViewCamera))
+                {
+                    var topCapture = AcquireCamera(secondaryTopViewCamera);
+                    session.TopViewSender = peer.AddTrack(topCapture.Track);
+                    session.TopViewCamera = secondaryTopViewCamera;
+                }
 
                 // Synchronize WebRTC video frames with the Unity application loop
                 // after ICE connects, avoiding unnecessary frame queueing/latency.
@@ -1380,6 +1413,7 @@ namespace UnityStream.Client
             Diagnostic?.Invoke("Espectador desconectado: " + viewerId);
 
             ReleaseCamera(session.CurrentCamera);
+            ReleaseCamera(session.TopViewCamera);
         }
 
         private void ReleaseAllCaptures()
@@ -1513,7 +1547,9 @@ namespace UnityStream.Client
             public bool IsPaused { get; set; }
             public bool WaitingForCamera { get; set; }
             public RTCRtpSender Sender { get; set; }
+            public RTCRtpSender TopViewSender { get; set; }
             public Camera CurrentCamera { get; set; }
+            public Camera TopViewCamera { get; set; }
             public StreamingProfile Quality { get; set; } = StreamingProfile.Performance;
             public float NetworkScale { get; set; } = 1f;
             public float LastNetworkReportAt { get; set; }
