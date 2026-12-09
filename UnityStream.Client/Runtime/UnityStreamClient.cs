@@ -1226,10 +1226,23 @@ namespace UnityStream.Client
                 }
             }
 
+            // El editor remoto puede registrar sus cámaras auxiliares desde Start().
+            // Esperamos brevemente para no negociar una oferta incompleta sólo con la cámara principal.
+            var auxiliaryCameraDeadline = Time.realtimeSinceStartup + 5f;
+            while (canEdit && secondaryTopViewCamera == null && _cancellation != null &&
+                   !_cancellation.IsCancellationRequested && _pendingViewerOffers.Contains(viewerId) &&
+                   Time.realtimeSinceStartup < auxiliaryCameraDeadline)
+                yield return null;
+
             _pendingViewerOffers.Remove(viewerId);
             if (initialCamera == null || _cancellation == null || _cancellation.IsCancellationRequested ||
                 _peers.ContainsKey(viewerId))
                 yield break;
+
+            if (canEdit && secondaryTopViewCamera == null)
+                Diagnostic?.Invoke("Editor autorizado para " + viewerId + ", pero no se registró la cámara de vista en planta. Comprueba UnityStreamRemoteSceneEditor y su campo Stream Client.");
+            else if (canEdit && secondaryPreviewCamera == null)
+                Diagnostic?.Invoke("Vista en planta registrada para " + viewerId + ", pero falta la cámara de perspectiva.");
 
             defaultCamera = initialCamera;
             RTCConfiguration configuration = default;
