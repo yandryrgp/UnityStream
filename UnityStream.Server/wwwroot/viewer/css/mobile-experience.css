@@ -267,3 +267,9 @@
 .viewer-scene-touch-controls .touch-control-group:first-of-type .touch-pad:not(.touch-rotate-pad) [data-axis="z"][data-value="-1"] { grid-column:2; grid-row:2; }
 .viewer-scene-touch-controls .touch-control-group:first-of-type .touch-pad:not(.touch-rotate-pad) [data-axis="y"][data-value="1"] { grid-column:3; grid-row:1; }
 .viewer-scene-touch-controls .touch-control-group:first-of-type .touch-pad:not(.touch-rotate-pad) [data-axis="y"][data-value="-1"] { grid-column:3; grid-row:2; }
+
+/* Ocultar el panel táctil cuando la acción elegida no sea mover ni rotar. */
+.viewer-scene-touch-controls[hidden],
+.viewer-scene-touch-controls .touch-control-group[hidden] {
+  display:none!important;
+}
