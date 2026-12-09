@@ -580,10 +580,10 @@ namespace UnityStream.Client
             switch (command.type)
             {
                 case "editor.list":
+                    SendPrefabCatalog(viewerId);
+                    break;
                 case "editor.view":
                     _activeTopViewByViewer[viewerId] = command.topView;
-                    break;
-                    SendPrefabCatalog(viewerId);
                     break;
                 case "object.place":
                     PlaceObject(viewerId, command);
