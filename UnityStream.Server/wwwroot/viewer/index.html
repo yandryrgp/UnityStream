@@ -969,18 +969,19 @@
                     const currentPeer = peer; if (!currentPeer || currentPeer.connectionState === "closed") return;
                     try {
                         const reportSet = await currentPeer.getStats();
-                        let inbound = null, pair = null;
+                        let inbound = null, fallbackInbound = null, pair = null;
                         reportSet.forEach(stat => {
-                            if (stat.type === "inbound-rtp" && stat.kind === "video" && !stat.isRemote) inbound = stat;
+                            if (stat.type === "inbound-rtp" && stat.kind === "video" && !stat.isRemote) { if (!fallbackInbound) fallbackInbound = stat; if (String(stat.mid) === "0") inbound = stat; }
                             if (stat.type === "candidate-pair" && stat.state === "succeeded" && stat.nominated) pair = stat;
                         });
+                        inbound = inbound || fallbackInbound;
                         if (!inbound) return;
                         const now = performance.now(), bytes = inbound.bytesReceived || 0;
-                        let rate = 0;
-                        if (lastStats && now > lastStats.time) rate = Math.max(0, (bytes - lastStats.bytes) * 8 / ((now - lastStats.time) * 1000));
+                        let rateKbps = 0;
+                        if (lastStats && now > lastStats.time) rateKbps = Math.max(0, (bytes - lastStats.bytes) * 8 / ((now - lastStats.time) / 1000) / 1000);
                         lastStats = { time: now, bytes };
                         document.getElementById("fps").textContent = (inbound.framesPerSecond ?? 0).toFixed(0);
-                        document.getElementById("bitrate").textContent = rate >= 1000 ? (rate / 1000).toFixed(1) + " Mbps" : Math.round(rate) + " Kbps";
+                        document.getElementById("bitrate").textContent = rateKbps >= 1000 ? (rateKbps / 1000).toFixed(1) + " Mbps" : Math.round(rateKbps) + " Kbps";
                         document.getElementById("resolution").textContent = (inbound.frameWidth || video.videoWidth || 0) + " × " + (inbound.frameHeight || video.videoHeight || 0);
                         const lost = inbound.packetsLost || 0, received = inbound.packetsReceived || 0, total = lost + received;
                         document.getElementById("loss").textContent = total ? ((lost / total) * 100).toFixed(2) + "%" : "0%";
@@ -993,7 +994,18 @@
                                 const intervalReceived = Math.max(0, received - lastNetworkReceived);
                                 const intervalTotal = intervalLost + intervalReceived;
                                 const intervalLoss = intervalTotal ? (intervalLost / intervalTotal) * 100 : 0;
-                                send({ type: "network_quality", targetId: publisherId, rttMs, lossPercent: intervalLoss });
+                                send({
+                                    type: "network_quality", targetId: publisherId, rttMs, lossPercent: intervalLoss,
+                                    bitrateKbps: rateKbps, fps: inbound.framesPerSecond ?? 0,
+                                    frameWidth: inbound.frameWidth || video.videoWidth || 0,
+                                    frameHeight: inbound.frameHeight || video.videoHeight || 0,
+                                    jitterMs: (inbound.jitter || 0) * 1000,
+                                    packetsLost: lost, packetsReceived: received,
+                                    framesDropped: inbound.framesDropped || 0,
+                                    connectionState: currentPeer.connectionState,
+                                    iceConnectionState: currentPeer.iceConnectionState,
+                                    cameraId: cameraSelect.value || "", quality: qualitySelect.value || ""
+                                });
                             }
                             lastNetworkLost = lost; lastNetworkReceived = received; lastNetworkReport = now;
                         }
