@@ -33,8 +33,11 @@ namespace UnityStream.Client
         public int ConnectedViewerCount => _peers.Count;
         public int ActiveCameraCount => _cameraCaptures.Count;
         [SerializeField] private Camera secondaryTopViewCamera;
+        [SerializeField] private Camera secondaryPreviewCamera;
         private int _secondaryTopViewWidth = 640;
         private int _secondaryTopViewHeight = 360;
+        private int _secondaryPreviewWidth = 480;
+        private int _secondaryPreviewHeight = 270;
 
         public void RegisterSecondaryTopViewCamera(Camera camera, int captureWidth = 640, int captureHeight = 360)
         {
@@ -43,6 +46,15 @@ namespace UnityStream.Client
             if (availableCameras != null) availableCameras.Remove(camera);
             _secondaryTopViewWidth = Mathf.Clamp(captureWidth, 320, 1280);
             _secondaryTopViewHeight = Mathf.Clamp(captureHeight, 240, 720);
+        }
+
+        public void RegisterSecondaryPreviewCamera(Camera camera, int captureWidth = 480, int captureHeight = 270)
+        {
+            if (camera == null) return;
+            secondaryPreviewCamera = camera;
+            if (availableCameras != null) availableCameras.Remove(camera);
+            _secondaryPreviewWidth = Mathf.Clamp(captureWidth, 320, 1280);
+            _secondaryPreviewHeight = Mathf.Clamp(captureHeight, 240, 720);
         }
         public float AverageFrameTimeMs { get; private set; }
         public string DeviceId => _deviceId;
@@ -637,6 +649,16 @@ namespace UnityStream.Client
                         ResumeTopView(resumingTopViewPeer);
                     break;
 
+                case "preview_pause":
+                    if (!string.IsNullOrWhiteSpace(message.from) && _peers.TryGetValue(message.from, out var pausingPreviewPeer))
+                        PausePreview(pausingPreviewPeer);
+                    break;
+
+                case "preview_resume":
+                    if (!string.IsNullOrWhiteSpace(message.from) && _peers.TryGetValue(message.from, out var resumingPreviewPeer))
+                        ResumePreview(resumingPreviewPeer);
+                    break;
+
                 case "select_camera":
                     if (!string.IsNullOrWhiteSpace(message.from) && _peers.TryGetValue(message.from, out var selectingPeer))
                         SelectCameraForViewer(selectingPeer, message.cameraId);
@@ -909,6 +931,12 @@ namespace UnityStream.Client
                 captureHeight = _secondaryTopViewHeight;
                 return;
             }
+            if (camera != null && camera == secondaryPreviewCamera)
+            {
+                captureWidth = _secondaryPreviewWidth;
+                captureHeight = _secondaryPreviewHeight;
+                return;
+            }
             var config = cameraConfigurations.Find(x => x != null && x.camera == camera);
             captureWidth = config != null ? config.width : width;
             captureHeight = config != null ? config.height : height;
@@ -996,6 +1024,45 @@ namespace UnityStream.Client
             }
         }
 
+        private bool PausePreview(PeerSession session)
+        {
+            if (session == null || session.PreviewPaused || session.IsPaused) return true;
+            try
+            {
+                if (session.PreviewSender == null || !session.PreviewSender.ReplaceTrack(null)) return false;
+                ReleaseCamera(session.PreviewCamera);
+                session.PreviewPaused = true;
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning("[UnityStream] Could not pause object preview for " + session.ViewerId + ": " + ex.Message);
+                return false;
+            }
+        }
+
+        private bool ResumePreview(PeerSession session)
+        {
+            if (session == null || !session.PreviewPaused || session.IsPaused) return true;
+            if (session.PreviewCamera == null || !IsCameraEnabled(session.PreviewCamera)) return false;
+            try
+            {
+                var capture = AcquireCamera(session.PreviewCamera);
+                if (session.PreviewSender == null || !session.PreviewSender.ReplaceTrack(capture.Track))
+                {
+                    ReleaseCamera(session.PreviewCamera);
+                    return false;
+                }
+                session.PreviewPaused = false;
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning("[UnityStream] Could not resume object preview for " + session.ViewerId + ": " + ex.Message);
+                return false;
+            }
+        }
+
         private bool PauseViewerStream(PeerSession session)
         {
             if (session == null || session.IsPaused) return true;
@@ -1011,6 +1078,12 @@ namespace UnityStream.Client
                     if (session.TopViewSender != null) session.TopViewSender.ReplaceTrack(null);
                     ReleaseCamera(session.TopViewCamera);
                     session.TopViewPaused = true;
+                }
+                if (!session.PreviewPaused)
+                {
+                    if (session.PreviewSender != null) session.PreviewSender.ReplaceTrack(null);
+                    ReleaseCamera(session.PreviewCamera);
+                    session.PreviewPaused = true;
                 }
                 ReleaseCamera(session.CurrentCamera);
                 session.IsPaused = true;
@@ -1214,14 +1287,24 @@ namespace UnityStream.Client
                     var topCapture = AcquireCamera(secondaryTopViewCamera);
                     session.TopViewSender = peer.AddTrack(topCapture.Track);
                     session.TopViewCamera = secondaryTopViewCamera;
-
-                    // Negotiate the secondary video track without keeping its camera capture active.
-                    // The viewer will request a fresh capture only when F8 opens the top view.
                     if (!session.TopViewSender.ReplaceTrack(null))
                         throw new InvalidOperationException("No se pudo inicializar la vista de planta en pausa.");
                     ReleaseCamera(session.TopViewCamera);
                     session.TopViewPaused = true;
                     Diagnostic?.Invoke("Vista de planta preparada en pausa para " + viewerId + ".");
+                }
+
+                if (canEdit && secondaryPreviewCamera != null && secondaryPreviewCamera != initialCamera &&
+                    secondaryPreviewCamera != secondaryTopViewCamera && IsCameraEnabled(secondaryPreviewCamera))
+                {
+                    var previewCapture = AcquireCamera(secondaryPreviewCamera);
+                    session.PreviewSender = peer.AddTrack(previewCapture.Track);
+                    session.PreviewCamera = secondaryPreviewCamera;
+                    if (!session.PreviewSender.ReplaceTrack(null))
+                        throw new InvalidOperationException("No se pudo inicializar la cámara de perspectiva en pausa.");
+                    ReleaseCamera(session.PreviewCamera);
+                    session.PreviewPaused = true;
+                    Diagnostic?.Invoke("Cámara de perspectiva preparada en pausa para " + viewerId + ".");
                 }
 
                 // Synchronize WebRTC video frames with the Unity application loop
@@ -1507,6 +1590,7 @@ namespace UnityStream.Client
 
             ReleaseCamera(session.CurrentCamera);
             ReleaseCamera(session.TopViewCamera);
+            ReleaseCamera(session.PreviewCamera);
         }
 
         private void ReleaseAllCaptures()
@@ -1643,8 +1727,11 @@ namespace UnityStream.Client
             public RTCRtpSender Sender { get; set; }
             public RTCRtpSender TopViewSender { get; set; }
             public bool TopViewPaused { get; set; }
+            public RTCRtpSender PreviewSender { get; set; }
+            public bool PreviewPaused { get; set; }
             public Camera CurrentCamera { get; set; }
             public Camera TopViewCamera { get; set; }
+            public Camera PreviewCamera { get; set; }
             public StreamingProfile Quality { get; set; } = StreamingProfile.Performance;
             public float NetworkScale { get; set; } = 1f;
             public float LastNetworkReportAt { get; set; }
