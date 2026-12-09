@@ -217,3 +217,31 @@
 @media (prefers-reduced-motion: reduce) {
   .mobile-controls-toggle, .actions, .scene-editor { transition:none !important; }
 }
+
+/* Controles táctiles para transformar objetos desde tablet y teléfono */
+.viewer-scene-touch-controls{display:none;margin:12px 0;padding:0;border:1px solid #2b455a;border-radius:12px;background:#0a1725;overflow:hidden}
+.viewer-scene-touch-controls summary{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px;color:#e6f1fa;font-size:11px;font-weight:800;cursor:pointer;list-style:none}
+.viewer-scene-touch-controls summary::-webkit-details-marker{display:none}
+.viewer-scene-touch-controls summary:after{content:"＋";color:#54cbb4;font-size:16px}
+.viewer-scene-touch-controls[open] summary:after{content:"−"}
+.viewer-scene-touch-controls summary span{color:#7893a9;font-size:8px;font-weight:600}
+.touch-control-group{padding:10px 12px;border-top:1px solid #20364a}
+.touch-control-title{margin-bottom:8px;color:#86a2b8;font-size:9px;font-weight:850;letter-spacing:.1em}
+.touch-pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.touch-pad button,.touch-zoom-group button{min-height:43px;border:1px solid #34536a;border-radius:9px;background:linear-gradient(145deg,#1a3045,#112235);color:#e6f4ff;font-size:13px;font-weight:850;touch-action:none;user-select:none;-webkit-user-select:none}
+.touch-pad button.pressed,.touch-pad button:active{border-color:#54cbb4;background:#176b62;transform:scale(.97)}
+.touch-rotate-pad{grid-template-columns:repeat(3,minmax(0,1fr))}
+.touch-zoom-group{display:grid;grid-template-columns:1fr 1.5fr 1fr;align-items:center;gap:7px}
+.touch-zoom-group .touch-control-title{grid-column:1/-1;margin:0}
+.touch-zoom-group button{min-height:38px;font-size:11px}
+.touch-control-note{margin:0;padding:0 12px 12px;color:#7890a7;font-size:9px;line-height:1.45}
+@media (pointer:coarse),(max-width:760px){
+ .viewer-scene-touch-controls{display:block}
+ .scene-editor{overscroll-behavior:contain}
+}
+@media (max-width:420px){
+ .viewer-scene-touch-controls summary{padding:10px;font-size:10px}
+ .touch-control-group{padding:9px}
+ .touch-pad{gap:5px}
+ .touch-pad button{min-height:40px}
+}
