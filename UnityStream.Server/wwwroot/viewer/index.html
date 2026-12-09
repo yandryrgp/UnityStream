@@ -578,13 +578,13 @@
             const stopTopPanelDrag=()=>topViewView.panelDrag=null;topViewToolbar.addEventListener("pointerup",stopTopPanelDrag);topViewToolbar.addEventListener("pointercancel",stopTopPanelDrag);
             topViewViewport.addEventListener("wheel",e=>{if(!viewerCanEdit)return;e.preventDefault();sendTopViewZoom(e.deltaY<0?1/1.12:1.12);},{passive:false});
             const topViewPointers=new Map();
-            let topViewGesture=null;
+            let topViewGesture=null, suppressTouchClickUntil=0;
             const getTopViewGesture=(a,b)=>{const dx=b.x-a.x,dy=b.y-a.y;return{distance:Math.max(1,Math.hypot(dx,dy)),midX:(a.x+b.x)/2,midY:(a.y+b.y)/2};};
             topViewViewport.addEventListener("pointerdown",e=>{
                 if(!viewerCanEdit||sceneControl?.readyState!=="open")return;
                 if(e.pointerType==="touch"||topViewView.panMode){
                     if(topViewView.panMode)e.preventDefault();
-                    topViewPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+                    topViewPointers.set(e.pointerId,{x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,pointerType:e.pointerType});
                     try{topViewViewport.setPointerCapture(e.pointerId);}catch{}
                     if(topViewPointers.size===2){
                         e.preventDefault();
@@ -599,7 +599,7 @@
             });
             topViewViewport.addEventListener("pointermove",e=>{
                 if(!topViewPointers.has(e.pointerId))return;
-                topViewPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+                const tracked=topViewPointers.get(e.pointerId);topViewPointers.set(e.pointerId,{...tracked,x:e.clientX,y:e.clientY});
                 if(topViewPointers.size>=2){
                     e.preventDefault();
                     const points=[...topViewPointers.values()],g=getTopViewGesture(points[0],points[1]),previous=topViewGesture;
@@ -620,6 +620,11 @@
                 }
             });
             const stopTopGesture=e=>{
+                const tracked=topViewPointers.get(e.pointerId);
+                if(tracked&&tracked.pointerType==="touch"&&topViewPointers.size===1&&!topViewView.panMode&&Math.hypot(e.clientX-tracked.startX,e.clientY-tracked.startY)<12){
+                    suppressTouchClickUntil=Date.now()+700;
+                    handleEditorSurfaceClick(e,topViewVideo,true);
+                }
                 topViewPointers.delete(e.pointerId);
                 if(topViewPointers.size<2)topViewGesture=null;
                 if(topViewPointers.size===0)topViewView.drag=null;
@@ -726,10 +731,21 @@
             document.getElementById("editorClose").addEventListener("click", () => setEditorPanelVisible(false));
             const videoPoint = (event,target=video) => { const content=getVideoContentRect(target); if(!content)return null; const x=(event.clientX-content.left)/content.width,y=1-(event.clientY-content.top)/content.height; return x<0||x>1||y<0||y>1?null:{x,y}; };
             const handleEditorSurfaceClick = (event,target,topView) => { if((topView&&topViewView.panMode)||!sceneControl||sceneControl.readyState!=="open"||!editorPanel.classList.contains("visible"))return; setGizmoView(topView); const p=videoPoint(event,target); if(!p){editorStatus.textContent="Pulsa dentro de la imagen.";return;} if(editorMode==="place"){if(!selectedPrefabId){setEditorStatus("Selecciona un prefab de la biblioteca antes de colocarlo.", "error");return;}sendEditor({type:"object.place",prefabId:selectedPrefabId,x:p.x,y:p.y,topView});}else if(editorMode==="select")sendEditor({type:"object.select",x:p.x,y:p.y,topView});else if(topView&&editorMode==="move")sendEditor({type:"object.move",x:p.x,y:p.y,topView:true}); };
-            video.addEventListener("click", event => handleEditorSurfaceClick(event,video,false));
+            let mainTouchStart=null;
+            video.addEventListener("pointerdown",event=>{if(event.pointerType==="touch")mainTouchStart={x:event.clientX,y:event.clientY};});
+            video.addEventListener("pointerup",event=>{
+                if(event.pointerType!=="touch"||!mainTouchStart)return;
+                const start=mainTouchStart;mainTouchStart=null;
+                if(Math.hypot(event.clientX-start.x,event.clientY-start.y)<12){
+                    suppressTouchClickUntil=Date.now()+700;
+                    handleEditorSurfaceClick(event,video,false);
+                }
+            });
+            video.addEventListener("pointercancel",()=>mainTouchStart=null);
+            video.addEventListener("click", event => {if(Date.now()<suppressTouchClickUntil)return;handleEditorSurfaceClick(event,video,false);});
             // El viewport recibe el click aunque Pointer Capture retargetee el gesto táctil al contenedor.
             topViewViewport.addEventListener("click", event => {
-                if(event.target.closest("button"))return;
+                if(event.target.closest("button")||Date.now()<suppressTouchClickUntil)return;
                 handleEditorSurfaceClick(event,topViewVideo,true);
             });
             // Las transformaciones se realizan mediante teclado; ya no hay gizmos de flechas ni anillos.
