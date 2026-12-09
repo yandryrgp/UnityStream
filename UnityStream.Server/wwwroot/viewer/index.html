@@ -770,14 +770,21 @@
             };
             const toggleTopView = () => {
                 if(!viewerCanEdit||!topViewAvailable||!topViewVideo.srcObject)return;
-                topViewVisible=!topViewVisible;
-                topViewPanel.classList.toggle("visible",topViewVisible);
-                topViewPanel.classList.toggle("expanded",topViewVisible);
-                document.getElementById("topViewFullscreen").textContent=topViewVisible?"⤢":"⛶";
-                const navTopView=document.getElementById("navTopView"); navTopView.classList.toggle("active",topViewVisible); navTopView.setAttribute("aria-pressed",String(topViewVisible));
+                if(!topViewVisible){
+                    topViewVisible=true;
+                    topViewPanel.classList.add("visible","expanded");
+                }else if(!topViewPanel.classList.contains("expanded")){
+                    topViewPanel.classList.add("visible","expanded");
+                }else{
+                    topViewVisible=false;
+                    topViewPanel.classList.remove("visible","expanded","pan-mode");
+                    topViewView.panMode=false;
+                    document.getElementById("topViewPanButton").classList.remove("active");
+                }
+                document.getElementById("topViewFullscreen").textContent=topViewPanel.classList.contains("expanded")?"⤢":"⛶";
+                const navTopView=document.getElementById("navTopView");navTopView.classList.toggle("active",topViewVisible);navTopView.setAttribute("aria-pressed",String(topViewVisible));
                 setTopViewReceiving(topViewVisible);
                 setEditorPanelVisible(topViewVisible);
-                if(!topViewVisible){topViewPanel.classList.remove("pan-mode");topViewView.panMode=false;document.getElementById("topViewPanButton").classList.remove("active");}
             };
             document.getElementById("navTransmission").addEventListener("click",()=>{if(topViewVisible){topViewVisible=false;topViewPanel.classList.remove("visible","expanded","pan-mode");document.getElementById("navTopView").classList.remove("active");document.getElementById("navTopView").setAttribute("aria-pressed","false");setTopViewReceiving(false);}setEditorPanelVisible(false);});
             document.getElementById("navEditor").hidden=true;document.getElementById("navEditor").disabled=true;
