@@ -1214,6 +1214,14 @@ namespace UnityStream.Client
                     var topCapture = AcquireCamera(secondaryTopViewCamera);
                     session.TopViewSender = peer.AddTrack(topCapture.Track);
                     session.TopViewCamera = secondaryTopViewCamera;
+
+                    // Negotiate the secondary video track without keeping its camera capture active.
+                    // The viewer will request a fresh capture only when F8 opens the top view.
+                    if (!session.TopViewSender.ReplaceTrack(null))
+                        throw new InvalidOperationException("No se pudo inicializar la vista de planta en pausa.");
+                    ReleaseCamera(session.TopViewCamera);
+                    session.TopViewPaused = true;
+                    Diagnostic?.Invoke("Vista de planta preparada en pausa para " + viewerId + ".");
                 }
 
                 // Synchronize WebRTC video frames with the Unity application loop
