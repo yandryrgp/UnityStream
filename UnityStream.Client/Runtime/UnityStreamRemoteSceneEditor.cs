@@ -30,6 +30,7 @@ namespace UnityStream.Client
             public float y;
             public bool topView;
             public float value;
+            public bool keyboardStep;
         }
 
         [Serializable]
@@ -237,6 +238,9 @@ namespace UnityStream.Client
                 case "object.translate":
                     TranslateSelectedObject(viewerId, command);
                     break;
+                case "object.project":
+                    ProjectSelectedObject(viewerId, command);
+                    break;
                 case "object.rotate":
                     RotateSelectedObject(viewerId, command);
                     break;
@@ -250,6 +254,16 @@ namespace UnityStream.Client
                     ResetTopView(viewerId);
                     break;
             }
+        }
+
+        private void ProjectSelectedObject(string viewerId, Command command)
+        {
+            _activeTopViewByViewer[viewerId] = command.topView;
+            if (!_selectedByViewer.TryGetValue(viewerId, out var selectedId) ||
+                !_objects.TryGetValue(selectedId, out var selected) || selected.instance == null)
+                return;
+            SendResult(viewerId, "object.projected", true, "Gizmo actualizado en la vista activa.",
+                selected.id, selected.prefabId, selected.instance.transform.position);
         }
 
         private void AdjustTopViewZoom(string viewerId, float factor)
@@ -440,7 +454,7 @@ namespace UnityStream.Client
                 SendResult(viewerId, "object.moved", false, "Primero selecciona un objeto.");
                 return;
             }
-            if (!IsFinite(command.value) || Mathf.Abs(command.value) < 0.0001f || Mathf.Abs(command.value) > 100f)
+            if (!IsFinite(command.value) || Mathf.Abs(command.value) < 0.0001f || Mathf.Abs(command.value) > 1f)
             {
                 SendResult(viewerId, "object.moved", false, "Desplazamiento no válido.");
                 return;
@@ -455,7 +469,7 @@ namespace UnityStream.Client
                     SendResult(viewerId, "object.moved", false, "Eje de movimiento no válido.");
                     return;
             }
-            selected.instance.transform.position += axis * command.value;
+            selected.instance.transform.position += axis * command.value * keyboardMoveStep;
             SendResult(viewerId, "object.moved", true, "Objeto desplazado sobre el eje " +
                 command.axis.ToUpperInvariant() + ".", selected.id, selected.prefabId, selected.instance.transform.position);
         }
@@ -472,8 +486,9 @@ namespace UnityStream.Client
                 return;
             }
 
-            if (float.IsNaN(command.degrees) || float.IsInfinity(command.degrees) ||
-                Mathf.Abs(command.degrees) < 0.01f || Mathf.Abs(command.degrees) > 360f)
+            var degrees = command.keyboardStep ? command.degrees * keyboardRotationStep : command.degrees;
+            if (float.IsNaN(degrees) || float.IsInfinity(degrees) ||
+                Mathf.Abs(degrees) < 0.01f || Mathf.Abs(degrees) > 360f)
             {
                 SendResult(viewerId, "object.rotated", false, "Ángulo de rotación no válido.");
                 return;
@@ -490,9 +505,9 @@ namespace UnityStream.Client
                     return;
             }
 
-            selected.instance.transform.Rotate(axis, command.degrees, Space.World);
+            selected.instance.transform.Rotate(axis, degrees, Space.World);
             SendResult(viewerId, "object.rotated", true,
-                "Objeto rotado " + command.degrees.ToString("0.#") + "° sobre el eje " + command.axis.ToUpperInvariant() + ".",
+                "Objeto rotado " + degrees.ToString("0.#") + "° sobre el eje " + command.axis.ToUpperInvariant() + ".",
                 selected.id, selected.prefabId, selected.instance.transform.position);
         }
 
