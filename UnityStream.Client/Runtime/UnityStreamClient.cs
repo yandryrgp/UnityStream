@@ -27,6 +27,8 @@ namespace UnityStream.Client
         public event Action<string> ViewerConnected;
         public event Action<string> ViewerDisconnected;
         public event Action<string> Diagnostic;
+        public event Action<string> RemoteControlChannelOpened;
+        public event Action<string, string> RemoteControlMessageReceived;
         public UnityStreamConnectionState ConnectionState { get; private set; } = UnityStreamConnectionState.Stopped;
         public int ConnectedViewerCount => _peers.Count;
         public int ActiveCameraCount => _cameraCaptures.Count;
@@ -124,6 +126,7 @@ namespace UnityStream.Client
 
         private readonly ConcurrentQueue<SignalMessage> _incoming = new();
         private readonly ConcurrentQueue<string> _failedPeers = new();
+        private readonly ConcurrentQueue<RemoteControlPacket> _remoteControlIncoming = new();
         private readonly SemaphoreSlim _sendLock = new(1, 1);
         private readonly Dictionary<string, PeerSession> _peers = new();
 
@@ -163,6 +166,29 @@ namespace UnityStream.Client
         }
 
         public string[] GetConnectedViewerIds() => new List<string>(_peers.Keys).ToArray();
+
+        public Camera GetViewerCamera(string viewerId) =>
+            _peers.TryGetValue(viewerId, out var session) ? session.CurrentCamera : null;
+
+        public bool SendRemoteControlMessage(string viewerId, string json)
+        {
+            if (string.IsNullOrWhiteSpace(json) ||
+                !_peers.TryGetValue(viewerId, out var session) ||
+                session.ControlChannel == null ||
+                session.ControlChannel.ReadyState != RTCDataChannelState.Open)
+                return false;
+
+            try
+            {
+                session.ControlChannel.Send(json);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning("[UnityStream] Remote control send failed for " + viewerId + ": " + ex.Message);
+                return false;
+            }
+        }
 
         public bool RegisterCamera(Camera camera, string displayName = null)
         {
@@ -483,6 +509,15 @@ namespace UnityStream.Client
             while (_failedPeers.TryDequeue(out var failedViewerId))
                 if (_peers.TryGetValue(failedViewerId, out var failedSession))
                     StartCoroutine(RecoverPeer(failedViewerId, failedSession));
+
+            while (_remoteControlIncoming.TryDequeue(out var controlPacket))
+            {
+                if (!_peers.ContainsKey(controlPacket.ViewerId)) continue;
+                if (controlPacket.ChannelOpened)
+                    RemoteControlChannelOpened?.Invoke(controlPacket.ViewerId);
+                else
+                    RemoteControlMessageReceived?.Invoke(controlPacket.ViewerId, controlPacket.Json);
+            }
 
             if (_peers.Count == 0) return;
             if (!adaptivePerformance)
@@ -1027,6 +1062,19 @@ namespace UnityStream.Client
             var session = new PeerSession(viewerId, peer) { CurrentCamera = initialCamera, Quality = streamingProfile, RecoveryAttempts = recoveryAttempts };
             _peers.Add(viewerId, session);
 
+            try
+            {
+                session.ControlChannel = peer.CreateDataChannel("unitystream-scene-control");
+                session.ControlChannel.OnOpen = () =>
+                    _remoteControlIncoming.Enqueue(new RemoteControlPacket(viewerId, null, true));
+                session.ControlChannel.OnMessage = bytes =>
+                    _remoteControlIncoming.Enqueue(new RemoteControlPacket(viewerId, Encoding.UTF8.GetString(bytes), false));
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning("[UnityStream] Could not create remote control channel for " + viewerId + ": " + ex.Message);
+            }
+
             peer.OnIceCandidate = candidate =>
             {
                 if (candidate == null)
@@ -1316,6 +1364,8 @@ namespace UnityStream.Client
             }
             try
             {
+                session.ControlChannel?.Close();
+                session.ControlChannel?.Dispose();
                 session.Peer?.Close();
                 session.Peer?.Dispose();
             }
@@ -1439,10 +1489,25 @@ namespace UnityStream.Client
             // execute its finally block and release it after this component is destroyed.
         }
 
+        private sealed class RemoteControlPacket
+        {
+            public string ViewerId { get; }
+            public string Json { get; }
+            public bool ChannelOpened { get; }
+
+            public RemoteControlPacket(string viewerId, string json, bool channelOpened)
+            {
+                ViewerId = viewerId;
+                Json = json;
+                ChannelOpened = channelOpened;
+            }
+        }
+
         private sealed class PeerSession
         {
             public string ViewerId { get; }
             public RTCPeerConnection Peer { get; }
+            public RTCDataChannel ControlChannel { get; set; }
             public Queue<SignalMessage> PendingIce { get; } = new();
             public bool RemoteDescriptionSet { get; set; }
             public bool IsPaused { get; set; }
