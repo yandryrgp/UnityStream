@@ -16,6 +16,7 @@ namespace UnityStream.Client
         {
             public string id;
             public GameObject prefab;
+            public Sprite thumbnail;
         }
 
         [Serializable]
@@ -38,6 +39,7 @@ namespace UnityStream.Client
         {
             public string id;
             public string name;
+            public string image;
         }
 
         [Serializable]
@@ -201,13 +203,67 @@ namespace UnityStream.Client
         private void SendPrefabCatalog(string viewerId)
         {
             var items = new List<PrefabInfo>();
-            foreach (var pair in _prefabs)
-                items.Add(new PrefabInfo { id = pair.Key, name = pair.Value.name });
+            foreach (var entry in allowedPrefabs)
+            {
+                if (entry == null || entry.prefab == null || string.IsNullOrWhiteSpace(entry.id) ||
+                    !_prefabs.ContainsKey(entry.id.Trim()))
+                    continue;
+
+                items.Add(new PrefabInfo
+                {
+                    id = entry.id.Trim(),
+                    name = entry.prefab.name,
+                    image = CreateThumbnailDataUrl(entry.thumbnail)
+                });
+            }
 
             streamClient.SendRemoteControlMessage(viewerId, JsonUtility.ToJson(new PrefabList
             {
                 items = items.ToArray()
             }));
+        }
+
+        private static string CreateThumbnailDataUrl(Sprite sprite)
+        {
+            if (sprite == null || sprite.texture == null || !sprite.texture.isReadable)
+                return string.Empty;
+
+            try
+            {
+                var rect = sprite.rect;
+                var source = sprite.texture.GetPixels(
+                    Mathf.RoundToInt(rect.x), Mathf.RoundToInt(rect.y),
+                    Mathf.RoundToInt(rect.width), Mathf.RoundToInt(rect.height));
+                var width = Mathf.Clamp(Mathf.RoundToInt(rect.width), 1, 128);
+                var height = Mathf.Clamp(Mathf.RoundToInt(rect.height), 1, 128);
+                var thumbnail = new Texture2D(width, height, TextureFormat.RGBA32, false);
+                var pixels = new Color[width * height];
+
+                for (var y = 0; y < height; y++)
+                for (var x = 0; x < width; x++)
+                {
+                    var sourceX = Mathf.Min(Mathf.RoundToInt((x + 0.5f) * rect.width / width), Mathf.RoundToInt(rect.width) - 1);
+                    var sourceY = Mathf.Min(Mathf.RoundToInt((y + 0.5f) * rect.height / height), Mathf.RoundToInt(rect.height) - 1);
+                    pixels[y * width + x] = source[sourceY * Mathf.RoundToInt(rect.width) + sourceX];
+                }
+
+                thumbnail.SetPixels(pixels);
+                thumbnail.Apply(false, false);
+                var png = thumbnail.EncodeToPNG();
+                Destroy(thumbnail);
+                if (png == null || png.Length > 24 * 1024)
+                {
+                    Debug.LogWarning("[UnityStream Editor] Miniatura omitida: supera 24 KB.");
+                    return string.Empty;
+                }
+
+                return "data:image/png;base64," + Convert.ToBase64String(png);
+            }
+            catch (Exception exception)
+            {
+                Debug.LogWarning("[UnityStream Editor] No se pudo generar la miniatura. Comprueba Read/Write en la textura: " + exception.Message);
+                return string.Empty;
+            }
         }
 
         private void OnControlMessage(string viewerId, string json)
