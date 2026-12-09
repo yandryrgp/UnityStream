@@ -40,6 +40,7 @@ namespace UnityStream.Client
         {
             if (camera == null) return;
             secondaryTopViewCamera = camera;
+            if (availableCameras != null) availableCameras.Remove(camera);
             _secondaryTopViewWidth = Mathf.Clamp(captureWidth, 320, 1280);
             _secondaryTopViewHeight = Mathf.Clamp(captureHeight, 240, 720);
         }
