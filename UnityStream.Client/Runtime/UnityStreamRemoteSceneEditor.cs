@@ -76,7 +76,7 @@ namespace UnityStream.Client
 
         private readonly Dictionary<string, GameObject> _prefabs = new Dictionary<string, GameObject>();
         private readonly Dictionary<string, RuntimeObject> _objects = new Dictionary<string, RuntimeObject>();
-        private readonly Dictionary<int, RuntimeObject> _objectsByInstance = new Dictionary<int, RuntimeObject>();
+        private readonly Dictionary<EntityId, RuntimeObject> _objectsByInstance = new Dictionary<EntityId, RuntimeObject>();
         private readonly Dictionary<string, string> _selectedByViewer = new Dictionary<string, string>();
         private int _nextObjectId;
 
@@ -205,7 +205,7 @@ namespace UnityStream.Client
             var id = "obj-" + (++_nextObjectId).ToString("D6");
             var runtimeObject = new RuntimeObject { id = id, prefabId = command.prefabId, instance = instance };
             _objects[id] = runtimeObject;
-            _objectsByInstance[instance.GetInstanceID()] = runtimeObject;
+            _objectsByInstance[instance.GetEntityId()] = runtimeObject;
             _selectedByViewer[viewerId] = id;
 
             SendResult(viewerId, "object.placed", true, "Objeto creado y seleccionado.", id, command.prefabId, point);
@@ -232,14 +232,14 @@ namespace UnityStream.Client
             RuntimeObject found = null;
             while (current != null && found == null)
             {
-                if (_objectsByInstance.TryGetValue(current.gameObject.GetInstanceID(), out found))
+                if (_objectsByInstance.TryGetValue(current.gameObject.GetEntityId(), out found))
                     break;
                 current = current.parent;
             }
 
             if (found == null)
             {
-                _selectedObjectId = null;
+                _selectedByViewer.Remove(viewerId);
                 SendResult(viewerId, "object.selected", false, "El objeto pulsado no pertenece al editor.");
                 return;
             }
