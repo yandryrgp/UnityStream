@@ -32,6 +32,7 @@ namespace UnityStream.Client
             public bool topView;
             public float value;
             public bool keyboardStep;
+            public bool enabled;
         }
 
         [Serializable]
@@ -142,6 +143,7 @@ namespace UnityStream.Client
         private readonly Dictionary<EntityId, RuntimeObject> _objectsByInstance = new Dictionary<EntityId, RuntimeObject>();
         private readonly Dictionary<string, string> _selectedByViewer = new Dictionary<string, string>();
         private readonly Dictionary<string, bool> _activeTopViewByViewer = new Dictionary<string, bool>();
+        private readonly Dictionary<string, bool> _topViewFollowByViewer = new Dictionary<string, bool>();
         private int _nextObjectId;
         [SerializeField, Range(5f, 30f)] private float overlayUpdatesPerSecond = 15f;
         private float _overlayUpdateElapsed;
@@ -149,6 +151,7 @@ namespace UnityStream.Client
         private void Update()
         {
             UpdatePerspectivePreviewCamera();
+            UpdateTopViewFollow();
             if (!editorEnabled || _selectedByViewer.Count == 0)
                 return;
 
@@ -587,7 +590,7 @@ namespace UnityStream.Client
 
             var requiresExpandedTopView =
                 command.type.StartsWith("object.", StringComparison.Ordinal) ||
-                command.type.StartsWith("topView.", StringComparison.Ordinal);
+                (command.type.StartsWith("topView.", StringComparison.Ordinal) && command.type != "topView.follow");
             if (requiresExpandedTopView &&
                 (!_activeTopViewByViewer.TryGetValue(viewerId, out var editViewActive) || !editViewActive))
             {
@@ -603,6 +606,9 @@ namespace UnityStream.Client
                     break;
                 case "editor.view":
                     _activeTopViewByViewer[viewerId] = command.topView;
+                    break;
+                case "topView.follow":
+                    _topViewFollowByViewer[viewerId] = command.enabled;
                     break;
                 case "object.place":
                     PlaceObject(viewerId, command);
@@ -651,6 +657,26 @@ namespace UnityStream.Client
                 return;
             SendResult(viewerId, "object.projected", true, "Gizmo actualizado en la vista activa.",
                 selected.id, selected.prefabId, selected.instance.transform.position);
+        }
+
+        private void UpdateTopViewFollow()
+        {
+            if (_topViewCamera == null || _topViewFollowByViewer.Count == 0)
+                return;
+
+            foreach (var follow in _topViewFollowByViewer)
+            {
+                if (!follow.Value ||
+                    !_selectedByViewer.TryGetValue(follow.Key, out var selectedId) ||
+                    !_objects.TryGetValue(selectedId, out var selected) || selected.instance == null)
+                    continue;
+
+                var target = selected.instance.transform.position;
+                var current = _topViewCamera.transform.position;
+                var next = Vector3.Lerp(current, new Vector3(target.x, current.y, target.z),
+                    1f - Mathf.Exp(-8f * Time.unscaledDeltaTime));
+                _topViewCamera.transform.position = next;
+            }
         }
 
         private void AdjustTopViewZoom(string viewerId, float factor)
