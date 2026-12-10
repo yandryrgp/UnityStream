@@ -763,13 +763,23 @@
                 request.onerror=()=>reject(request.error);
             });
 
+            const safeRecordingName=value=>(String(value||"").normalize("NFKD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-zA-Z0-9_-]+/g,"_").replace(/^_+|_+$/g,"").slice(0,60)||"Sin_nombre");
+
             const saveRecording=async(blob)=>{
                 const db=await openRecordingDb();
+                const createdAt=new Date().toISOString();
+                const clientName=getClientName();
+                const cameraName=cameraSelect.selectedOptions?.[0]?.textContent?.trim()||"Camara";
+                const timestamp=createdAt.replace(/[:.]/g,"-");
+                const fileName="UnityStream_"+safeRecordingName(clientName)+"_"+safeRecordingName(cameraName)+"_"+timestamp+".webm";
                 const entry={
                     id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),
-                    createdAt:new Date().toISOString(),
+                    createdAt,
                     durationMs:Date.now()-recordingStartedAt,
                     deviceId,
+                    clientName,
+                    cameraName,
+                    fileName,
                     blob,
                     size:blob.size,
                     mimeType:blob.type
@@ -831,8 +841,8 @@
                         const title=document.createElement("strong");
                         const meta=document.createElement("small");
                         const actions=document.createElement("div");
-                        title.textContent=new Date(item.createdAt).toLocaleString();
-                        meta.textContent=formatRecordingDuration(item.durationMs)+" · "+(item.size/1048576).toFixed(1)+" MB";
+                        title.textContent=(item.clientName||"Cliente")+" · "+(item.cameraName||"Cámara");
+                        meta.textContent=new Date(item.createdAt).toLocaleString()+" · "+formatRecordingDuration(item.durationMs)+" · "+(item.size/1048576).toFixed(1)+" MB";
                         info.append(title,meta);
                         actions.className="recording-actions";
 
@@ -855,7 +865,7 @@
                             const url=URL.createObjectURL(item.blob);
                             const link=document.createElement("a");
                             link.href=url;
-                            link.download="UnityStream-"+item.createdAt.replace(/[:.]/g,"-")+".webm";
+                            link.download=item.fileName||("UnityStream_"+safeRecordingName(item.clientName||"Cliente")+"_"+safeRecordingName(item.cameraName||"Camara")+"_"+item.createdAt.replace(/[:.]/g,"-")+".webm");
                             link.click();
                             setTimeout(()=>URL.revokeObjectURL(url),1000);
                         });
