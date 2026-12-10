@@ -1123,8 +1123,7 @@
                     if(trackIndex===0){
                         video.srcObject=incomingStream;currentCameraId=cameraSelect.value||currentCameraId;renderMultiCameraGrid();
                     }else{
-                        pendingMultiCameraTracks.set(trackIndex,incomingStream);
-                        attachAuxiliaryTrack(trackIndex,incomingStream);
+                        if(!attachAuxiliaryTrack(trackIndex,incomingStream))pendingMultiCameraTracks.set(trackIndex,incomingStream);
                     }
                     if(trackIndex!==0)return;
 
