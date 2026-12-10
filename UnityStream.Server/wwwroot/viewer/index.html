@@ -915,7 +915,7 @@
                     await saveRecording(blob);
                     recordingStorageStatus.textContent="Grabación guardada en este navegador.";
                     if(!recordingPanel.hidden)await renderRecordings();
-                    report("Grabación guardada correctamente.","success");
+                    // Detención silenciosa: guardar sin interrumpir la vista del directo.
                 }catch(error){
                     recordingStorageStatus.textContent="No se pudo guardar la grabación: "+error.message;
                     report("No se pudo guardar la grabación: "+error.message,"error");
