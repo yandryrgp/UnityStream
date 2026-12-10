@@ -483,6 +483,78 @@
         .scene-editor.collapsed .editor-heading h3{font-size:12px}
         .scene-editor.collapsed>.editor-library,.scene-editor.collapsed>.editor-control-heading,.scene-editor.collapsed>.editor-tools,.scene-editor.collapsed>.viewer-scene-touch-controls,.scene-editor.collapsed>.editor-rotate,.scene-editor.collapsed>.scene-editor-status,.scene-editor.collapsed>.editor-help,.scene-editor.collapsed>.editor-mode-hint{display:none!important}
         @media(max-width:760px){.top-view-panel.expanded .scene-editor{top:44px!important;left:8px!important;width:min(320px,calc(100% - 16px));max-height:calc(100% - 52px)}.scene-editor.collapsed{width:220px!important;max-height:48px!important;min-height:46px}}
+    
+        /* Editor adaptable: prioriza que herramientas y modos permanezcan visibles. */
+        .top-view-panel.expanded .scene-editor{
+            display:none;
+            position:absolute;
+            z-index:15;
+            top:46px;
+            bottom:8px;
+            left:10px;
+            width:min(340px,calc(100% - 20px));
+            max-height:none;
+            padding:10px;
+            overflow-x:hidden;
+            overflow-y:auto;
+            overscroll-behavior:contain;
+            scrollbar-width:thin;
+            gap:7px;
+        }
+        .top-view-panel.expanded .scene-editor.visible{display:flex;flex-direction:column}
+        .top-view-panel.expanded .scene-editor .editor-heading{
+            position:sticky;top:-10px;z-index:8;flex:0 0 auto;
+            margin:-10px -10px 2px;padding:9px 10px;
+            background:#101d2cf5;border-bottom:1px solid #263d52;
+        }
+        .top-view-panel.expanded .scene-editor .editor-library,
+        .top-view-panel.expanded .scene-editor .created-objects,
+        .top-view-panel.expanded .scene-editor .editor-control-heading,
+        .top-view-panel.expanded .scene-editor .editor-tools,
+        .top-view-panel.expanded .scene-editor .viewer-scene-touch-controls,
+        .top-view-panel.expanded .scene-editor .editor-mode-card{flex:0 0 auto;min-width:0}
+        .top-view-panel.expanded .scene-editor .library-toggle{position:sticky;top:0;z-index:5}
+        .top-view-panel.expanded .scene-editor .prefab-list{
+            max-height:clamp(72px,18vh,142px);overflow-y:auto;
+            overscroll-behavior:contain;scrollbar-width:thin;margin-bottom:5px;
+        }
+        .top-view-panel.expanded .scene-editor .created-objects{
+            margin:0;padding:6px 0;border-top:1px solid #26394d;
+        }
+        .top-view-panel.expanded .scene-editor .created-objects-heading{
+            position:sticky;top:0;z-index:4;padding:3px 0;background:#0b1421;
+        }
+        .top-view-panel.expanded .scene-editor .created-objects-list{
+            max-height:clamp(56px,13vh,96px);overflow-y:auto;
+            overscroll-behavior:contain;scrollbar-width:thin;
+        }
+        .top-view-panel.expanded .scene-editor .editor-control-heading{margin-top:2px}
+        .top-view-panel.expanded .scene-editor .editor-tools{gap:5px}
+        .top-view-panel.expanded .scene-editor .editor-tools button{min-height:34px;padding:7px 4px}
+        .top-view-panel.expanded .scene-editor .viewer-scene-touch-controls{margin-top:0}
+        .top-view-panel.expanded .scene-editor .editor-mode-card{margin-top:0;padding:8px}
+        .top-view-panel.expanded .scene-editor .editor-mode-hint{margin-top:3px}
+        @media(max-width:760px){
+            .top-view-panel.expanded .scene-editor{
+                top:42px;bottom:6px;left:6px;width:min(300px,calc(100% - 12px));
+                padding:8px;gap:5px;
+            }
+            .top-view-panel.expanded .scene-editor .editor-heading{
+                top:-8px;margin:-8px -8px 1px;padding:7px 8px;
+            }
+            .top-view-panel.expanded .scene-editor .prefab-list{max-height:clamp(58px,14vh,105px)}
+            .top-view-panel.expanded .scene-editor .created-objects-list{max-height:clamp(48px,10vh,72px)}
+            .top-view-panel.expanded .scene-editor .editor-tools button{min-height:32px;font-size:9px}
+        }
+        @media(max-height:560px){
+            .top-view-panel.expanded .scene-editor{gap:4px;padding:7px}
+            .top-view-panel.expanded .scene-editor .editor-heading{margin-top:-7px;padding:6px 7px}
+            .top-view-panel.expanded .scene-editor .prefab-list{max-height:76px}
+            .top-view-panel.expanded .scene-editor .created-objects-list{max-height:52px}
+            .top-view-panel.expanded .scene-editor .created-objects{padding:4px 0}
+            .top-view-panel.expanded .scene-editor .editor-mode-card{padding:5px}
+        }
+
     </style>
     <link rel="stylesheet" href="css/mobile-experience.css">
 </head>
@@ -567,8 +639,6 @@
                 <p class="touch-control-note">Selecciona un objeto tocándolo en la escena.</p>
             </details>
             <div class="editor-mode-card"><span class="mode-indicator"></span><div><strong id="editorModeTitle">Modo colocar</strong><div class="editor-mode-hint" id="editorModeHint">Pulsa una superficie en la imagen para colocar el prefab.</div></div></div>
-            <div class="scene-editor-status" id="editorStatus" role="status" aria-live="polite">Conecta con Unity para habilitar el editor.</div>
-            <p class="editor-help"><span class="help-icon">ⓘ</span><span id="editorDeviceHelp">Selecciona un prefab y pulsa la imagen para colocarlo. Selecciona un objeto para ver sus acciones.</span></p>
         </section>
         </div>
         <div id="selectionHighlight" class="selection-highlight" hidden aria-hidden="true"></div>
