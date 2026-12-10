@@ -180,7 +180,7 @@ public sealed class SignalingBroker
                 ["from"] = sender.Id
             };
 
-            foreach (var field in new[] { "sdp", "candidate", "sdpMid", "sdpMLineIndex", "cameraId", "cameras", "cameraTracks", "topViewMid", "previewMid", "quality", "message", "rttMs", "lossPercent", "bitrateKbps", "fps", "frameWidth", "frameHeight", "jitterMs", "packetsLost", "packetsReceived", "framesDropped", "connectionState", "iceConnectionState" })
+            foreach (var field in new[] { "sdp", "candidate", "sdpMid", "sdpMLineIndex", "cameraId", "cameras", "topViewMid", "previewMid", "quality", "message", "rttMs", "lossPercent", "bitrateKbps", "fps", "frameWidth", "frameHeight", "jitterMs", "packetsLost", "packetsReceived", "framesDropped", "connectionState", "iceConnectionState" })
             {
                 if (root.TryGetProperty(field, out var value))
                     forwarded[field] = JsonElementToObject(value);
