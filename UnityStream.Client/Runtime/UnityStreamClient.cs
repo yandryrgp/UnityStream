@@ -48,7 +48,7 @@ namespace UnityStream.Client
             }
             secondaryTopViewCamera = camera;
             Debug.Log("[UnityStream][EDITOR] Cámara de vista en planta registrada: " + camera.name);
-            if (availableCameras != null) availableCameras.Remove(camera);
+            ExcludeSpecialCameraFromMultiView(camera);
             _secondaryTopViewWidth = Mathf.Clamp(captureWidth, 320, 1280);
             _secondaryTopViewHeight = Mathf.Clamp(captureHeight, 240, 720);
         }
@@ -62,7 +62,7 @@ namespace UnityStream.Client
             }
             secondaryPreviewCamera = camera;
             Debug.Log("[UnityStream][EDITOR] Cámara de perspectiva registrada: " + camera.name);
-            if (availableCameras != null) availableCameras.Remove(camera);
+            ExcludeSpecialCameraFromMultiView(camera);
             if (defaultCamera == camera)
             {
                 defaultCamera = null;
@@ -140,6 +140,10 @@ namespace UnityStream.Client
                 if (camera == null || !seen.Add(camera))
                     availableCameras.RemoveAt(i);
             }
+
+            availableCameras.RemoveAll(camera => camera == secondaryTopViewCamera || camera == secondaryPreviewCamera);
+            if (defaultCamera == secondaryTopViewCamera || defaultCamera == secondaryPreviewCamera)
+                defaultCamera = null;
 
             if (defaultCamera != null && !availableCameras.Contains(defaultCamera))
                 availableCameras.Insert(0, defaultCamera);
@@ -231,7 +235,7 @@ namespace UnityStream.Client
 
         public bool RegisterCamera(Camera camera, string displayName = null)
         {
-            if (!IsDedicatedCaptureCamera(camera) || availableCameras.Contains(camera)) return false;
+            if (!IsDedicatedCaptureCamera(camera) || IsSpecialCamera(camera) || availableCameras.Contains(camera)) return false;
             availableCameras.Add(camera);
             cameraConfigurations.Add(new CameraConfiguration
             {
@@ -401,8 +405,10 @@ namespace UnityStream.Client
             if (availableCameras == null) availableCameras = new List<Camera>();
             if (cameraConfigurations == null) cameraConfigurations = new List<CameraConfiguration>();
             for (var i = availableCameras.Count - 1; i >= 0; i--)
-                if (availableCameras[i] == null || availableCameras.IndexOf(availableCameras[i]) != i)
+                if (availableCameras[i] == null || IsSpecialCamera(availableCameras[i]) || availableCameras.IndexOf(availableCameras[i]) != i)
                     availableCameras.RemoveAt(i);
+            if (defaultCamera != null && IsSpecialCamera(defaultCamera))
+                defaultCamera = null;
             foreach (var camera in availableCameras)
                 if (camera != null && cameraConfigurations.Find(x => x != null && x.camera == camera) == null)
                     cameraConfigurations.Add(new CameraConfiguration { camera = camera });
@@ -821,6 +827,23 @@ namespace UnityStream.Client
             return null;
         }
 
+        private bool IsSpecialCamera(Camera camera) =>
+            camera != null && (camera == secondaryTopViewCamera || camera == secondaryPreviewCamera);
+
+        private void ExcludeSpecialCameraFromMultiView(Camera camera)
+        {
+            if (camera == null) return;
+            if (availableCameras != null) availableCameras.Remove(camera);
+            if (cameraConfigurations != null)
+                cameraConfigurations.RemoveAll(config => config == null || config.camera == camera);
+            if (defaultCamera == camera)
+            {
+                defaultCamera = null;
+                SelectAvailableDefaultCamera();
+            }
+            RefreshCameraCatalogs();
+        }
+
         private static bool IsDedicatedCaptureCamera(Camera camera) =>
             camera != null &&
             camera.GetComponent<UnityStreamCaptureCamera>() != null &&
@@ -832,6 +855,11 @@ namespace UnityStream.Client
             if (availableCameras == null) availableCameras = new List<Camera>();
             if (cameraConfigurations == null) cameraConfigurations = new List<CameraConfiguration>();
 
+            // Las cámaras auxiliares del editor nunca forman parte del catálogo multicámara.
+            availableCameras.RemoveAll(IsSpecialCamera);
+            cameraConfigurations.RemoveAll(config => config == null || IsSpecialCamera(config.camera));
+            if (IsSpecialCamera(defaultCamera)) defaultCamera = null;
+
             // Discover marked capture cameras even when their GameObjects are initially inactive.
             // Ordinary gameplay cameras are never added to this catalog.
             var captureMarkers = FindObjectsOfType<UnityStreamCaptureCamera>(true);
@@ -839,7 +867,7 @@ namespace UnityStream.Client
             {
                 if (marker == null) continue;
                 var camera = marker.GetComponent<Camera>();
-                if (!IsDedicatedCaptureCamera(camera) || camera == secondaryTopViewCamera || camera == secondaryPreviewCamera || availableCameras.Contains(camera)) continue;
+                if (!IsDedicatedCaptureCamera(camera) || IsSpecialCamera(camera) || availableCameras.Contains(camera)) continue;
 
                 availableCameras.Add(camera);
                 cameraConfigurations.Add(new CameraConfiguration { camera = camera });
@@ -849,7 +877,7 @@ namespace UnityStream.Client
 
         private void SelectAvailableDefaultCamera()
         {
-            if (IsCameraEnabled(defaultCamera) && availableCameras.Contains(defaultCamera))
+            if (!IsSpecialCamera(defaultCamera) && IsCameraEnabled(defaultCamera) && availableCameras.Contains(defaultCamera))
                 return;
 
             defaultCamera = GetAvailableCaptureCamera();
@@ -857,10 +885,10 @@ namespace UnityStream.Client
 
         private Camera GetAvailableCaptureCamera()
         {
-            if (IsCameraEnabled(defaultCamera) && availableCameras.Contains(defaultCamera))
+            if (!IsSpecialCamera(defaultCamera) && IsCameraEnabled(defaultCamera) && availableCameras.Contains(defaultCamera))
                 return defaultCamera;
 
-            return availableCameras != null ? availableCameras.Find(IsCameraEnabled) : null;
+            return availableCameras != null ? availableCameras.Find(camera => !IsSpecialCamera(camera) && IsCameraEnabled(camera)) : null;
         }
 
         private void MaintainCameraAvailability()
