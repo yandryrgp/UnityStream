@@ -967,9 +967,12 @@
                 const navTopView=document.getElementById("navTopView");navTopView.classList.toggle("active",topViewVisible);navTopView.setAttribute("aria-pressed",String(topViewVisible));
                 setMainVideoReceiving(!(topViewVisible&&topViewPanel.classList.contains("expanded")));
                 setTopViewReceiving(topViewVisible);
-                setEditorPanelVisible(topViewVisible);
+                setEditorPanelVisible(topViewVisible && viewerCanEdit);
+                if (!viewerCanEdit) setEditorEnabled(false);
+                document.getElementById("navEditor").classList.remove("active");
+                document.getElementById("navEditor").setAttribute("aria-pressed","false");
             };
-            document.getElementById("navTransmission").addEventListener("click",()=>{if(topViewVisible){topViewVisible=false;topViewPanel.classList.remove("visible","expanded","pan-mode");document.getElementById("navTopView").classList.remove("active");document.getElementById("navTopView").setAttribute("aria-pressed","false");setTopViewReceiving(false);}setMainVideoReceiving(true);setEditorPanelVisible(false);});
+            document.getElementById("navTransmission").addEventListener("click",()=>{if(topViewVisible){topViewVisible=false;topViewPanel.classList.remove("visible","expanded","pan-mode");document.getElementById("navTopView").classList.remove("active");document.getElementById("navTopView").setAttribute("aria-pressed","false");setTopViewReceiving(false);}document.getElementById("navEditor").classList.remove("active");document.getElementById("navEditor").setAttribute("aria-pressed","false");setMainVideoReceiving(true);setEditorPanelVisible(false);});
             document.getElementById("navTopView").addEventListener("click",toggleTopView);
             document.getElementById("navEditor").addEventListener("click",()=>{if(!viewerCanEdit||!topViewAvailable||!topViewVideo.srcObject)return;document.body.classList.remove("mobile-controls-open");mobileControlsToggle.setAttribute("aria-expanded","false");mobileControlsToggle.querySelector("span").textContent="Controles";if(!topViewVisible){topViewVisible=true;topViewPanel.classList.add("visible","expanded");}else{topViewPanel.classList.add("visible","expanded");}document.getElementById("topViewFullscreen").textContent="⤢";const navTopView=document.getElementById("navTopView");navTopView.classList.add("active");navTopView.setAttribute("aria-pressed","true");document.getElementById("navEditor").classList.add("active");document.getElementById("navEditor").setAttribute("aria-pressed","true");setMainVideoReceiving(false);setTopViewReceiving(true);setEditorPanelVisible(true);setEditorMode("place");setPreviewReceiving(!!selectedObjectScreen);});
             document.getElementById("editorToggle").addEventListener("click", () => setEditorPanelVisible(!editorPanel.classList.contains("visible")));
