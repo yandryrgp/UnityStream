@@ -44,6 +44,11 @@ namespace UnityStream.Client.Editor
             EditorGUILayout.PropertyField(defaultCamera, new GUIContent("Cámara predeterminada"));
             EditorGUILayout.PropertyField(recordingCamera, new GUIContent("Cámara hija de grabación"));
             EditorGUILayout.HelpBox("La cámara de grabación debe ser hija de la cámara principal, tener UnityStreamCaptureCamera y no llevar el tag MainCamera ni AudioListener. Se activa únicamente mientras grabas.", MessageType.None);
+            using (new EditorGUI.DisabledScope(defaultCamera.objectReferenceValue == null))
+            {
+                if (GUILayout.Button(recordingCamera.objectReferenceValue == null ? "Crear cámara hija de grabación" : "Recrear cámara hija de grabación"))
+                    CreateRecordingCamera(defaultCamera.objectReferenceValue as Camera, recordingCamera);
+            }
             showCameraDetails = EditorGUILayout.Foldout(showCameraDetails, "Cámaras disponibles (" + cameras.arraySize + ")", true);
             if (showCameraDetails)
             {
@@ -82,6 +87,35 @@ namespace UnityStream.Client.Editor
                     defaultCamera.objectReferenceValue = null;
                 }
             }
+        }
+
+        private void CreateRecordingCamera(Camera parentCamera, SerializedProperty recordingCameraProperty)
+        {
+            if (parentCamera == null) return;
+            if (recordingCameraProperty.objectReferenceValue != null &&
+                !EditorUtility.DisplayDialog("UnityStream", "¿Reemplazar la cámara hija de grabación asignada?", "Reemplazar", "Cancelar"))
+                return;
+
+            var go = new GameObject("UnityStream_RecordingCamera");
+            Undo.RegisterCreatedObjectUndo(go, "Crear cámara hija de grabación");
+            go.transform.SetParent(parentCamera.transform, false);
+            go.transform.localPosition = Vector3.zero;
+            go.transform.localRotation = Quaternion.identity;
+            go.transform.localScale = Vector3.one;
+            var camera = go.AddComponent<Camera>();
+            EditorUtility.CopySerialized(parentCamera, camera);
+            camera.enabled = false;
+            camera.targetTexture = null;
+            camera.tag = "Untagged";
+            if (camera.GetComponent<AudioListener>() != null)
+                Undo.DestroyObjectImmediate(camera.GetComponent<AudioListener>());
+            go.AddComponent<UnityStreamCaptureCamera>();
+
+            recordingCameraProperty.objectReferenceValue = camera;
+            serializedObject.ApplyModifiedProperties();
+            Selection.activeGameObject = go;
+            EditorGUIUtility.PingObject(go);
+            Debug.Log("[UnityStream] Cámara hija de grabación creada bajo " + parentCamera.name + ".", go);
         }
 
         private void DrawRuntimeStatus()
