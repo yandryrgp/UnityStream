@@ -555,7 +555,17 @@
             .top-view-panel.expanded .scene-editor .editor-mode-card{padding:5px}
         }
 
-    </style>
+    
+        /* Controles compactos con iconos y adaptación a pantallas pequeñas. */
+        .sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+        .action-icon{display:block;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+        .actions .icon-action{display:grid;place-items:center;width:36px;height:36px;min-width:36px;padding:0;border-radius:9px}
+        .actions .icon-picker{gap:5px;padding:4px 6px;min-height:36px}
+        .actions .icon-picker .action-icon{width:16px;height:16px;flex:0 0 16px;color:#9eb0c5}
+        .actions .icon-picker select{max-width:clamp(64px,8vw,105px);min-width:0}
+        @media(max-width:760px){.actions .icon-action{width:34px;height:34px;min-width:34px}.actions .icon-picker{min-height:34px;padding:3px 5px}.actions .icon-picker select{max-width:clamp(58px,16vw,90px);font-size:9px}.actions .icon-picker .action-icon{width:15px;height:15px}}
+        @media(max-width:420px){.actions{gap:4px}.actions .icon-action{width:31px;height:31px;min-width:31px}.actions .icon-picker select{max-width:60px}.actions .icon-picker{gap:3px;padding:3px 4px}.actions .action-icon{width:16px;height:16px}}
+</style>
     <link rel="stylesheet" href="css/mobile-experience.css">
 </head>
 <body>
@@ -663,18 +673,20 @@
                 <div class="metric"><small>RTT</small><strong id="rtt">—</strong></div>
             </div>
             <div class="actions" id="mobileActions">
-                <label class="camera-picker">
-                    CALIDAD
-                    <select id="qualitySelect" disabled><option value="Performance">Performance</option><option value="Balanced">Balanced</option><option value="Quality">Quality</option></select>
+                <label class="camera-picker icon-picker" title="Calidad de transmisión">
+                    <svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3m4 0h9M13 4v6M7 14v6"/></svg>
+                    <span class="sr-only">Calidad</span>
+                    <select id="qualitySelect" aria-label="Calidad de transmisión" disabled><option value="Performance">Rendimiento</option><option value="Balanced">Equilibrado</option><option value="Quality">Calidad</option></select>
                 </label>
-                <label class="camera-picker">
-                    CÁMARA
-                    <select id="cameraSelect" disabled><option value="">Cargando cámaras…</option></select>
+                <label class="camera-picker icon-picker" title="Seleccionar cámara">
+                    <svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3l2-3h8l2 3h3v13H3z"/><circle cx="12" cy="13" r="4"/></svg>
+                    <span class="sr-only">Cámara</span>
+                    <select id="cameraSelect" aria-label="Seleccionar cámara" disabled><option value="">Cargando cámaras…</option></select>
                 </label>
                 <button id="editorToggle" type="button" disabled hidden>Editor escena</button>
-                <button id="statsButton" type="button">Estadísticas</button>
-                <button id="fitButton" type="button">Ajustar</button>
-                <button id="fullscreenButton" class="primary" type="button">Ampliar</button>
+                <button id="statsButton" class="icon-action" type="button" title="Estadísticas" aria-label="Estadísticas"><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5m0 14h17M8 16v-5m5 5V8m5 8V4"/></svg></button>
+                <button id="fitButton" class="icon-action" type="button" title="Ajustar imagen" aria-label="Ajustar imagen"><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 8l8 8m0-8-8 8"/></svg></button>
+                <button id="fullscreenButton" class="primary icon-action" type="button" title="Ampliar" aria-label="Ampliar"><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg></button>
             </div>
         </div>
     </main>
@@ -1153,7 +1165,7 @@
             document.getElementById("navTopView").addEventListener("click",()=>{document.body.classList.remove("mobile-controls-open");mobileControlsToggle.setAttribute("aria-expanded","false");mobileControlsToggle.querySelector("span").textContent="Controles";});
             document.getElementById("fitButton").addEventListener("click", () => {
                 fitMode = fitMode === "contain" ? "cover" : "contain"; video.style.objectFit = fitMode;
-                document.getElementById("fitButton").textContent = fitMode === "contain" ? "Ajustar" : "Rellenar";
+                document.getElementById("fitButton").title = fitMode === "contain" ? "Ajustar imagen" : "Rellenar imagen"; document.getElementById("fitButton").setAttribute("aria-label", fitMode === "contain" ? "Ajustar imagen" : "Rellenar imagen");
             });
 
             window.addEventListener("message", event => {
@@ -1177,7 +1189,7 @@
             });
             window.addEventListener("message", event => {
                 if (window.parent === window || event.origin !== location.origin || event.source !== window.parent) return;
-                if (event.data?.type === "unitystream:focus-state") fullscreenButton.textContent = event.data.focused ? "Restaurar" : "Ampliar";
+                if (event.data?.type === "unitystream:focus-state") { fullscreenButton.title = event.data.focused ? "Restaurar" : "Ampliar"; fullscreenButton.setAttribute("aria-label", fullscreenButton.title); }
                 if (event.data?.type === "unitystream:client-info") {
                     document.getElementById("clientInfo").textContent = event.data.name || "UNITYSTREAM · CLIENTE";
                 }
@@ -1188,7 +1200,7 @@
                     if (!document.fullscreenElement) await document.documentElement.requestFullscreen(); else await document.exitFullscreen();
                 } catch (error) { report("El navegador no permitió activar pantalla completa: " + error.message, "error"); }
             });
-            document.addEventListener("fullscreenchange", () => { if (window.parent === window) fullscreenButton.textContent = document.fullscreenElement ? "Restaurar" : "Ampliar"; });
+            document.addEventListener("fullscreenchange", () => { if (window.parent === window) { fullscreenButton.title = document.fullscreenElement ? "Restaurar" : "Ampliar"; fullscreenButton.setAttribute("aria-label", fullscreenButton.title); } });
             if (!deviceId) { report("Error: falta el identificador del dispositivo.", "error"); return; }
             const scheme = location.protocol === "https:" ? "wss:" : "ws:";
             let reconnectTimer = null, reconnectAttempts = 0, manualClose = false;
