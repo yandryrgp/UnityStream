@@ -1312,7 +1312,7 @@
                                 option.value = camera.id; option.textContent = camera.name || camera.id;
                                 cameraSelect.appendChild(option);
                             });
-                            cameraSelect.disabled = cameras.length === 0;
+                            cameraSelect.disabled = multiCameraOpen || cameras.length === 0;
                             qualitySelect.disabled = false;
                             if (data.quality) qualitySelect.value = data.quality;
                             if (data.cameraId) {cameraSelect.value = data.cameraId;currentCameraId=data.cameraId;}
