@@ -34,9 +34,6 @@ namespace UnityStream.Client
         public int ActiveCameraCount => _cameraCaptures.Count;
         [SerializeField] private Camera secondaryTopViewCamera;
         [SerializeField] private Camera secondaryPreviewCamera;
-        [SerializeField] private Camera secondaryRecordingCamera;
-        private int _secondaryRecordingWidth = 1280;
-        private int _secondaryRecordingHeight = 720;
         private int _secondaryTopViewWidth = 640;
         private int _secondaryTopViewHeight = 360;
         private int _secondaryPreviewWidth = 480;
@@ -74,20 +71,6 @@ namespace UnityStream.Client
             _secondaryPreviewWidth = Mathf.Clamp(captureWidth, 320, 1280);
             _secondaryPreviewHeight = Mathf.Clamp(captureHeight, 240, 720);
         }
-        public void RegisterSecondaryRecordingCamera(Camera camera, int captureWidth = 1280, int captureHeight = 720)
-        {
-            if (camera == null)
-            {
-                Debug.LogError("[UnityStream][RECORDING] No se pudo registrar la cámara de grabación: referencia nula.");
-                return;
-            }
-            secondaryRecordingCamera = camera;
-            ExcludeSpecialCameraFromMultiView(camera);
-            _secondaryRecordingWidth = Mathf.Clamp(captureWidth, 320, 1920);
-            _secondaryRecordingHeight = Mathf.Clamp(captureHeight, 240, 1080);
-            Debug.Log("[UnityStream][RECORDING] Cámara hija de grabación registrada: " + camera.name);
-        }
-
         public float AverageFrameTimeMs { get; private set; }
         public string DeviceId => _deviceId;
         [Header("01 · SERVER CONNECTION")]
@@ -158,8 +141,8 @@ namespace UnityStream.Client
                     availableCameras.RemoveAt(i);
             }
 
-            availableCameras.RemoveAll(camera => camera == secondaryTopViewCamera || camera == secondaryPreviewCamera || camera == secondaryRecordingCamera);
-            if (defaultCamera == secondaryTopViewCamera || defaultCamera == secondaryPreviewCamera || defaultCamera == secondaryRecordingCamera)
+            availableCameras.RemoveAll(camera => camera == secondaryTopViewCamera || camera == secondaryPreviewCamera);
+            if (defaultCamera == secondaryTopViewCamera || defaultCamera == secondaryPreviewCamera)
                 defaultCamera = null;
 
             if (defaultCamera != null && !availableCameras.Contains(defaultCamera))
@@ -710,16 +693,6 @@ namespace UnityStream.Client
                         ResumePreview(resumingPreviewPeer);
                     break;
 
-                case "recording_pause":
-                    if (!string.IsNullOrWhiteSpace(message.from) && _peers.TryGetValue(message.from, out var pausingRecordingPeer))
-                        PauseRecording(pausingRecordingPeer);
-                    break;
-
-                case "recording_resume":
-                    if (!string.IsNullOrWhiteSpace(message.from) && _peers.TryGetValue(message.from, out var resumingRecordingPeer))
-                        ResumeRecording(resumingRecordingPeer);
-                    break;
-
                 case "select_camera":
                     if (!string.IsNullOrWhiteSpace(message.from) && _peers.TryGetValue(message.from, out var selectingPeer))
                         SelectCameraForViewer(selectingPeer, message.cameraId);
@@ -855,7 +828,7 @@ namespace UnityStream.Client
         }
 
         private bool IsSpecialCamera(Camera camera) =>
-            camera != null && (camera == secondaryTopViewCamera || camera == secondaryPreviewCamera || camera == secondaryRecordingCamera);
+            camera != null && (camera == secondaryTopViewCamera || camera == secondaryPreviewCamera);
 
         private void ExcludeSpecialCameraFromMultiView(Camera camera)
         {
@@ -1020,12 +993,6 @@ namespace UnityStream.Client
                 captureHeight = _secondaryPreviewHeight;
                 return;
             }
-            if (camera != null && camera == secondaryRecordingCamera)
-            {
-                captureWidth = _secondaryRecordingWidth;
-                captureHeight = _secondaryRecordingHeight;
-                return;
-            }
             var config = cameraConfigurations.Find(x => x != null && x.camera == camera);
             captureWidth = config != null ? config.width : width;
             captureHeight = config != null ? config.height : height;
@@ -1059,7 +1026,6 @@ namespace UnityStream.Client
                     : streamingProfile.ToString(),
                 topViewMid = _peers.TryGetValue(viewerId, out var topMidSession) ? topMidSession.TopViewMid : -1,
                 previewMid = _peers.TryGetValue(viewerId, out var previewMidSession) ? previewMidSession.PreviewMid : -1,
-                recordingMid = _peers.TryGetValue(viewerId, out var recordingMidSession) ? recordingMidSession.RecordingMid : -1
             });
         }
 
@@ -1112,52 +1078,6 @@ namespace UnityStream.Client
             catch (Exception ex)
             {
                 Debug.LogWarning("[UnityStream] Could not resume top view for " + session.ViewerId + ": " + ex.Message);
-                return false;
-            }
-        }
-
-        private bool PauseRecording(PeerSession session)
-        {
-            if (session == null || session.RecordingPaused) return true;
-            try
-            {
-                if (session.RecordingSender == null || !session.RecordingSender.ReplaceTrack(null)) return false;
-                ReleaseCamera(secondaryRecordingCamera);
-                session.RecordingPaused = true;
-                Diagnostic?.Invoke("Captura de grabación pausada para " + session.ViewerId + ".");
-                return true;
-            }
-            catch (Exception ex)
-            {
-                Debug.LogWarning("[UnityStream] Could not pause recording camera for " + session.ViewerId + ": " + ex.Message);
-                return false;
-            }
-        }
-
-        private bool ResumeRecording(PeerSession session)
-        {
-            if (session == null || !session.RecordingPaused) return true;
-            if (session.RecordingSender == null || secondaryRecordingCamera == null || !IsCameraEnabled(secondaryRecordingCamera))
-            {
-                Diagnostic?.Invoke("No se puede iniciar la grabación: asigna una cámara hija activa con UnityStreamCaptureCamera al campo Secondary Recording Camera.");
-                return false;
-            }
-            try
-            {
-                var capture = AcquireCamera(secondaryRecordingCamera);
-                if (!session.RecordingSender.ReplaceTrack(capture.Track))
-                {
-                    ReleaseCamera(secondaryRecordingCamera);
-                    return false;
-                }
-                session.RecordingPaused = false;
-                Diagnostic?.Invoke("Cámara de grabación activada para " + session.ViewerId + ".");
-                return true;
-            }
-            catch (Exception ex)
-            {
-                Debug.LogWarning("[UnityStream] Could not start recording camera for " + session.ViewerId + ": " + ex.Message);
-                Diagnostic?.Invoke("Error al activar cámara de grabación: " + ex.Message);
                 return false;
             }
         }
@@ -1447,9 +1367,6 @@ namespace UnityStream.Client
                 Diagnostic?.Invoke("No se registró la cámara de vista en planta para " + viewerId + ". La vista de planta no estará disponible.");
             if (canEdit && secondaryPreviewCamera == null)
                 Diagnostic?.Invoke("No se registró la cámara de perspectiva para " + viewerId + ". La vista cercana no podrá transmitirse.");
-            if (secondaryRecordingCamera == null)
-                Diagnostic?.Invoke("No se registró la cámara hija de grabación. La grabación independiente no estará disponible.");
-
             defaultCamera = initialCamera;
             RTCConfiguration configuration = default;
             configuration.iceServers = Array.Empty<RTCIceServer>();
@@ -1550,22 +1467,6 @@ namespace UnityStream.Client
                         "; activa=" + IsCameraEnabled(secondaryPreviewCamera) +
                         "; coincide con principal=" + (secondaryPreviewCamera == initialCamera) +
                         "; coincide con planta=" + (secondaryPreviewCamera == secondaryTopViewCamera) + ".");
-                }
-
-                // La cámara hija de grabación negocia una pista independiente y permanece pausada
-                // hasta que el espectador pulsa Grabar.
-                if (secondaryRecordingCamera != null && secondaryRecordingCamera != initialCamera &&
-                    secondaryRecordingCamera != secondaryTopViewCamera && secondaryRecordingCamera != secondaryPreviewCamera &&
-                    IsCameraEnabled(secondaryRecordingCamera))
-                {
-                    var recordingTransceiver = peer.AddTransceiver(TrackKind.Video);
-                    if (recordingTransceiver == null || recordingTransceiver.Sender == null)
-                        throw new InvalidOperationException("No se pudo crear el transceiver WebRTC de grabación.");
-                    recordingTransceiver.Direction = RTCRtpTransceiverDirection.SendOnly;
-                    session.RecordingSender = recordingTransceiver.Sender;
-                    session.RecordingMid = nextCameraMid++;
-                    session.RecordingPaused = true;
-                    Diagnostic?.Invoke("Pista de grabación independiente preparada para " + viewerId + ".");
                 }
 
                 // Synchronize WebRTC video frames with the Unity application loop
@@ -1857,7 +1758,6 @@ namespace UnityStream.Client
             ReleaseCamera(session.CurrentCamera);
             ReleaseCamera(session.TopViewCamera);
             ReleaseCamera(session.PreviewCamera);
-            if (!session.RecordingPaused) ReleaseCamera(secondaryRecordingCamera);
         }
 
         private void ReleaseAllCaptures()
@@ -2004,9 +1904,6 @@ namespace UnityStream.Client
             public bool TopViewPaused { get; set; }
             public RTCRtpSender PreviewSender { get; set; }
             public int PreviewMid { get; set; } = -1;
-            public RTCRtpSender RecordingSender { get; set; }
-            public int RecordingMid { get; set; } = -1;
-            public bool RecordingPaused { get; set; } = true;
             public bool PreviewPaused { get; set; }
             public Camera CurrentCamera { get; set; }
             public Camera TopViewCamera { get; set; }
@@ -2059,7 +1956,6 @@ namespace UnityStream.Client
             public CameraInfo[] cameras;
             public int topViewMid = -1;
             public int previewMid = -1;
-            public int recordingMid = -1;
         }
 
         [Serializable]
