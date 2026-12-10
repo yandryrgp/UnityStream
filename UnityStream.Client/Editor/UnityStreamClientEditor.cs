@@ -34,6 +34,8 @@ namespace UnityStream.Client.Editor
             var cameras = serializedObject.FindProperty("availableCameras");
             var defaultCamera = serializedObject.FindProperty("defaultCamera");
             var configurations = serializedObject.FindProperty("cameraConfigurations");
+            var topViewCamera = serializedObject.FindProperty("secondaryTopViewCamera").objectReferenceValue as Camera;
+            var previewCamera = serializedObject.FindProperty("secondaryPreviewCamera").objectReferenceValue as Camera;
 
             EditorGUILayout.Space(10);
             EditorGUILayout.LabelField("CÁMARAS EXCLUSIVAS DE TRANSMISIÓN", EditorStyles.boldLabel);
@@ -55,10 +57,10 @@ namespace UnityStream.Client.Editor
                     var selected = new List<Camera>();
                     foreach (var go in Selection.gameObjects)
                         selected.AddRange(go.GetComponentsInChildren<Camera>(true));
-                    AddCameras(cameras, selected);
+                    AddCameras(cameras, selected, topViewCamera, previewCamera);
                 }
                 if (GUILayout.Button("Detectar escena"))
-                    AddCameras(cameras, Object.FindObjectsByType<Camera>(FindObjectsInactive.Include, FindObjectsSortMode.None));
+                    AddCameras(cameras, Object.FindObjectsByType<Camera>(FindObjectsInactive.Include, FindObjectsSortMode.None), topViewCamera, previewCamera);
             }
 
             using (new EditorGUILayout.HorizontalScope())
@@ -110,14 +112,15 @@ namespace UnityStream.Client.Editor
                 EditorGUILayout.HelpBox("Abre Tools > UnityStream > Panel de control para administrar el cliente y generar prefabs. Las métricas aparecen durante Play.", MessageType.Info);
         }
 
-        private static void AddCameras(SerializedProperty list, IEnumerable<Camera> source)
+        private static void AddCameras(SerializedProperty list, IEnumerable<Camera> source, Camera topViewCamera, Camera previewCamera)
         {
             var added = 0;
             var skipped = 0;
             foreach (var camera in source)
             {
                 if (camera == null) continue;
-                if (camera.GetComponent<UnityStreamCaptureCamera>() == null ||
+                if (camera == topViewCamera || camera == previewCamera ||
+                    camera.GetComponent<UnityStreamCaptureCamera>() == null ||
                     camera.CompareTag("MainCamera") || camera.GetComponent<AudioListener>() != null)
                 {
                     skipped++;
