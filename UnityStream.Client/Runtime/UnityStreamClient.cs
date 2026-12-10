@@ -1024,7 +1024,6 @@ namespace UnityStream.Client
                 quality = _peers.TryGetValue(viewerId, out var qualitySession)
                     ? qualitySession.Quality.ToString()
                     : streamingProfile.ToString(),
-                cameraTracks = _peers.TryGetValue(viewerId, out var multiCameraSession) ? multiCameraSession.MultiCameraTracks.ToArray() : Array.Empty<CameraTrackInfo>(),
                 topViewMid = _peers.TryGetValue(viewerId, out var topMidSession) ? topMidSession.TopViewMid : -1,
                 previewMid = _peers.TryGetValue(viewerId, out var previewMidSession) ? previewMidSession.PreviewMid : -1
             });
@@ -1471,21 +1470,6 @@ namespace UnityStream.Client
                         "; coincide con planta=" + (secondaryPreviewCamera == secondaryTopViewCamera) + ".");
                 }
 
-                // Las cámaras restantes se negocian como pistas independientes para la cuadrícula multicámara.
-                foreach (var multiCamera in availableCameras)
-                {
-                    if (multiCamera == null || multiCamera == initialCamera || multiCamera == secondaryTopViewCamera || multiCamera == secondaryPreviewCamera || !IsCameraEnabled(multiCamera)) continue;
-                    var multiCapture = AcquireCamera(multiCamera);
-                    try
-                    {
-                        peer.AddTrack(multiCapture.Track);
-                        session.MultiCameraCameras.Add(multiCamera);
-                        var config = cameraConfigurations.Find(x => x != null && x.camera == multiCamera);
-                        session.MultiCameraTracks.Add(new CameraTrackInfo { cameraId = GetCameraId(multiCamera), name = config != null && !string.IsNullOrWhiteSpace(config.displayName) ? config.displayName : multiCamera.name, mid = nextCameraMid++ });
-                    }
-                    catch { ReleaseCamera(multiCamera); throw; }
-                }
-
                 // Synchronize WebRTC video frames with the Unity application loop
                 // after ICE connects, avoiding unnecessary frame queueing/latency.
                 peer.OnIceConnectionChange = state =>
@@ -1775,9 +1759,6 @@ namespace UnityStream.Client
             ReleaseCamera(session.CurrentCamera);
             ReleaseCamera(session.TopViewCamera);
             ReleaseCamera(session.PreviewCamera);
-            foreach (var camera in session.MultiCameraCameras) ReleaseCamera(camera);
-            session.MultiCameraCameras.Clear();
-            session.MultiCameraTracks.Clear();
         }
 
         private void ReleaseAllCaptures()
@@ -1928,8 +1909,6 @@ namespace UnityStream.Client
             public Camera CurrentCamera { get; set; }
             public Camera TopViewCamera { get; set; }
             public Camera PreviewCamera { get; set; }
-            public List<Camera> MultiCameraCameras { get; } = new();
-            public List<CameraTrackInfo> MultiCameraTracks { get; } = new();
             public StreamingProfile Quality { get; set; } = StreamingProfile.Performance;
             public float NetworkScale { get; set; } = 1f;
             public float LastNetworkReportAt { get; set; }
@@ -1976,7 +1955,6 @@ namespace UnityStream.Client
             public float rttMs;
             public float lossPercent;
             public CameraInfo[] cameras;
-            public CameraTrackInfo[] cameraTracks;
             public int topViewMid = -1;
             public int previewMid = -1;
         }
@@ -1994,9 +1972,6 @@ namespace UnityStream.Client
 
         [Serializable]
         private sealed class CameraInfo { public string id; public string name; }
-        [Serializable]
-        private sealed class CameraTrackInfo { public string cameraId; public string name; public int mid; }
-
         private sealed class CameraCapture
         {
             public Camera Camera { get; }
