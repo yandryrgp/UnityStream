@@ -996,7 +996,9 @@ namespace UnityStream.Client
                 quality = _peers.TryGetValue(viewerId, out var qualitySession)
                     ? qualitySession.Quality.ToString()
                     : streamingProfile.ToString(),
-                cameraTracks = _peers.TryGetValue(viewerId, out var multiCameraSession) ? multiCameraSession.MultiCameraTracks.ToArray() : Array.Empty<CameraTrackInfo>()
+                cameraTracks = _peers.TryGetValue(viewerId, out var multiCameraSession) ? multiCameraSession.MultiCameraTracks.ToArray() : Array.Empty<CameraTrackInfo>(),
+                topViewMid = _peers.TryGetValue(viewerId, out var topMidSession) ? topMidSession.TopViewMid : -1,
+                previewMid = _peers.TryGetValue(viewerId, out var previewMidSession) ? previewMidSession.PreviewMid : -1
             });
         }
 
@@ -1400,7 +1402,8 @@ namespace UnityStream.Client
                 {
                     var topCapture = AcquireCamera(secondaryTopViewCamera);
                     session.TopViewSender = peer.AddTrack(topCapture.Track);
-                    nextCameraMid++;
+                    session.TopViewMid = nextCameraMid++;
+
                     session.TopViewCamera = secondaryTopViewCamera;
                     if (!session.TopViewSender.ReplaceTrack(null))
                         throw new InvalidOperationException("No se pudo inicializar la vista de planta en pausa.");
@@ -1424,7 +1427,8 @@ namespace UnityStream.Client
 
                     previewTransceiver.Direction = RTCRtpTransceiverDirection.SendOnly;
                     session.PreviewSender = previewTransceiver.Sender;
-                    nextCameraMid++;
+                    session.PreviewMid = nextCameraMid++;
+
                     session.PreviewCamera = secondaryPreviewCamera;
                     session.PreviewPaused = true;
                     Diagnostic?.Invoke("Transceiver de cámara de perspectiva reservado en modo SendOnly para " + viewerId +
@@ -1888,8 +1892,10 @@ namespace UnityStream.Client
             public bool WaitingForCamera { get; set; }
             public RTCRtpSender Sender { get; set; }
             public RTCRtpSender TopViewSender { get; set; }
+            public int TopViewMid { get; set; } = -1;
             public bool TopViewPaused { get; set; }
             public RTCRtpSender PreviewSender { get; set; }
+            public int PreviewMid { get; set; } = -1;
             public bool PreviewPaused { get; set; }
             public Camera CurrentCamera { get; set; }
             public Camera TopViewCamera { get; set; }
@@ -1943,6 +1949,8 @@ namespace UnityStream.Client
             public float lossPercent;
             public CameraInfo[] cameras;
             public CameraTrackInfo[] cameraTracks;
+            public int topViewMid = -1;
+            public int previewMid = -1;
         }
 
         [Serializable]
