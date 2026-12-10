@@ -967,7 +967,7 @@
                 const navTopView=document.getElementById("navTopView");navTopView.classList.toggle("active",topViewVisible);navTopView.setAttribute("aria-pressed",String(topViewVisible));
                 setMainVideoReceiving(!(topViewVisible&&topViewPanel.classList.contains("expanded")));
                 setTopViewReceiving(topViewVisible);
-                setEditorPanelVisible(topViewVisible && viewerCanEdit);
+                setEditorPanelVisible(false);
                 if (!viewerCanEdit) setEditorEnabled(false);
                 document.getElementById("navEditor").classList.remove("active");
                 document.getElementById("navEditor").setAttribute("aria-pressed","false");
