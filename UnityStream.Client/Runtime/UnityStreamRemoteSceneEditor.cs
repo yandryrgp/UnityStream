@@ -274,6 +274,7 @@ namespace UnityStream.Client
                 streamClient = FindObjectOfType<UnityStreamClient>();
             if (streamClient == null) return;
 
+            streamClient.ViewerConnected += OnViewerConnected;
             streamClient.RemoteControlChannelOpened += OnControlChannelOpened;
             streamClient.RemoteControlMessageReceived += OnControlMessage;
             streamClient.ViewerDisconnected += OnViewerDisconnected;
@@ -282,13 +283,21 @@ namespace UnityStream.Client
         private void OnDisable()
         {
             if (streamClient == null) return;
+            streamClient.ViewerConnected -= OnViewerConnected;
             streamClient.RemoteControlChannelOpened -= OnControlChannelOpened;
             streamClient.RemoteControlMessageReceived -= OnControlMessage;
             streamClient.ViewerDisconnected -= OnViewerDisconnected;
         }
 
+        private void OnViewerConnected(string viewerId)
+        {
+            if (!string.IsNullOrWhiteSpace(viewerId))
+                _topViewFollowByViewer[viewerId] = true;
+        }
+
         private void OnViewerDisconnected(string viewerId)
         {
+            _topViewFollowByViewer.Remove(viewerId);
             _selectedByViewer.Remove(viewerId);
             _activeTopViewByViewer.Remove(viewerId);
         }
