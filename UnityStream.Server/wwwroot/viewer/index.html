@@ -941,24 +941,25 @@
                 if(typeof captureMethod!=="function"){
                     report("Este navegador no permite capturar la cámara de grabación. Usa Chrome o Edge actualizado.","error");return;
                 }
-                if(recordingTrackMid<0||!recordingSourceVideo.srcObject){
-                    report("La cámara hija de grabación no está conectada. Asígnala en UnityStreamClient y vuelve a conectar Unity.","error");return;
+                if(recordingTrackMid<0){
+                    report("La cámara hija de grabación no está negociada. Asígnala en UnityStreamClient y vuelve a conectar Unity.","error");return;
                 }
                 try{
                     recordingState="starting";
                     recordingChunks=[];
                     send({type:"recording_resume",targetId:publisherId});
                     recordingStorageStatus.textContent="Activando cámara hija de grabación…";
-                    if(recordingSourceVideo.readyState<HTMLMediaElement.HAVE_CURRENT_DATA||recordingSourceVideo.videoWidth===0){
+                    if(!recordingSourceVideo.srcObject||recordingSourceVideo.readyState<HTMLMediaElement.HAVE_CURRENT_DATA||recordingSourceVideo.videoWidth===0){
                         await new Promise(resolve=>{
                             let settled=false;
-                            const done=()=>{if(settled)return;settled=true;recordingSourceVideo.removeEventListener("loadeddata",done);recordingSourceVideo.removeEventListener("playing",done);resolve();};
+                            const done=()=>{if(settled)return;settled=true;recordingSourceVideo.removeEventListener("recordingtrackready",done);recordingSourceVideo.removeEventListener("loadeddata",done);recordingSourceVideo.removeEventListener("playing",done);resolve();};
+                            recordingSourceVideo.addEventListener("recordingtrackready",done,{once:true});
                             recordingSourceVideo.addEventListener("loadeddata",done,{once:true});
                             recordingSourceVideo.addEventListener("playing",done,{once:true});
                             setTimeout(done,6000);
                         });
                     }
-                    if(recordingSourceVideo.readyState<HTMLMediaElement.HAVE_CURRENT_DATA||recordingSourceVideo.videoWidth===0){
+                    if(!recordingSourceVideo.srcObject||recordingSourceVideo.readyState<HTMLMediaElement.HAVE_CURRENT_DATA||recordingSourceVideo.videoWidth===0){
                         send({type:"recording_pause",targetId:publisherId});
                         recordingState="idle";
                         report("La cámara hija no ha enviado imagen. Comprueba que esté activa y asignada en el Inspector de Unity.","error");return;
@@ -1121,6 +1122,7 @@
                 }
                 if(Number(mid)===recordingTrackMid&&recordingTrackMid>=0){
                     recordingSourceVideo.srcObject=stream;
+                    recordingSourceVideo.dispatchEvent(new Event("recordingtrackready"));
                     const markRecordingSourceLive=()=>{
                         recordingStorageStatus.textContent="Cámara de grabación conectada y lista.";
                         recordingSourceVideo.play().catch(error=>{
