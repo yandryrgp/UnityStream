@@ -661,17 +661,21 @@ namespace UnityStream.Client
 
         private void UpdateTopViewFollow()
         {
-            if (_topViewCamera == null || _topViewFollowByViewer.Count == 0)
+            if (_topViewCamera == null || streamClient == null || _topViewFollowByViewer.Count == 0)
                 return;
 
             foreach (var follow in _topViewFollowByViewer)
             {
-                if (!follow.Value ||
-                    !_selectedByViewer.TryGetValue(follow.Key, out var selectedId) ||
-                    !_objects.TryGetValue(selectedId, out var selected) || selected.instance == null)
+                if (!follow.Value)
                     continue;
 
-                var target = selected.instance.transform.position;
+                // Follow the camera currently publishing the main view for this viewer,
+                // not the editor's selected prefab/object.
+                var mainViewCamera = streamClient.GetViewerCamera(follow.Key);
+                if (mainViewCamera == null)
+                    continue;
+
+                var target = mainViewCamera.transform.position;
                 var current = _topViewCamera.transform.position;
                 var next = Vector3.Lerp(current, new Vector3(target.x, current.y, target.z),
                     1f - Mathf.Exp(-8f * Time.unscaledDeltaTime));
