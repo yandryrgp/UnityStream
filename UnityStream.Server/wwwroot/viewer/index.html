@@ -331,6 +331,7 @@
         .scene-editor{position:absolute;z-index:40;top:62px;left:12px;width:min(320px,calc(100% - 24px));max-height:calc(100% - 145px);overflow:auto;padding:15px;border:1px solid #30445b;border-radius:14px;background:#0b1421f2;box-shadow:0 18px 55px #0009;backdrop-filter:blur(16px);display:none;pointer-events:auto}
         .scene-editor.visible{display:block}.editor-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:13px}.editor-heading h3{margin:0;font-size:12px;letter-spacing:.09em}.editor-ready{display:flex;align-items:center;gap:6px;color:#36c2a1;font-size:9px;font-weight:700;text-transform:uppercase}.editor-ready:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 10px currentColor}.editor-close{padding:4px 8px;font-size:15px;line-height:1}
         .editor-section-title{margin:0 0 8px;color:#91a5bc;font-size:9px;font-weight:750;letter-spacing:.1em;text-transform:uppercase}.prefab-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;max-height:180px;overflow:auto;margin-bottom:13px;padding:1px}.prefab-item{display:flex;align-items:center;gap:9px;min-width:0;padding:9px;border:1px solid #2a3b50;border-radius:9px;background:linear-gradient(145deg,#142235,#0e1928);color:#dce7f3;text-align:left;white-space:normal}.prefab-item:hover:not(:disabled){border-color:#4d718d;background:#192b40}.prefab-item.active{border-color:#36c2a1;background:#12352f;box-shadow:inset 0 0 0 1px #36c2a144}.prefab-icon{display:grid;place-items:center;flex:0 0 30px;width:30px;height:30px;border-radius:8px;background:#20364b;color:#8fdccc;font-size:16px}.prefab-copy{display:block;min-width:0}.prefab-name{display:block;overflow:hidden;text-overflow:ellipsis;font-size:10px;font-weight:700}.prefab-id{display:block;margin-top:3px;overflow:hidden;color:#8095ab;text-overflow:ellipsis;font-size:8px;font-weight:500}.prefab-empty{grid-column:1/-1;padding:13px;border:1px dashed #34485e;border-radius:9px;color:#8fa2b8;text-align:center;font-size:10px}
+        .created-objects{margin:0 0 13px;padding-top:11px;border-top:1px solid #26394d}.created-objects-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:7px}.created-objects-list{display:grid;gap:5px;max-height:150px;overflow:auto}.created-object-row{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;padding:7px 8px;border:1px solid #2a3b50;border-radius:8px;background:#111f30;color:#dce7f3}.created-object-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;font-weight:650}.created-object-eye{display:grid;place-items:center;flex:0 0 28px;width:28px;height:27px;padding:0;border:1px solid #344b62;border-radius:7px;background:#1b2d41;color:#dce7f3;cursor:pointer}.created-object-eye:hover{border-color:#36c2a1;background:#176b62;color:white}.created-objects-empty{padding:9px;border:1px dashed #34485e;border-radius:8px;color:#8fa2b8;text-align:center;font-size:10px}
         .editor-tools{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.editor-tools button{padding:10px 5px;font-size:11px}.editor-tools button.active{border-color:#36c2a1;background:#176b62;color:white;box-shadow:inset 0 0 0 1px #36c2a144}
         .editor-rotate{margin-top:13px;padding-top:12px;border-top:1px solid #26394d}.rotate-row{display:grid;grid-template-columns:36px 1fr 1fr;align-items:center;gap:7px;margin-top:6px}.rotate-axis{color:#91a5bc;font-size:10px;font-weight:800;text-align:center}.rotate-button{padding:8px 5px;font-size:10px}.rotate-button span{color:#36c2a1;font-size:12px}
         .scene-editor-status{display:flex;align-items:flex-start;gap:8px;margin-top:11px;padding:10px;border:1px solid #26394d;border-radius:9px;background:#101c2b;color:#c0ccda;font-size:11px;line-height:1.45}.scene-editor-status:before{content:"";flex:0 0 7px;width:7px;height:7px;margin-top:4px;border-radius:50%;background:#e4a64b}.scene-editor-status.success:before{background:#36c2a1}.scene-editor-status.error:before{background:#e47777}
@@ -525,6 +526,10 @@
                 </button>
                 <div class="prefab-list" id="prefabList" role="listbox" aria-label="Prefabs disponibles"><div class="prefab-empty">Esperando catálogo de Unity…</div></div>
             </div>
+            <section class="created-objects" aria-label="Prefabs creados">
+                <div class="created-objects-heading"><span class="editor-section-title">Prefabs creados</span><span class="library-count" id="createdObjectsCount">0 objetos</span></div>
+                <div class="created-objects-list" id="createdObjectsList"><div class="created-objects-empty">Todavía no has creado objetos.</div></div>
+            </section>
             <div class="editor-control-heading"><span>Herramientas</span><span class="editor-control-caption">Escena</span></div>
             <div class="editor-tools editor-tools-basic" role="group" aria-label="Herramientas del editor">
                 <button id="editorPlace" class="active" type="button" disabled><span class="tool-icon">＋</span><span>Colocar</span></button>
@@ -708,12 +713,50 @@
             };
             const flushIce = async () => { if (!peer?.remoteDescription) return; for (const candidate of pendingIce.splice(0)) await peer.addIceCandidate(candidate); };
             const editorPanel = document.getElementById("sceneEditor"), prefabList = document.getElementById("prefabList"), editorStatus = document.getElementById("editorStatus"), selectionHighlight = document.getElementById("selectionHighlight");
+            const createdObjectsList = document.getElementById("createdObjectsList"), createdObjectsCount = document.getElementById("createdObjectsCount");
             let selectedPrefabId = ""; let selectedObjectScreen = null; const transformGizmo = document.getElementById("transformGizmo");
             const editorButtons = ["editorPlace","editorSelect"].map(id => document.getElementById(id));
             const editorToggle = document.getElementById("editorToggle");
             const setEditorEnabled = enabled => { editorReady = !!enabled; clearTimeout(editorCheckTimer); editorCheckTimer = null; editorButtons.forEach(b => b.disabled = !editorReady); prefabList.querySelectorAll(".prefab-item").forEach(b => b.disabled = !editorReady); transformGizmo.hidden = !editorReady || !selectedObjectScreen; editorToggle.disabled = true; editorToggle.hidden = true; const navEditor=document.getElementById("navEditor"); navEditor.disabled=!editorReady; if (!editorReady) { editorPanel.classList.remove("visible"); navEditor.classList.remove("active"); navEditor.setAttribute("aria-pressed","false"); hideEditorOverlays(); } };
+            createdObjectsList.replaceChildren(); createdObjectsCount.textContent = "0 objetos";
             const setViewerPermissions = canEdit => { viewerCanEdit=!!canEdit; const navEditor=document.getElementById("navEditor"),navTopView=document.getElementById("navTopView"); navEditor.hidden=true;navEditor.disabled=true;navTopView.hidden=!viewerCanEdit; if(!viewerCanEdit){if(editorReady)sendEditor({type:"editor.view",topView:false});if(publisherId){send({type:"top_view_pause",targetId:publisherId});send({type:"preview_pause",targetId:publisherId});}editorPanel.classList.remove("visible");navEditor.classList.remove("active");navEditor.setAttribute("aria-pressed","false");navTopView.classList.remove("active");navTopView.setAttribute("aria-pressed","false");navTopView.disabled=true;setEditorEnabled(false);topViewAvailable=false;topViewVisible=false;previewAvailable=false;previewVisible=false;topViewPanel.classList.remove("visible","expanded","pan-mode");previewPanel.classList.remove("visible");topViewVideo.srcObject=null;previewVideo.srcObject=null;}};
             const setEditorStatus = (text, state = "") => { editorStatus.textContent = text; editorStatus.className = "scene-editor-status" + (state ? " " + state : ""); };
+            const renderCreatedObjects = items => {
+                createdObjectsList.replaceChildren();
+                createdObjectsCount.textContent = items.length + (items.length === 1 ? " objeto" : " objetos");
+                if (!items.length) {
+                    const empty = document.createElement("div");
+                    empty.className = "created-objects-empty";
+                    empty.textContent = "Todavía no has creado objetos.";
+                    createdObjectsList.appendChild(empty);
+                    return;
+                }
+                items.forEach(item => {
+                    const row = document.createElement("div");
+                    row.className = "created-object-row";
+                    row.dataset.objectId = item.id;
+                    const name = document.createElement("span");
+                    name.className = "created-object-name";
+                    name.textContent = item.name || item.prefabId || "Objeto";
+                    const eye = document.createElement("button");
+                    eye.type = "button";
+                    eye.className = "created-object-eye";
+                    eye.title = "Centrar vista en este objeto";
+                    eye.setAttribute("aria-label", "Centrar vista en " + name.textContent);
+                    eye.innerHTML = "&#128065;";
+                    eye.addEventListener("click", () => focusCreatedObject(item.id));
+                    row.addEventListener("dblclick", () => focusCreatedObject(item.id));
+                    row.append(name, eye);
+                    createdObjectsList.appendChild(row);
+                });
+            };
+            const focusCreatedObject = objectId => {
+                if (!topViewVisible || !topViewPanel.classList.contains("expanded")) {
+                    setEditorStatus("Abre la vista de planta ampliada para centrar un objeto.", "error");
+                    return;
+                }
+                sendEditor({type:"topView.focus", objectId});
+            };
             const sendEditor = data => { if ((!editorReady && data.type !== "editor.list") || !sceneControl || sceneControl.readyState !== "open") { setEditorStatus("La conexión del editor se perdió. Espera a que Unity vuelva a estar disponible.", "error"); setEditorEnabled(false); return false; } sceneControl.send(JSON.stringify(data)); setEditorStatus("Enviando operación a Unity…"); return true; };
             let editorMode = "place";
             const modeHint = document.getElementById("editorModeHint");
@@ -895,6 +938,7 @@
                     sceneControl.onerror=()=>{setEditorEnabled(false);setEditorStatus("Error en el canal de edición.", "error");};
                     sceneControl.onmessage=e=>{let d;try{d=JSON.parse(e.data)}catch{return;}
                         if(d.type==="editor.prefabs"){setEditorEnabled(true);if(topViewVisible&&topViewPanel.classList.contains("expanded"))setEditorPanelVisible(true);prefabList.replaceChildren();selectedPrefabId="";prefabCount.textContent=(d.items?.length||0)+" prefabs disponibles";if(d.items?.length){(d.items||[]).forEach((item,index)=>{const button=document.createElement("button");button.type="button";button.className="prefab-item";button.dataset.prefabId=item.id;button.disabled=!editorReady;button.setAttribute("role","option");button.setAttribute("aria-selected","false");button.innerHTML='<span class="prefab-icon" aria-hidden="true">⬡</span><span class="prefab-copy"><span class="prefab-name"></span><span class="prefab-id"></span></span>';if(typeof item.image==="string"&&item.image.startsWith("data:image/png;base64,")){const thumb=document.createElement("img");thumb.className="prefab-thumbnail";thumb.alt="";thumb.src=item.image;button.querySelector(".prefab-icon").replaceChildren(thumb);}button.querySelector(".prefab-name").textContent=item.name||"Prefab";button.querySelector(".prefab-id").textContent=item.id;prefabList.appendChild(button);});}else{const empty=document.createElement("div");empty.className="prefab-empty";empty.textContent="No hay prefabs permitidos. Añádelos en UnityStreamRemoteSceneEditor.";prefabList.appendChild(empty);}setEditorStatus(d.items?.length?"Editor listo. Selecciona una superficie para colocar el prefab.":"Editor activo, pero no hay prefabs permitidos.",d.items?.length?"success":"");}
+                        else if(d.type==="editor.objects"){renderCreatedObjects(d.items||[]);}
                         else if(d.type==="object.overlay"&&d.success&&d.objectId){placeSelectionHighlight(d);placeGizmo(d.screenX,d.screenY,d);setPreviewReceiving(true);}
                         else if(d.type?.startsWith("object.")){if(d.type==="object.deselected"&&d.success){selectedObjectScreen=null;transformGizmo.hidden=true;selectionHighlight.hidden=true;setPreviewReceiving(false);}else if(d.type==="object.deleted"&&d.success){selectedObjectScreen=null;transformGizmo.hidden=true;selectionHighlight.hidden=true;setPreviewReceiving(false);setEditorMode("select");}else if(d.success&&d.objectId){placeSelectionHighlight(d);if(d.type==="object.selected"||d.type==="object.placed")setEditorMode("move");placeGizmo(d.screenX,d.screenY,d);setPreviewReceiving(true);}else if(d.type==="object.selected"&&!d.success){selectedObjectScreen=null;transformGizmo.hidden=true;selectionHighlight.hidden=true;setPreviewReceiving(false);}setEditorStatus(d.message||(d.success?"Operación completada.":"No se pudo completar."),d.success?"success":"error");}
                     };
