@@ -34,7 +34,7 @@
         .recording-panel{position:fixed;z-index:80;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(620px,calc(100vw - 24px));max-height:min(82vh,760px);overflow:auto;padding:14px;border:1px solid #30475e;border-radius:15px;background:#0b1522;box-shadow:0 24px 80px #000d;color:#edf3fa}.recording-panel[hidden]{display:none}.recording-panel>header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.recording-panel>header button{width:32px;height:32px;border:1px solid #3a4b5d;border-radius:8px;background:#172638;color:#fff;font-size:20px}.recording-panel video{display:block;width:100%;max-height:38vh;aspect-ratio:16/9;background:#03070b;border-radius:9px}.recording-panel-actions{padding:9px 2px;color:#91a5ba;font-size:11px}.recordings-list{display:grid;gap:7px}.recording-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px;border:1px solid #293c50;border-radius:9px;background:#101d2c}.recording-item strong{display:block;font-size:12px}.recording-item small{display:block;margin-top:3px;color:#91a5ba;font-size:10px}.recording-item .recording-actions{display:flex;gap:5px;flex-wrap:wrap}.recording-item button{padding:6px 8px;border:1px solid #3a5268;border-radius:7px;background:#172b40;color:#eaf2fb;font-size:10px}.recording-item button.danger{border-color:#79434a;color:#ffaaaa}.record-toggle-active{border-color:#ef6262!important;box-shadow:0 0 0 2px #ef626233}.record-toggle-active svg{animation:recordPulse 1.2s infinite}@keyframes recordPulse{50%{opacity:.35}}
         .annotation-canvas{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;touch-action:none}.annotation-canvas.active{pointer-events:auto;cursor:crosshair;touch-action:none}
         .annotation-picker{display:flex;align-items:center;gap:5px;padding:5px 8px;border:1px solid #30445a;border-radius:9px;background:#101c2b;color:#dce8f4}.annotation-picker select{max-width:88px;border:0;background:transparent;color:inherit;font-size:11px;outline:none}.annotation-picker option{background:#101c2b;color:#fff}
-        .annotation-toggle.active{border-color:#36c2a1;background:#125e55;color:#fff}.annotation-clear{font-size:11px!important;padding:7px 9px!important}
+        .annotation-toggle.active{border-color:#36c2a1;background:#125e55;color:#fff}.annotation-clear{font-size:11px!important;padding:7px 9px!important}.annotation-clear .action-icon{width:15px;height:15px}.multicam-grid{position:absolute;z-index:5;inset:66px 14px 70px;display:none;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:9px;overflow:auto;padding:4px}.multicam-grid.visible{display:grid}.multicam-tile{position:relative;min-width:0;min-height:0;overflow:hidden;border:1px solid #30475e;border-radius:10px;background:#03070c;box-shadow:0 8px 24px #0008;cursor:pointer}.multicam-tile video{display:block;width:100%;height:100%;object-fit:contain;background:#03070c}.multicam-tile-label{position:absolute;z-index:2;top:7px;left:7px;padding:4px 7px;border:1px solid #35546a;border-radius:6px;background:#071321df;color:#e1f4ef;font-size:10px;font-weight:750;pointer-events:none}.multicam-tile-status{position:absolute;right:7px;bottom:7px;padding:3px 6px;border-radius:5px;background:#071321df;color:#8cf0d5;font-size:9px;pointer-events:none}.multicam-toolbar{position:absolute;z-index:7;top:57px;right:14px;display:none;align-items:center;gap:6px;padding:5px;border:1px solid #30475e;border-radius:9px;background:#0b1522ef}.multicam-toolbar.visible{display:flex}.multicam-toolbar button{font-size:10px}.player.multicam-open>#remoteVideo{visibility:hidden}.player.multicam-open .annotation-canvas{z-index:6}.multicam-grid[data-layout="2"] .multicam-tile:nth-child(n+3){display:none}.multicam-grid[data-layout="4"] .multicam-tile:nth-child(n+5){display:none}@media(max-width:760px){.multicam-grid{inset:54px 7px 132px;gap:5px}.multicam-toolbar{top:48px;right:7px}.multicam-tile-label{font-size:8px;padding:3px 5px}}
         @media(max-width:760px){.annotation-picker{padding:4px 5px}.annotation-picker select{max-width:72px;font-size:10px}.annotation-clear{display:none!important}}
         .player {
             position: relative;
@@ -602,6 +602,8 @@
     <main class="player" id="player">
         <video id="remoteVideo" autoplay playsinline></video>
         <canvas id="annotationCanvas" class="annotation-canvas" aria-label="Capa de anotaciones sobre la transmisión"></canvas>
+        <div id="multiCameraToolbar" class="multicam-toolbar" aria-label="Controles multicámara"><strong>VISTAS</strong><button id="multiCameraTwo" type="button" aria-pressed="true">2</button><button id="multiCameraFour" type="button" aria-pressed="false">4</button><button id="multiCameraClose" type="button" aria-label="Cerrar multicámara">×</button></div>
+        <section id="multiCameraGrid" class="multicam-grid" data-layout="2" aria-label="Vistas de cámaras simultáneas"></section>
         <div class="top-view-panel" id="topViewPanel">
             <div class="top-view-toolbar" id="topViewToolbar"><span class="top-view-title">VISTA DE PLANTA · ORTOGRÁFICA</span><div class="top-view-actions"><button type="button" id="topViewPanButton" title="Desplazar cámara cenital">✋</button><button type="button" id="topViewZoomOut" title="Alejar">−</button><button type="button" id="topViewZoomIn" title="Acercar">+</button><button type="button" id="topViewZoomReset" title="Restablecer cámara cenital">Reset</button><button type="button" id="topViewFullscreen" title="Expandir vista">⛶</button></div></div>
             <div class="top-view-viewport" id="topViewViewport"><video id="topViewVideo" autoplay playsinline muted></video></div>
@@ -689,11 +691,12 @@
                     <span class="sr-only">Cámara</span>
                     <select id="cameraSelect" aria-label="Seleccionar cámara" disabled><option value="">Cargando cámaras…</option></select>
                 </label>
+                <button id="multiCameraToggle" class="icon-action" type="button" title="Ver varias cámaras" aria-label="Ver varias cámaras"><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="8" height="7" rx="1"/><rect x="13" y="4" width="8" height="7" rx="1"/><rect x="3" y="13" width="8" height="7" rx="1"/><rect x="13" y="13" width="8" height="7" rx="1"/></svg></button>
                 <button id="recordToggle" class="icon-action" type="button" title="Iniciar grabación" aria-label="Iniciar grabación"><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7" fill="#ef6262" stroke="currentColor"/></svg></button>
                 <button id="recordingsOpen" class="icon-action" type="button" title="Grabaciones" aria-label="Abrir grabaciones"><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM8 3v4m8-4v4M8 11h8m-8 4h5"/></svg></button>
                 <button id="annotationToggle" class="icon-action annotation-toggle" type="button" title="Activar anotaciones" aria-label="Activar anotaciones"><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 20 4.5-1 10.8-10.8a2.1 2.1 0 0 0-3-3L5.5 16zM14.5 6.5l3 3M4 20h16"/></svg></button>
                 <label class="annotation-picker" title="Herramienta de anotación"><span class="sr-only">Herramienta</span><select id="annotationTool" aria-label="Herramienta de anotación"><option value="freehand">Dibujar</option><option value="point">Punto</option><option value="arrow">Flecha</option><option value="rect">Zona</option></select></label>
-                <button id="annotationClear" class="icon-action annotation-clear" type="button" title="Borrar anotaciones" aria-label="Borrar anotaciones">Limpiar</button>
+                <button id="annotationClear" class="icon-action annotation-clear" type="button" title="Borrar anotaciones" aria-label="Borrar anotaciones"><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 16 9-9 6 6-9 9H3v-6Zm8-8 3-3a2.1 2.1 0 0 1 3 0l2 2a2.1 2.1 0 0 1 0 3l-3 3M7 20h14"/></svg></button>
                 <button id="editorToggle" type="button" disabled hidden>Editor escena</button>
                 <button id="statsButton" class="icon-action" type="button" title="Estadísticas" aria-label="Estadísticas"><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5m0 14h17M8 16v-5m5 5V8m5 8V4"/></svg></button>
                 <button id="fitButton" class="icon-action" type="button" title="Ajustar imagen" aria-label="Ajustar imagen"><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 8l8 8m0-8-8 8"/></svg></button>
@@ -711,6 +714,8 @@
         (() => {
             const deviceId = new URLSearchParams(location.search).get("deviceId");
             let topViewAvailable = false;
+            const multiCameraGrid=document.getElementById("multiCameraGrid"),multiCameraToolbar=document.getElementById("multiCameraToolbar"),multiCameraStreams=new Map(),multiCameraByMid=new Map(),pendingMultiCameraTracks=new Map();
+            let multiCameraOpen=false,multiCameraLayout=2,currentCameraId="";
             let topViewVisible = false;
             let previewAvailable = false;
             let previewVisible = false;
@@ -839,8 +844,10 @@
                 topViewAvailable=false; topViewVisible=false; const navTopView=document.getElementById("navTopView"); navTopView.disabled=true; navTopView.classList.remove("active"); navTopView.setAttribute("aria-pressed","false"); topViewPanel.classList.remove("visible","expanded","pan-mode");
                 if (peer) { peer.onicecandidate = null; peer.ontrack = null; peer.onconnectionstatechange = null; peer.oniceconnectionstatechange = null; peer.ondatachannel = null; peer.close(); peer = null; }
                 sceneControl = null; setEditorEnabled(false);
-                pendingIce = []; video.srcObject = null; video.classList.remove("camera-unavailable");mainVideoPausedForTopView=false;mainVideoPauseSignalSent=false; topViewVideo.srcObject = null; previewVideo.srcObject = null;previewAvailable=false;previewVisible=false;previewPanel.classList.remove("visible");topViewPanel.classList.remove("visible","expanded");topViewVisible=false; receivedVideoTracks = 0; lastNetworkLost = null; lastNetworkReceived = null; lastNetworkReport = 0;
+                pendingIce = []; video.srcObject = null; multiCameraStreams.clear();pendingMultiCameraTracks.clear();multiCameraByMid.clear();multiCameraGrid.replaceChildren();multiCameraOpen=false;multiCameraGrid.classList.remove("visible");multiCameraToolbar.classList.remove("visible");document.getElementById("player").classList.remove("multicam-open"); video.classList.remove("camera-unavailable");mainVideoPausedForTopView=false;mainVideoPauseSignalSent=false; topViewVideo.srcObject = null; previewVideo.srcObject = null;previewAvailable=false;previewVisible=false;previewPanel.classList.remove("visible");topViewPanel.classList.remove("visible","expanded");topViewVisible=false; receivedVideoTracks = 0; lastNetworkLost = null; lastNetworkReceived = null; lastNetworkReport = 0;
             };
+            const renderMultiCameraGrid=()=>{if(!multiCameraGrid)return;multiCameraGrid.replaceChildren();const entries=[];if(video.srcObject&&currentCameraId)entries.push({id:currentCameraId,name:cameraSelect.selectedOptions[0]?.textContent||currentCameraId,stream:video.srcObject});for(const [id,stream] of multiCameraStreams){if(id!==currentCameraId){const info=[...multiCameraByMid.values()].find(v=>v.cameraId===id);entries.push({id,name:info?.name||id,stream});}}entries.forEach(item=>{const tile=document.createElement("button");tile.type="button";tile.className="multicam-tile";tile.title="Seleccionar "+item.name+" como cámara principal";const v=document.createElement("video");v.autoplay=true;v.playsInline=true;v.muted=true;v.srcObject=item.stream;const label=document.createElement("span");label.className="multicam-tile-label";label.textContent=item.name;const status=document.createElement("span");status.className="multicam-tile-status";status.textContent="EN VIVO";tile.append(v,label,status);tile.addEventListener("click",()=>{if(item.id!==currentCameraId&&publisherId)send({type:"select_camera",targetId:publisherId,cameraId:item.id});});multiCameraGrid.append(tile);});multiCameraGrid.dataset.layout=String(multiCameraLayout);};
+            const setMultiCameraOpen=open=>{multiCameraOpen=!!open;multiCameraGrid.classList.toggle("visible",multiCameraOpen);multiCameraToolbar.classList.toggle("visible",multiCameraOpen);document.getElementById("player").classList.toggle("multicam-open",multiCameraOpen);document.getElementById("multiCameraToggle").classList.toggle("active",multiCameraOpen);document.getElementById("multiCameraToggle").setAttribute("aria-pressed",String(multiCameraOpen));if(multiCameraOpen)renderMultiCameraGrid();};
             const flushIce = async () => { if (!peer?.remoteDescription) return; for (const candidate of pendingIce.splice(0)) await peer.addIceCandidate(candidate); };
             const editorPanel = document.getElementById("sceneEditor"), prefabList = document.getElementById("prefabList"), editorStatus = document.getElementById("editorStatus"), selectionHighlight = document.getElementById("selectionHighlight");
             const createdObjectsList = document.getElementById("createdObjectsList"), createdObjectsCount = document.getElementById("createdObjectsCount");
@@ -1113,7 +1120,8 @@
                         setPreviewReceiving(!!selectedObjectScreen&&topViewVisible&&topViewPanel.classList.contains("expanded")&&editorPanel.classList.contains("visible"),true);
                          return;
                     }
-                    video.srcObject = incomingStream;
+                    const multiInfo=multiCameraByMid.get(trackIndex);if(multiInfo){multiCameraStreams.set(multiInfo.cameraId,incomingStream);renderMultiCameraGrid();event.track.addEventListener("ended",()=>{multiCameraStreams.delete(multiInfo.cameraId);renderMultiCameraGrid();});return;}pendingMultiCameraTracks.set(trackIndex,incomingStream);
+                    video.srcObject = incomingStream;currentCameraId=cameraSelect.value||currentCameraId;renderMultiCameraGrid();
                     if (!streamActive) { stopStats(); video.pause(); topViewVideo.pause(); setPreviewReceiving(false);send({type:"top_view_pause",targetId:publisherId}); report("Transmisión pausada por este espectador.", "paused"); return; }
                     report("Vídeo recibido. Iniciando reproducción…", "connected");
                     tryPlayVideo();
@@ -1193,13 +1201,17 @@
             video.addEventListener("playing", hidePlayButton);
             video.addEventListener("waiting", () => { if (video.srcObject) showPlayButton(); });
             cameraSelect.addEventListener("change", () => {
-                if (!cameraSelect.value || !publisherId) return;
+                if (!cameraSelect.value || !publisherId) return;currentCameraId=cameraSelect.value;renderMultiCameraGrid();
                 send({ type: "select_camera", targetId: publisherId, cameraId: cameraSelect.value });
             });
             qualitySelect.addEventListener("change", () => {
                 if (!publisherId) return;
                 send({ type: "set_quality", targetId: publisherId, quality: qualitySelect.value });
             });
+            document.getElementById("multiCameraToggle").addEventListener("click",()=>setMultiCameraOpen(!multiCameraOpen));
+            document.getElementById("multiCameraTwo").addEventListener("click",()=>{multiCameraLayout=2;document.getElementById("multiCameraTwo").setAttribute("aria-pressed","true");document.getElementById("multiCameraFour").setAttribute("aria-pressed","false");renderMultiCameraGrid();});
+            document.getElementById("multiCameraFour").addEventListener("click",()=>{multiCameraLayout=4;document.getElementById("multiCameraTwo").setAttribute("aria-pressed","false");document.getElementById("multiCameraFour").setAttribute("aria-pressed","true");renderMultiCameraGrid();});
+            document.getElementById("multiCameraClose").addEventListener("click",()=>setMultiCameraOpen(false));
             document.getElementById("statsButton").addEventListener("click", () => statsPanel.classList.toggle("visible"));
             const mobileControlsToggle=document.getElementById("mobileControlsToggle");
             mobileControlsToggle.addEventListener("click",()=>{const opened=document.body.classList.toggle("mobile-controls-open");mobileControlsToggle.setAttribute("aria-expanded",String(opened));mobileControlsToggle.querySelector("span").textContent=opened?"Cerrar":"Controles";});
@@ -1293,6 +1305,7 @@
                             if (peer?.remoteDescription) await peer.addIceCandidate(candidate); else pendingIce.push(candidate);
                         } else if (data.type === "camera_catalog") {
                             const cameras = Array.isArray(data.cameras) ? data.cameras : [];
+                            multiCameraByMid.clear();(Array.isArray(data.cameraTracks)?data.cameraTracks:[]).forEach(item=>{multiCameraByMid.set(Number(item.mid),item);const stream=pendingMultiCameraTracks.get(Number(item.mid));if(stream){multiCameraStreams.set(item.cameraId,stream);pendingMultiCameraTracks.delete(Number(item.mid));}});
                             cameraSelect.replaceChildren();
                             cameras.forEach(camera => {
                                 const option = document.createElement("option");
@@ -1302,9 +1315,10 @@
                             cameraSelect.disabled = cameras.length === 0;
                             qualitySelect.disabled = false;
                             if (data.quality) qualitySelect.value = data.quality;
-                            if (data.cameraId) cameraSelect.value = data.cameraId;
+                            if (data.cameraId) {cameraSelect.value = data.cameraId;currentCameraId=data.cameraId;}
+                            renderMultiCameraGrid();
                             if (cameras.length === 0) { const option = document.createElement("option"); option.textContent = "Sin cámaras disponibles"; cameraSelect.appendChild(option); }
-                        } else if (data.type === "camera_unavailable") {
+                        } else if (data.type === "camera_selected") {currentCameraId=data.cameraId||currentCameraId;renderMultiCameraGrid();} else if (data.type === "camera_unavailable") {
                             video.classList.add("camera-unavailable");
                             stopStats(); video.pause(); hidePlayButton();
                             report(data.message || "La transmisión de vídeo se detuvo porque la cámara dejó de estar activa. Esperando que vuelva a estar disponible…", "camera_unavailable");
