@@ -933,69 +933,54 @@
                 }
             };
 
-            const startRecording=()=>{
+            const startRecording=async()=>{
                 if(recordingState!=="idle")return;
-                if(!window.MediaRecorder){
-                    report("Este navegador no admite grabación de vídeo.","error");
-                    return;
-                }
-
-                // captureStream toma los fotogramas que ya reproduce remoteVideo.
-                // No se accede ni se modifica video.srcObject ni sus pistas WebRTC.
+                if(!window.MediaRecorder){report("Este navegador no admite grabación de vídeo.","error");return;}
                 const captureMethod=recordingSourceVideo.captureStream||recordingSourceVideo.mozCaptureStream;
                 if(typeof captureMethod!=="function"){
-                    report("Este navegador no permite capturar la vista de vídeo. Usa Chrome o Edge actualizado.","error");
-                    return;
+                    report("Este navegador no permite capturar la cámara de grabación. Usa Chrome o Edge actualizado.","error");return;
                 }
                 if(recordingTrackMid<0||!recordingSourceVideo.srcObject){
-                    report("La cámara hija de grabación no está conectada. Asígnala en el componente UnityStreamClient y vuelve a conectar Unity.","error");
-                    return;
+                    report("La cámara hija de grabación no está conectada. Asígnala en UnityStreamClient y vuelve a conectar Unity.","error");return;
                 }
-                if(recordingSourceVideo.readyState< HTMLMediaElement.HAVE_CURRENT_DATA||recordingSourceVideo.paused||recordingSourceVideo.videoWidth===0){
-                    report("La cámara hija de grabación todavía no está enviando imagen. Comprueba su asignación y espera unos segundos.","error");
-                    return;
-                }
-
                 try{
+                    recordingState="starting";
                     recordingChunks=[];
                     send({type:"recording_resume",targetId:publisherId});
+                    recordingStorageStatus.textContent="Activando cámara hija de grabación…";
+                    if(recordingSourceVideo.readyState<HTMLMediaElement.HAVE_CURRENT_DATA||recordingSourceVideo.videoWidth===0){
+                        await new Promise(resolve=>{
+                            let settled=false;
+                            const done=()=>{if(settled)return;settled=true;recordingSourceVideo.removeEventListener("loadeddata",done);recordingSourceVideo.removeEventListener("playing",done);resolve();};
+                            recordingSourceVideo.addEventListener("loadeddata",done,{once:true});
+                            recordingSourceVideo.addEventListener("playing",done,{once:true});
+                            setTimeout(done,6000);
+                        });
+                    }
+                    if(recordingSourceVideo.readyState<HTMLMediaElement.HAVE_CURRENT_DATA||recordingSourceVideo.videoWidth===0){
+                        send({type:"recording_pause",targetId:publisherId});
+                        recordingState="idle";
+                        report("La cámara hija no ha enviado imagen. Comprueba que esté activa y asignada en el Inspector de Unity.","error");return;
+                    }
+                    await recordingSourceVideo.play();
                     recordingCaptureStream=captureMethod.call(recordingSourceVideo);
                     const tracks=recordingCaptureStream.getTracks().filter(track=>track.readyState==="live");
-                    if(!tracks.some(track=>track.kind==="video")){
-                        releaseRecordingCapture();
-                        report("No se pudo obtener la imagen de la transmisión para grabar.","error");
-                        return;
-                    }
-
-                    const mimeTypes=[
-                        "video/webm;codecs=vp9,opus",
-                        "video/webm;codecs=vp8,opus",
-                        "video/webm;codecs=vp9",
-                        "video/webm;codecs=vp8",
-                        "video/webm"
-                    ];
+                    if(!tracks.some(track=>track.kind==="video"))throw new Error("La cámara no entregó una pista de vídeo.");
+                    const mimeTypes=["video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"];
                     const mimeType=mimeTypes.find(type=>MediaRecorder.isTypeSupported(type));
                     mediaRecorder=new MediaRecorder(recordingCaptureStream,mimeType?{mimeType}:undefined);
                     recordingStartedAt=Date.now();
                     recordingState="recording";
-
-                    mediaRecorder.ondataavailable=event=>{
-                        if(event.data&&event.data.size>0)recordingChunks.push(event.data);
-                    };
-                    mediaRecorder.onerror=event=>{
-                        report("Error de grabación: "+(event.error?.message||"desconocido"),"error");
-                        if(recordingState==="recording")stopRecording();
-                    };
+                    mediaRecorder.ondataavailable=event=>{if(event.data&&event.data.size>0)recordingChunks.push(event.data);};
+                    mediaRecorder.onerror=event=>{report("Error de grabación: "+(event.error?.message||"desconocido"),"error");if(recordingState==="recording")stopRecording();};
                     mediaRecorder.onstop=()=>{finishRecording();};
-
                     mediaRecorder.start(1000);
                     setRecordingUi(true);
-                    report("Grabación iniciada desde la vista en directo. La transmisión no se modifica.","success");
+                    report("Grabación iniciada desde la cámara hija. La vista principal continúa en directo.","success");
                 }catch(error){
                     releaseRecordingCapture();
-                    mediaRecorder=null;
-                    recordingState="idle";
-                    setRecordingUi(false);
+                    send({type:"recording_pause",targetId:publisherId});
+                    mediaRecorder=null;recordingState="idle";setRecordingUi(false);
                     report("No se pudo iniciar la grabación: "+error.message,"error");
                 }
             };
