@@ -703,6 +703,7 @@
         <section id="recordingPanel" class="recording-panel" hidden aria-label="Grabaciones de sesiones">
             <header><strong>Grabaciones de sesiones</strong><button id="recordingsClose" type="button" aria-label="Cerrar">×</button></header>
             <video id="recordingPlayback" controls playsinline></video>
+            <video id="recordingSourceVideo" autoplay muted playsinline aria-hidden="true" style="position:absolute;width:2px;height:2px;opacity:0;pointer-events:none"></video>
             <div class="recording-panel-actions"><span id="recordingStorageStatus">Las grabaciones se guardan en este navegador.</span></div>
             <div id="recordingsList" class="recordings-list"><p>No hay grabaciones guardadas.</p></div>
         </section>
@@ -712,7 +713,7 @@
             const deviceId = new URLSearchParams(location.search).get("deviceId");
             let topViewAvailable = false;
             const pendingAuxiliaryTracks=new Map();
-            let topViewTrackMid=-1,previewTrackMid=-1;
+            let topViewTrackMid=-1,previewTrackMid=-1,recordingTrackMid=-1;
             let topViewVisible = false;
             let previewAvailable = false;
             let previewVisible = false;
@@ -742,6 +743,7 @@
                 recordingPanel=document.getElementById("recordingPanel"),
                 recordingsClose=document.getElementById("recordingsClose"),
                 recordingPlayback=document.getElementById("recordingPlayback"),
+                recordingSourceVideo=document.getElementById("recordingSourceVideo"),
                 recordingsList=document.getElementById("recordingsList"),
                 recordingStorageStatus=document.getElementById("recordingStorageStatus");
 
@@ -841,7 +843,9 @@
                             if(recordingObjectUrl)URL.revokeObjectURL(recordingObjectUrl);
                             recordingObjectUrl=URL.createObjectURL(item.blob);
                             recordingPlayback.src=recordingObjectUrl;
-                            recordingPlayback.play().catch(()=>{});
+                            recordingPlayback.play().catch(error=>{
+                        recordingStorageStatus.textContent="No se pudo reproducir esta grabación: "+error.message;
+                    });
                         });
 
                         const download=document.createElement("button");
@@ -894,6 +898,7 @@
                 const blob=new Blob(recordingChunks,{type:recorder.mimeType||"video/webm"});
                 recordingChunks=[];
                 releaseRecordingCapture();
+                if(publisherId)send({type:"recording_pause",targetId:publisherId});
                 mediaRecorder=null;
                 recordingState="idle";
                 setRecordingUi(false);
@@ -937,19 +942,24 @@
 
                 // captureStream toma los fotogramas que ya reproduce remoteVideo.
                 // No se accede ni se modifica video.srcObject ni sus pistas WebRTC.
-                const captureMethod=video.captureStream||video.mozCaptureStream;
+                const captureMethod=recordingSourceVideo.captureStream||recordingSourceVideo.mozCaptureStream;
                 if(typeof captureMethod!=="function"){
                     report("Este navegador no permite capturar la vista de vídeo. Usa Chrome o Edge actualizado.","error");
                     return;
                 }
-                if(video.readyState< HTMLMediaElement.HAVE_CURRENT_DATA||video.paused||video.videoWidth===0){
-                    report("La transmisión todavía no está mostrando vídeo. Espera a que aparezca la imagen y vuelve a intentarlo.","error");
+                if(recordingTrackMid<0||!recordingSourceVideo.srcObject){
+                    report("La cámara hija de grabación no está conectada. Asígnala en el componente UnityStreamClient y vuelve a conectar Unity.","error");
+                    return;
+                }
+                if(recordingSourceVideo.readyState< HTMLMediaElement.HAVE_CURRENT_DATA||recordingSourceVideo.paused||recordingSourceVideo.videoWidth===0){
+                    report("La cámara hija de grabación todavía no está enviando imagen. Comprueba su asignación y espera unos segundos.","error");
                     return;
                 }
 
                 try{
                     recordingChunks=[];
-                    recordingCaptureStream=captureMethod.call(video);
+                    send({type:"recording_resume",targetId:publisherId});
+                    recordingCaptureStream=captureMethod.call(recordingSourceVideo);
                     const tracks=recordingCaptureStream.getTracks().filter(track=>track.readyState==="live");
                     if(!tracks.some(track=>track.kind==="video")){
                         releaseRecordingCapture();
@@ -998,6 +1008,14 @@
             recordingsOpen.addEventListener("click",()=>{
                 recordingPanel.hidden=false;
                 renderRecordings();
+            });
+            recordingPlayback.addEventListener("error",()=>{
+                const mediaError=recordingPlayback.error;
+                const details=mediaError?" código "+mediaError.code:"";
+                recordingStorageStatus.textContent="Error al abrir la grabación"+details+". Prueba descargar el archivo para comprobarlo.";
+            });
+            recordingPlayback.addEventListener("loadedmetadata",()=>{
+                recordingStorageStatus.textContent="Reproducción lista · "+recordingPlayback.videoWidth+"×"+recordingPlayback.videoHeight;
             });
             recordingsClose.addEventListener("click",()=>{
                 recordingPanel.hidden=true;
@@ -1106,7 +1124,7 @@
                 topViewAvailable=false; topViewVisible=false; const navTopView=document.getElementById("navTopView"); navTopView.disabled=true; navTopView.classList.remove("active"); navTopView.setAttribute("aria-pressed","false"); topViewPanel.classList.remove("visible","expanded","pan-mode");
                 if (peer) { peer.onicecandidate = null; peer.ontrack = null; peer.onconnectionstatechange = null; peer.oniceconnectionstatechange = null; peer.ondatachannel = null; peer.close(); peer = null; }
                 sceneControl = null; setEditorEnabled(false);
-                pendingIce = []; video.srcObject = null; pendingAuxiliaryTracks.clear();topViewTrackMid=-1;previewTrackMid=-1; video.classList.remove("camera-unavailable");mainVideoPausedForTopView=false;mainVideoPauseSignalSent=false; topViewVideo.srcObject = null; previewVideo.srcObject = null;previewAvailable=false;previewVisible=false;previewPanel.classList.remove("visible");topViewPanel.classList.remove("visible","expanded");topViewVisible=false; receivedVideoTracks = 0; lastNetworkLost = null; lastNetworkReceived = null; lastNetworkReport = 0;
+                pendingIce = []; video.srcObject = null; pendingAuxiliaryTracks.clear();topViewTrackMid=-1;previewTrackMid=-1;recordingTrackMid=-1;recordingSourceVideo.srcObject=null; video.classList.remove("camera-unavailable");mainVideoPausedForTopView=false;mainVideoPauseSignalSent=false; topViewVideo.srcObject = null; previewVideo.srcObject = null;previewAvailable=false;previewVisible=false;previewPanel.classList.remove("visible");topViewPanel.classList.remove("visible","expanded");topViewVisible=false; receivedVideoTracks = 0; lastNetworkLost = null; lastNetworkReceived = null; lastNetworkReport = 0;
             };
             const attachAuxiliaryTrack=(mid,stream)=>{
                 const track=stream?.getVideoTracks?.()[0];if(!track)return false;
@@ -1114,6 +1132,23 @@
                     topViewVideo.srcObject=stream;topViewAvailable=true;document.getElementById("navTopView").disabled=false;document.getElementById("navEditor").disabled=!viewerCanEdit||!editorReady;
                     track.addEventListener("ended",()=>{topViewAvailable=false;topViewVisible=false;setMainVideoReceiving(true);const navTopView=document.getElementById("navTopView");navTopView.disabled=true;navTopView.classList.remove("active");navTopView.setAttribute("aria-pressed","false");topViewPanel.classList.remove("visible","expanded","pan-mode");setEditorPanelVisible(false);});
                     setTopViewReceiving(topViewVisible&&streamActive);return true;
+                }
+                if(Number(mid)===recordingTrackMid&&recordingTrackMid>=0){
+                    recordingSourceVideo.srcObject=stream;
+                    const markRecordingSourceLive=()=>{
+                        recordingStorageStatus.textContent="Cámara de grabación conectada y lista.";
+                        recordingSourceVideo.play().catch(error=>{
+                            recordingStorageStatus.textContent="No se pudo activar la cámara de grabación: "+error.message;
+                        });
+                    };
+                    if(!track.muted)markRecordingSourceLive();
+                    track.addEventListener("unmute",markRecordingSourceLive);
+                    track.addEventListener("ended",()=>{
+                        recordingSourceVideo.pause();
+                        recordingSourceVideo.srcObject=null;
+                        recordingStorageStatus.textContent="La cámara de grabación se desconectó.";
+                    });
+                    return true;
                 }
                 if(Number(mid)===previewTrackMid&&previewTrackMid>=0){
                     if(!viewerCanEdit){track.stop();return true;}
@@ -1564,7 +1599,7 @@
                             if (peer?.remoteDescription) await peer.addIceCandidate(candidate); else pendingIce.push(candidate);
                         } else if (data.type === "camera_catalog") {
                             const cameras = Array.isArray(data.cameras) ? data.cameras : [];
-                            topViewTrackMid=Number.isInteger(Number(data.topViewMid))?Number(data.topViewMid):-1;previewTrackMid=Number.isInteger(Number(data.previewMid))?Number(data.previewMid):-1;classifyPendingAuxiliaryTracks();
+                            topViewTrackMid=Number.isInteger(Number(data.topViewMid))?Number(data.topViewMid):-1;previewTrackMid=Number.isInteger(Number(data.previewMid))?Number(data.previewMid):-1;recordingTrackMid=Number.isInteger(Number(data.recordingMid))?Number(data.recordingMid):-1;classifyPendingAuxiliaryTracks();
                             cameraSelect.replaceChildren();
                             cameras.forEach(camera => {
                                 const option = document.createElement("option");
