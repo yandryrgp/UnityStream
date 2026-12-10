@@ -1323,7 +1323,7 @@ namespace UnityStream.Client
             // El editor remoto puede registrar sus cámaras auxiliares desde Start().
             // Esperamos brevemente para no negociar una oferta incompleta sólo con la cámara principal.
             var auxiliaryCameraDeadline = Time.realtimeSinceStartup + 5f;
-            while (canEdit && (secondaryTopViewCamera == null || secondaryPreviewCamera == null) && _cancellation != null &&
+            while ((secondaryTopViewCamera == null || (canEdit && secondaryPreviewCamera == null)) && _cancellation != null &&
                    !_cancellation.IsCancellationRequested && _pendingViewerOffers.Contains(viewerId) &&
                    Time.realtimeSinceStartup < auxiliaryCameraDeadline)
                 yield return null;
@@ -1333,8 +1333,8 @@ namespace UnityStream.Client
                 _peers.ContainsKey(viewerId))
                 yield break;
 
-            if (canEdit && secondaryTopViewCamera == null)
-                Diagnostic?.Invoke("Editor autorizado para " + viewerId + ", pero no se registró la cámara de vista en planta. Comprueba UnityStreamRemoteSceneEditor y su campo Stream Client.");
+            if (secondaryTopViewCamera == null)
+                Diagnostic?.Invoke("No se registró la cámara de vista en planta para " + viewerId + ". La vista de planta no estará disponible.");
             if (canEdit && secondaryPreviewCamera == null)
                 Diagnostic?.Invoke("No se registró la cámara de perspectiva para " + viewerId + ". La vista cercana no podrá transmitirse.");
 
@@ -1394,7 +1394,7 @@ namespace UnityStream.Client
                 session.Sender = sender;
                 ApplyStreamingProfile(sender, viewerId, session.Quality);
 
-                if (canEdit && secondaryTopViewCamera != null && secondaryTopViewCamera != initialCamera && IsCameraEnabled(secondaryTopViewCamera))
+                if (secondaryTopViewCamera != null && secondaryTopViewCamera != initialCamera && IsCameraEnabled(secondaryTopViewCamera))
                 {
                     var topCapture = AcquireCamera(secondaryTopViewCamera);
                     session.TopViewSender = peer.AddTrack(topCapture.Track);
