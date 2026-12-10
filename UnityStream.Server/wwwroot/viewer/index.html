@@ -1311,6 +1311,8 @@
                             if (data.quality) qualitySelect.value = data.quality;
                             if (data.cameraId) cameraSelect.value = data.cameraId;
                             if (cameras.length === 0) { const option = document.createElement("option"); option.textContent = "Sin cámaras disponibles"; cameraSelect.appendChild(option); }
+                        } else if (data.type === "camera_selected") {
+                            if (data.cameraId) cameraSelect.value = data.cameraId;
                         } else if (data.type === "camera_unavailable") {
                             video.classList.add("camera-unavailable");
                             stopStats(); video.pause(); hidePlayButton();
