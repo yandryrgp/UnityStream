@@ -1863,7 +1863,7 @@ namespace UnityStream.Client
             ReleaseCamera(session.CurrentCamera);
             ReleaseCamera(session.TopViewCamera);
             ReleaseCamera(session.PreviewCamera);
-            ReleaseCamera(secondaryRecordingCamera);
+            if (!session.RecordingPaused) ReleaseCamera(secondaryRecordingCamera);
         }
 
         private void ReleaseAllCaptures()
