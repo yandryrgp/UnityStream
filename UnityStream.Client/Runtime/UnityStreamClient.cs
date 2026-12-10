@@ -158,8 +158,8 @@ namespace UnityStream.Client
                     availableCameras.RemoveAt(i);
             }
 
-            availableCameras.RemoveAll(camera => camera == secondaryTopViewCamera || camera == secondaryPreviewCamera);
-            if (defaultCamera == secondaryTopViewCamera || defaultCamera == secondaryPreviewCamera)
+            availableCameras.RemoveAll(camera => camera == secondaryTopViewCamera || camera == secondaryPreviewCamera || camera == secondaryRecordingCamera);
+            if (defaultCamera == secondaryTopViewCamera || defaultCamera == secondaryPreviewCamera || defaultCamera == secondaryRecordingCamera)
                 defaultCamera = null;
 
             if (defaultCamera != null && !availableCameras.Contains(defaultCamera))
@@ -1291,6 +1291,12 @@ namespace UnityStream.Client
                     ReleaseCamera(session.PreviewCamera);
                     session.PreviewPaused = true;
                 }
+                if (!session.RecordingPaused)
+                {
+                    if (session.RecordingSender != null) session.RecordingSender.ReplaceTrack(null);
+                    ReleaseCamera(secondaryRecordingCamera);
+                    session.RecordingPaused = true;
+                }
                 ReleaseCamera(session.CurrentCamera);
                 session.IsPaused = true;
                 Diagnostic?.Invoke("Vídeo pausado para " + session.ViewerId + "; conexión WebRTC conservada.");
@@ -1447,6 +1453,8 @@ namespace UnityStream.Client
                 Diagnostic?.Invoke("No se registró la cámara de vista en planta para " + viewerId + ". La vista de planta no estará disponible.");
             if (canEdit && secondaryPreviewCamera == null)
                 Diagnostic?.Invoke("No se registró la cámara de perspectiva para " + viewerId + ". La vista cercana no podrá transmitirse.");
+            if (secondaryRecordingCamera == null)
+                Diagnostic?.Invoke("No se registró la cámara hija de grabación. La grabación independiente no estará disponible.");
 
             defaultCamera = initialCamera;
             RTCConfiguration configuration = default;
