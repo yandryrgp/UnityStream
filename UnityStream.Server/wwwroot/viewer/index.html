@@ -844,6 +844,8 @@
                             if(recordingObjectUrl)URL.revokeObjectURL(recordingObjectUrl);
                             recordingObjectUrl=URL.createObjectURL(item.blob);
                             recordingPlayback.src=recordingObjectUrl;
+                            recordingPlayback.load();
+                            recordingStorageStatus.textContent="Cargando grabación…";
                             recordingPlayback.play().catch(error=>{
                         recordingStorageStatus.textContent="No se pudo reproducir esta grabación: "+error.message;
                     });
