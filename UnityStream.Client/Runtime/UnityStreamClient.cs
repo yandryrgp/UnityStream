@@ -1442,7 +1442,7 @@ namespace UnityStream.Client
                 // Las cámaras restantes se negocian como pistas independientes para la cuadrícula multicámara.
                 foreach (var multiCamera in availableCameras)
                 {
-                    if (multiCamera == null || multiCamera == initialCamera || multiCamera == secondaryTopViewCamera || multiCamera == secondaryPreviewCamera || !IsCameraEnabled(multiCamera)) continue;
+                    if (multiCamera == null || multiCamera == secondaryTopViewCamera || multiCamera == secondaryPreviewCamera || !IsCameraEnabled(multiCamera)) continue;
                     var multiCapture = AcquireCamera(multiCamera);
                     try
                     {
