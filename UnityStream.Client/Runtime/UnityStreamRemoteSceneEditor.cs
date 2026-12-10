@@ -134,6 +134,7 @@ namespace UnityStream.Client
         [SerializeField, Range(1f, 90f)] private float keyboardRotationStep = 15f;
         private Camera _topViewCamera;
         private Camera _perspectivePreviewCamera;
+        private string _perspectivePreviewObjectId;
         private Vector3 _topViewInitialPosition;
         private float _topViewInitialOrthographicSize;
 
@@ -224,6 +225,7 @@ namespace UnityStream.Client
         private void UpdatePerspectivePreviewCamera()
         {
             if (_perspectivePreviewCamera == null) return;
+
             RuntimeObject selected = null;
             foreach (var selection in _selectedByViewer)
             {
@@ -231,14 +233,25 @@ namespace UnityStream.Client
                     break;
                 selected = null;
             }
-            if (selected == null) return;
+
+            if (selected == null)
+            {
+                _perspectivePreviewObjectId = null;
+                return;
+            }
+
+            // Calcular el encuadre solo al cambiar el objeto seleccionado.
+            // Los bounds varian al rotar y no deben mover la camara de perspectiva.
+            if (_perspectivePreviewObjectId == selected.id)
+                return;
 
             var renderers = selected.instance.GetComponentsInChildren<Renderer>();
             Bounds bounds;
             if (renderers != null && renderers.Length > 0)
             {
                 bounds = renderers[0].bounds;
-                for (var i = 1; i < renderers.Length; i++) bounds.Encapsulate(renderers[i].bounds);
+                for (var i = 1; i < renderers.Length; i++)
+                    bounds.Encapsulate(renderers[i].bounds);
             }
             else
             {
@@ -250,14 +263,17 @@ namespace UnityStream.Client
                 ? previewViewDirection.normalized
                 : new Vector3(1f, 0.65f, -1f).normalized;
             var distance = Mathf.Max(1.2f, radius * previewDistanceMultiplier);
-            _perspectivePreviewCamera.transform.position = bounds.center + direction * distance;
+            var target = bounds.center;
+
+            _perspectivePreviewCamera.transform.position = target + direction * distance;
             _perspectivePreviewCamera.transform.rotation =
-                Quaternion.LookRotation(bounds.center - _perspectivePreviewCamera.transform.position, Vector3.up);
+                Quaternion.LookRotation(target - _perspectivePreviewCamera.transform.position, Vector3.up);
             _perspectivePreviewCamera.fieldOfView = previewFieldOfView;
             _perspectivePreviewCamera.nearClipPlane = Mathf.Max(0.01f, distance / 1000f);
             _perspectivePreviewCamera.farClipPlane = Mathf.Max(100f, distance * 20f);
-        }
 
+            _perspectivePreviewObjectId = selected.id;
+        }
         private void Start()
         {
             if (streamClient == null)
