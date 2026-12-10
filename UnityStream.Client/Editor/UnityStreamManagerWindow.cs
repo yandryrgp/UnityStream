@@ -95,6 +95,8 @@ namespace UnityStream.Client.Editor
             serialized.Update();
             var cameras = serialized.FindProperty("availableCameras");
             var defaultCamera = serialized.FindProperty("defaultCamera");
+            var topViewCamera = serialized.FindProperty("secondaryTopViewCamera").objectReferenceValue as Camera;
+            var previewCamera = serialized.FindProperty("secondaryPreviewCamera").objectReferenceValue as Camera;
 
             Section("FUENTES DE VÍDEO");
             EditorGUILayout.HelpBox("Registra cámaras dedicadas con UnityStreamCaptureCamera. No agregues la cámara principal del juego. Las cámaras de captura permanecen deshabilitadas cuando no están transmitiendo.", MessageType.Info);
@@ -104,8 +106,8 @@ namespace UnityStream.Client.Editor
             using (new EditorGUILayout.HorizontalScope())
             {
                 if (GUILayout.Button("Detectar escena")) AddCameras(cameras,
-                    Object.FindObjectsByType<Camera>(FindObjectsInactive.Include, FindObjectsSortMode.None));
-                if (GUILayout.Button("Agregar selección")) AddSelected(cameras);
+                    Object.FindObjectsByType<Camera>(FindObjectsInactive.Include, FindObjectsSortMode.None), topViewCamera, previewCamera);
+                if (GUILayout.Button("Agregar selección")) AddSelected(cameras, topViewCamera, previewCamera);
             }
 
             EditorGUILayout.LabelField("Total registradas", cameras.arraySize.ToString());
@@ -144,22 +146,23 @@ namespace UnityStream.Client.Editor
                 EditorGUILayout.HelpBox("Reconexión y prueba de servidor disponibles durante Play.", MessageType.Info);
         }
 
-        private static void AddSelected(SerializedProperty list)
+        private static void AddSelected(SerializedProperty list, Camera topViewCamera, Camera previewCamera)
         {
             var selected = new List<Camera>();
             foreach (var go in Selection.gameObjects)
                 selected.AddRange(go.GetComponentsInChildren<Camera>(true));
-            AddCameras(list, selected);
+            AddCameras(list, selected, topViewCamera, previewCamera);
         }
 
-        private static void AddCameras(SerializedProperty list, IEnumerable<Camera> source)
+        private static void AddCameras(SerializedProperty list, IEnumerable<Camera> source, Camera topViewCamera, Camera previewCamera)
         {
             var added = 0;
             var skipped = 0;
             foreach (var camera in source)
             {
                 if (camera == null) continue;
-                if (camera.GetComponent<UnityStreamCaptureCamera>() == null ||
+                if (camera == topViewCamera || camera == previewCamera ||
+                    camera.GetComponent<UnityStreamCaptureCamera>() == null ||
                     camera.CompareTag("MainCamera") || camera.GetComponent<AudioListener>() != null)
                 {
                     skipped++;
