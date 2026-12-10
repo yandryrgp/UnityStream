@@ -1291,12 +1291,6 @@ namespace UnityStream.Client
                     ReleaseCamera(session.PreviewCamera);
                     session.PreviewPaused = true;
                 }
-                if (!session.RecordingPaused)
-                {
-                    if (session.RecordingSender != null) session.RecordingSender.ReplaceTrack(null);
-                    ReleaseCamera(secondaryRecordingCamera);
-                    session.RecordingPaused = true;
-                }
                 ReleaseCamera(session.CurrentCamera);
                 session.IsPaused = true;
                 Diagnostic?.Invoke("Vídeo pausado para " + session.ViewerId + "; conexión WebRTC conservada.");
