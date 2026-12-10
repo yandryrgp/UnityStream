@@ -666,7 +666,7 @@ namespace UnityStream.Client
 
             foreach (var follow in _topViewFollowByViewer)
             {
-                if (!follow.Value)
+                if (_topViewFollowByViewer.TryGetValue(follow.Key, out var followEnabled) && !followEnabled)
                     continue;
 
                 // Follow the camera currently publishing the main view for this viewer,
