@@ -853,6 +853,7 @@
                             if(recordingObjectUrl)URL.revokeObjectURL(recordingObjectUrl);
                             recordingObjectUrl=URL.createObjectURL(item.blob);
                             recordingPlayback.src=recordingObjectUrl;
+                            recordingPlayback.dataset.recordingId=item.id;
                             recordingPlayback.load();
                             recordingStorageStatus.textContent="Cargando grabación…";
                             recordingPlayback.play().catch(error=>{
@@ -874,10 +875,12 @@
                         const remove=document.createElement("button");
                         remove.textContent="Eliminar";
                         remove.className="danger";
-                        remove.addEventListener("click",async()=>{
-                            if(!confirm("¿Eliminar esta grabación guardada?"))return;
-                            await deleteRecording(item.id);
-                            await renderRecordings();
+                        remove.addEventListener("click",()=>{
+                            pendingRecordingDeleteId=item.id;
+                            deleteConfirmTitle.textContent="Eliminar grabación";
+                            deleteConfirmDescription.textContent="¿Deseas eliminar la grabación de "+(item.clientName||"Cliente")+" · "+(item.cameraName||"Cámara")+"? Esta acción no se puede deshacer.";
+                            deleteConfirmModal.hidden=false;
+                            deleteConfirmCancel.focus();
                         });
 
                         actions.append(play,download,remove);
@@ -1219,10 +1222,13 @@
             const deleteConfirmModal=document.getElementById("deleteConfirmModal");
             const deleteConfirmCancel=document.getElementById("deleteConfirmCancel");
             const deleteConfirmAccept=document.getElementById("deleteConfirmAccept");
-            const closeDeleteConfirm=()=>{deleteConfirmModal.hidden=true;document.getElementById("objectDeleteAction").focus();};
-            document.getElementById("objectDeleteAction").addEventListener("click",()=>{deleteConfirmModal.hidden=false;deleteConfirmCancel.focus();});
+            const deleteConfirmTitle=document.getElementById("deleteConfirmTitle");
+            const deleteConfirmDescription=document.getElementById("deleteConfirmDescription");
+            let pendingRecordingDeleteId=null;
+            const closeDeleteConfirm=()=>{deleteConfirmModal.hidden=true;if(pendingRecordingDeleteId!==null){document.getElementById("recordingsOpen").focus();}else{document.getElementById("objectDeleteAction").focus();}};
+            document.getElementById("objectDeleteAction").addEventListener("click",()=>{pendingRecordingDeleteId=null;deleteConfirmTitle.textContent="Eliminar objeto";deleteConfirmDescription.textContent="¿Estás seguro de que deseas eliminar esta instancia de la escena? Esta acción no se puede deshacer.";deleteConfirmModal.hidden=false;deleteConfirmCancel.focus();});
             deleteConfirmCancel.addEventListener("click",closeDeleteConfirm);
-            deleteConfirmAccept.addEventListener("click",()=>{closeDeleteConfirm();sendEditor({type:"object.delete"});});
+            deleteConfirmAccept.addEventListener("click",async()=>{const recordingId=pendingRecordingDeleteId;closeDeleteConfirm();if(recordingId!==null){try{await deleteRecording(recordingId);await renderRecordings();if(recordingPlayback.src&&recordingPlayback.dataset.recordingId===recordingId){recordingPlayback.pause();recordingPlayback.removeAttribute("src");recordingPlayback.load();}}catch(error){recordingStorageStatus.textContent="No se pudo eliminar la grabación: "+error.message;}}else{sendEditor({type:"object.delete"});}});
             deleteConfirmModal.addEventListener("click",event=>{if(event.target===deleteConfirmModal)closeDeleteConfirm();});
             document.addEventListener("keydown",event=>{if(deleteConfirmModal.hidden)return;if(event.key==="Escape"){event.preventDefault();event.stopPropagation();closeDeleteConfirm();}else if(event.key==="Enter"&&document.activeElement===deleteConfirmAccept){event.preventDefault();deleteConfirmAccept.click();}});
             prefabList.addEventListener("click", event => { const item = event.target.closest(".prefab-item"); if (!item || item.disabled) return; selectedPrefabId = item.dataset.prefabId; prefabList.querySelectorAll(".prefab-item").forEach(b => { const active = b === item; b.classList.toggle("active", active); b.setAttribute("aria-selected", String(active)); }); if(!topViewVisible)toggleTopView(); if(!topViewPanel.classList.contains("expanded")){topViewPanel.classList.add("expanded");topViewPanel.classList.add("visible");topViewVisible=true;setTopViewReceiving(true);} setMainVideoReceiving(false);setEditorPanelVisible(true);setEditorMode("place");setPreviewReceiving(!!selectedObjectScreen); });
