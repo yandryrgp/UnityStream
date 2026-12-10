@@ -80,6 +80,21 @@ namespace UnityStream.Client
             public GameObject instance;
         }
 
+        [Serializable]
+        private sealed class CreatedObjectInfo
+        {
+            public string id;
+            public string name;
+            public string prefabId;
+        }
+
+        [Serializable]
+        private sealed class CreatedObjectList
+        {
+            public string type = "editor.objects";
+            public CreatedObjectInfo[] items;
+        }
+
         [Header("Editor connection")]
         [SerializeField] private UnityStreamClient streamClient;
         [SerializeField] private bool editorEnabled = true;
@@ -584,6 +599,7 @@ namespace UnityStream.Client
             {
                 case "editor.list":
                     SendPrefabCatalog(viewerId);
+                    SendCreatedObjects(viewerId);
                     break;
                 case "editor.view":
                     _activeTopViewByViewer[viewerId] = command.topView;
@@ -620,6 +636,9 @@ namespace UnityStream.Client
                     break;
                 case "topView.reset":
                     ResetTopView(viewerId);
+                    break;
+                case "topView.focus":
+                    FocusTopViewOnObject(viewerId, command.objectId);
                     break;
             }
         }
@@ -663,6 +682,43 @@ namespace UnityStream.Client
             _topViewCamera.transform.position = _topViewInitialPosition;
             _topViewCamera.orthographicSize = _topViewInitialOrthographicSize;
             SendTopViewResult(viewerId, "Vista de planta restablecida.");
+        }
+
+        private void FocusTopViewOnObject(string viewerId, string objectId)
+        {
+            if (_topViewCamera == null || string.IsNullOrWhiteSpace(objectId) ||
+                !_objects.TryGetValue(objectId, out var target) || target.instance == null)
+            {
+                SendTopViewResult(viewerId, "No se encontró el objeto para centrar la vista.");
+                return;
+            }
+
+            var position = target.instance.transform.position;
+            var cameraPosition = _topViewCamera.transform.position;
+            _topViewCamera.transform.position = new Vector3(position.x, cameraPosition.y, position.z);
+            SendTopViewResult(viewerId, "Vista centrada en " + target.instance.name + ".");
+        }
+
+        private void SendCreatedObjects(string viewerId)
+        {
+            if (streamClient == null) return;
+            var items = new List<CreatedObjectInfo>();
+            foreach (var entry in _objects.Values)
+            {
+                if (entry == null || entry.instance == null) continue;
+                items.Add(new CreatedObjectInfo
+                {
+                    id = entry.id,
+                    name = entry.instance.name,
+                    prefabId = entry.prefabId
+                });
+            }
+
+            items.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
+            streamClient.SendRemoteControlMessage(viewerId, JsonUtility.ToJson(new CreatedObjectList
+            {
+                items = items.ToArray()
+            }));
         }
 
         private void SendTopViewResult(string viewerId, string message)
@@ -719,6 +775,7 @@ namespace UnityStream.Client
             _selectedByViewer[viewerId] = id;
 
             SendResult(viewerId, "object.placed", true, "Objeto creado y seleccionado.", id, command.prefabId, point);
+            SendCreatedObjects(viewerId);
         }
 
         private void DeselectObject(string viewerId)
@@ -865,6 +922,7 @@ namespace UnityStream.Client
             _selectedByViewer.Remove(viewerId);
             Destroy(instance);
             SendResult(viewerId, "object.deleted", true, "Instancia eliminada de la escena.");
+            SendCreatedObjects(viewerId);
         }
 
         private void RotateSelectedObject(string viewerId, Command command)
