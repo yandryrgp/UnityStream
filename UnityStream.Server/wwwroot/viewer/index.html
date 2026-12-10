@@ -564,11 +564,11 @@
         <button class="viewer-nav-item active" id="navTransmission" type="button" aria-current="page">
             <span class="viewer-nav-icon">⌂</span><span class="viewer-nav-label">Transmisión</span>
         </button>
+        <button class="viewer-nav-item" id="navTopView" type="button" aria-pressed="false" disabled>
+            <span class="viewer-nav-icon">▦</span><span class="viewer-nav-label">Planta</span>
+        </button>
         <button class="viewer-nav-item" id="navEditor" type="button" aria-pressed="false" hidden disabled>
             <span class="viewer-nav-icon">◇</span><span class="viewer-nav-label">Editor</span>
-        </button>
-        <button class="viewer-nav-item" id="navTopView" type="button" aria-pressed="false" hidden disabled>
-            <span class="viewer-nav-icon">▦</span><span class="viewer-nav-label">Planta</span>
         </button>
         <div class="viewer-nav-spacer"></div>
         <span class="viewer-nav-footer">UNITY 6</span>
@@ -794,7 +794,7 @@
             const editorToggle = document.getElementById("editorToggle");
             const setEditorEnabled = enabled => { editorReady = !!enabled; clearTimeout(editorCheckTimer); editorCheckTimer = null; editorButtons.forEach(b => b.disabled = !editorReady); prefabList.querySelectorAll(".prefab-item").forEach(b => b.disabled = !editorReady); transformGizmo.hidden = !editorReady || !selectedObjectScreen; editorToggle.disabled = true; editorToggle.hidden = true; const navEditor=document.getElementById("navEditor"); navEditor.disabled=!editorReady; if (!editorReady) { editorPanel.classList.remove("visible"); navEditor.classList.remove("active"); navEditor.setAttribute("aria-pressed","false"); hideEditorOverlays(); } };
             createdObjectsList.replaceChildren(); createdObjectsCount.textContent = "0 objetos";
-            const setViewerPermissions = canEdit => { viewerCanEdit=!!canEdit; const navEditor=document.getElementById("navEditor"),navTopView=document.getElementById("navTopView"); navEditor.hidden=true;navEditor.disabled=true;navTopView.hidden=!viewerCanEdit; if(!viewerCanEdit){if(editorReady)sendEditor({type:"editor.view",topView:false});if(publisherId){send({type:"top_view_pause",targetId:publisherId});send({type:"preview_pause",targetId:publisherId});}editorPanel.classList.remove("visible");navEditor.classList.remove("active");navEditor.setAttribute("aria-pressed","false");navTopView.classList.remove("active");navTopView.setAttribute("aria-pressed","false");navTopView.disabled=true;setEditorEnabled(false);topViewAvailable=false;topViewVisible=false;previewAvailable=false;previewVisible=false;topViewPanel.classList.remove("visible","expanded","pan-mode");previewPanel.classList.remove("visible");topViewVideo.srcObject=null;previewVideo.srcObject=null;}};
+            const setViewerPermissions = canEdit => { viewerCanEdit=!!canEdit; const navEditor=document.getElementById("navEditor"),navTopView=document.getElementById("navTopView"); navEditor.hidden=!viewerCanEdit;navEditor.disabled=!viewerCanEdit||!editorReady;navTopView.hidden=false;if(!viewerCanEdit){if(editorReady)sendEditor({type:"editor.view",topView:false});if(publisherId)send({type:"preview_pause",targetId:publisherId});editorPanel.classList.remove("visible");navEditor.classList.remove("active");navEditor.setAttribute("aria-pressed","false");setEditorEnabled(false);previewAvailable=false;previewVisible=false;previewPanel.classList.remove("visible");previewVideo.srcObject=null;}};
             const setEditorStatus = (text, state = "") => { if (!editorStatus) return; editorStatus.textContent = text; editorStatus.className = "scene-editor-status" + (state ? " " + state : ""); };
             const renderCreatedObjects = items => {
                 createdObjectsList.replaceChildren();
@@ -930,7 +930,7 @@
                 }
             };
             const setTopViewReceiving = active => {
-                if (!viewerCanEdit || !topViewAvailable || !topViewVideo.srcObject) return;
+                if (!topViewAvailable || !topViewVideo.srcObject) return;
                 send({ type: active ? "top_view_resume" : "top_view_pause", targetId: publisherId });
                 if (active) { if (streamActive) topViewVideo.play().catch(() => { }); }
                 else topViewVideo.pause();
@@ -951,7 +951,7 @@
                 else previewVideo.pause();
             };
             const toggleTopView = () => {
-                if(!viewerCanEdit||!topViewAvailable||!topViewVideo.srcObject)return;
+                if(!topViewAvailable||!topViewVideo.srcObject)return;
                 if(!topViewVisible){
                     topViewVisible=true;
                     topViewPanel.classList.add("visible","expanded");
@@ -970,8 +970,8 @@
                 setEditorPanelVisible(topViewVisible);
             };
             document.getElementById("navTransmission").addEventListener("click",()=>{if(topViewVisible){topViewVisible=false;topViewPanel.classList.remove("visible","expanded","pan-mode");document.getElementById("navTopView").classList.remove("active");document.getElementById("navTopView").setAttribute("aria-pressed","false");setTopViewReceiving(false);}setMainVideoReceiving(true);setEditorPanelVisible(false);});
-            document.getElementById("navEditor").hidden=true;document.getElementById("navEditor").disabled=true;
             document.getElementById("navTopView").addEventListener("click",toggleTopView);
+            document.getElementById("navEditor").addEventListener("click",()=>{if(!viewerCanEdit||!topViewAvailable||!topViewVideo.srcObject)return;document.body.classList.remove("mobile-controls-open");mobileControlsToggle.setAttribute("aria-expanded","false");mobileControlsToggle.querySelector("span").textContent="Controles";if(!topViewVisible){topViewVisible=true;topViewPanel.classList.add("visible","expanded");}else{topViewPanel.classList.add("visible","expanded");}document.getElementById("topViewFullscreen").textContent="⤢";const navTopView=document.getElementById("navTopView");navTopView.classList.add("active");navTopView.setAttribute("aria-pressed","true");document.getElementById("navEditor").classList.add("active");document.getElementById("navEditor").setAttribute("aria-pressed","true");setMainVideoReceiving(false);setTopViewReceiving(true);setEditorPanelVisible(true);setEditorMode("place");setPreviewReceiving(!!selectedObjectScreen);});
             document.getElementById("editorToggle").addEventListener("click", () => setEditorPanelVisible(!editorPanel.classList.contains("visible")));
             const editorCollapseButton=document.getElementById("editorClose");editorCollapseButton.textContent="−";editorCollapseButton.setAttribute("aria-label","Contraer editor");editorCollapseButton.setAttribute("aria-expanded","true");editorCollapseButton.addEventListener("click",()=>{const collapsed=editorPanel.classList.toggle("collapsed");editorCollapseButton.textContent=collapsed?"+":"−";editorCollapseButton.setAttribute("aria-label",collapsed?"Expandir editor":"Contraer editor");editorCollapseButton.setAttribute("aria-expanded",String(!collapsed));});
             const videoPoint = (event,target=video) => { const content=getVideoContentRect(target); if(!content)return null; const x=(event.clientX-content.left)/content.width,y=1-(event.clientY-content.top)/content.height; return x<0||x>1||y<0||y>1?null:{x,y}; };
@@ -1036,9 +1036,9 @@
                         transceiverDirection: event.transceiver?.currentDirection
                     });
                     if(trackIndex===1){
-                        if(!viewerCanEdit){event.track.stop();return;}
                         topViewVideo.srcObject=incomingStream;topViewAvailable=true;
                         document.getElementById("navTopView").disabled=false;
+                        document.getElementById("navEditor").disabled=!viewerCanEdit||!editorReady;
                         event.track.addEventListener("ended",()=>{topViewAvailable=false;topViewVisible=false;setMainVideoReceiving(true);const navTopView=document.getElementById("navTopView");navTopView.disabled=true;navTopView.classList.remove("active");navTopView.setAttribute("aria-pressed","false");topViewPanel.classList.remove("visible","expanded","pan-mode");setEditorPanelVisible(false);});
                         setTopViewReceiving(topViewVisible&&streamActive);
                         return;
