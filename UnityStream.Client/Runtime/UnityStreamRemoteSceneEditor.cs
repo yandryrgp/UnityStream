@@ -696,7 +696,14 @@ namespace UnityStream.Client
             var position = target.instance.transform.position;
             var cameraPosition = _topViewCamera.transform.position;
             _topViewCamera.transform.position = new Vector3(position.x, cameraPosition.y, position.z);
-            SendTopViewResult(viewerId, "Vista centrada en " + target.instance.name + ".");
+
+            // Centrar desde la lista también debe seleccionar el objeto para habilitar
+            // inmediatamente el gizmo y las herramientas de movimiento/rotación.
+            _activeTopViewByViewer[viewerId] = true;
+            _selectedByViewer[viewerId] = target.id;
+            SendResult(viewerId, "object.selected", true,
+                "Vista centrada y objeto seleccionado: " + target.instance.name + ".",
+                target.id, target.prefabId, position);
         }
 
         private void SendCreatedObjects(string viewerId)
