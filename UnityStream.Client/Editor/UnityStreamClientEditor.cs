@@ -36,11 +36,14 @@ namespace UnityStream.Client.Editor
             var configurations = serializedObject.FindProperty("cameraConfigurations");
             var topViewCamera = serializedObject.FindProperty("secondaryTopViewCamera").objectReferenceValue as Camera;
             var previewCamera = serializedObject.FindProperty("secondaryPreviewCamera").objectReferenceValue as Camera;
+            var recordingCamera = serializedObject.FindProperty("secondaryRecordingCamera");
 
             EditorGUILayout.Space(10);
             EditorGUILayout.LabelField("CÁMARAS EXCLUSIVAS DE TRANSMISIÓN", EditorStyles.boldLabel);
             EditorGUILayout.HelpBox("Usa únicamente cámaras con UnityStreamCaptureCamera. No registres la cámara del jugador ni la MainCamera: UnityStream las mantiene separadas y deshabilita las cámaras de captura cuando no se están transmitiendo.", MessageType.Info);
             EditorGUILayout.PropertyField(defaultCamera, new GUIContent("Cámara predeterminada"));
+            EditorGUILayout.PropertyField(recordingCamera, new GUIContent("Cámara hija de grabación"));
+            EditorGUILayout.HelpBox("La cámara de grabación debe ser hija de la cámara principal, tener UnityStreamCaptureCamera y no llevar el tag MainCamera ni AudioListener. Se activa únicamente mientras grabas.", MessageType.None);
             showCameraDetails = EditorGUILayout.Foldout(showCameraDetails, "Cámaras disponibles (" + cameras.arraySize + ")", true);
             if (showCameraDetails)
             {
