@@ -31,6 +31,10 @@
             flex-direction: column
         }
 
+        .annotation-canvas{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;touch-action:none}.annotation-canvas.active{pointer-events:auto;cursor:crosshair;touch-action:none}
+        .annotation-picker{display:flex;align-items:center;gap:5px;padding:5px 8px;border:1px solid #30445a;border-radius:9px;background:#101c2b;color:#dce8f4}.annotation-picker select{max-width:88px;border:0;background:transparent;color:inherit;font-size:11px;outline:none}.annotation-picker option{background:#101c2b;color:#fff}
+        .annotation-toggle.active{border-color:#36c2a1;background:#125e55;color:#fff}.annotation-clear{font-size:11px!important;padding:7px 9px!important}
+        @media(max-width:760px){.annotation-picker{padding:4px 5px}.annotation-picker select{max-width:72px;font-size:10px}.annotation-clear{display:none!important}}
         .player {
             position: relative;
             display: flex;
@@ -596,6 +600,7 @@
     </div>
     <main class="player" id="player">
         <video id="remoteVideo" autoplay playsinline></video>
+        <canvas id="annotationCanvas" class="annotation-canvas" aria-label="Capa de anotaciones sobre la transmisión"></canvas>
         <div class="top-view-panel" id="topViewPanel">
             <div class="top-view-toolbar" id="topViewToolbar"><span class="top-view-title">VISTA DE PLANTA · ORTOGRÁFICA</span><div class="top-view-actions"><button type="button" id="topViewPanButton" title="Desplazar cámara cenital">✋</button><button type="button" id="topViewZoomOut" title="Alejar">−</button><button type="button" id="topViewZoomIn" title="Acercar">+</button><button type="button" id="topViewZoomReset" title="Restablecer cámara cenital">Reset</button><button type="button" id="topViewFullscreen" title="Expandir vista">⛶</button></div></div>
             <div class="top-view-viewport" id="topViewViewport"><video id="topViewVideo" autoplay playsinline muted></video></div>
@@ -683,6 +688,9 @@
                     <span class="sr-only">Cámara</span>
                     <select id="cameraSelect" aria-label="Seleccionar cámara" disabled><option value="">Cargando cámaras…</option></select>
                 </label>
+                <button id="annotationToggle" class="icon-action annotation-toggle" type="button" title="Activar anotaciones" aria-label="Activar anotaciones"><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 20 4.5-1 10.8-10.8a2.1 2.1 0 0 0-3-3L5.5 16zM14.5 6.5l3 3M4 20h16"/></svg></button>
+                <label class="annotation-picker" title="Herramienta de anotación"><span class="sr-only">Herramienta</span><select id="annotationTool" aria-label="Herramienta de anotación"><option value="freehand">Dibujar</option><option value="point">Punto</option><option value="arrow">Flecha</option><option value="rect">Zona</option></select></label>
+                <button id="annotationClear" class="icon-action annotation-clear" type="button" title="Borrar anotaciones" aria-label="Borrar anotaciones">Limpiar</button>
                 <button id="editorToggle" type="button" disabled hidden>Editor escena</button>
                 <button id="statsButton" class="icon-action" type="button" title="Estadísticas" aria-label="Estadísticas"><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5m0 14h17M8 16v-5m5 5V8m5 8V4"/></svg></button>
                 <button id="fitButton" class="icon-action" type="button" title="Ajustar imagen" aria-label="Ajustar imagen"><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 8l8 8m0-8-8 8"/></svg></button>
@@ -701,6 +709,21 @@
             const connection = document.getElementById("connection"), connectionText = document.getElementById("connectionText");
             const statsPanel = document.getElementById("stats"), cameraSelect = document.getElementById("cameraSelect"), qualitySelect = document.getElementById("qualitySelect"), fullscreenButton = document.getElementById("fullscreenButton");
             let socket = null, peer = null, publisherId = null, sceneControl = null, editorCheckTimer = null, editorReady = false, viewerCanEdit = false, pendingIce = [], statsTimer = null, lastStats = null, fitMode = "contain", lastNetworkReport = 0, lastNetworkLost = null, lastNetworkReceived = null, parentClientCount = null, streamActive = true, receivedVideoTracks = 0;
+            const annotationCanvas=document.getElementById("annotationCanvas"),annotationCtx=annotationCanvas.getContext("2d"),annotationToggle=document.getElementById("annotationToggle"),annotationTool=document.getElementById("annotationTool"),annotationClear=document.getElementById("annotationClear");
+            let annotationMode=false,annotationDrawing=false,annotationStart=null,annotationCurrent=null;
+            const annotationItems=[];
+            const resizeAnnotationCanvas=()=>{const rect=annotationCanvas.getBoundingClientRect(),ratio=Math.max(1,window.devicePixelRatio||1);annotationCanvas.width=Math.round(rect.width*ratio);annotationCanvas.height=Math.round(rect.height*ratio);annotationCtx.setTransform(ratio,0,0,ratio,0,0);renderAnnotations();};
+            const annotationPoint=e=>{const r=annotationCanvas.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top};};
+            const drawAnnotationItem=(item,preview=false)=>{const ctx=annotationCtx;ctx.save();ctx.strokeStyle="#ffcc55";ctx.fillStyle="#ffcc55";ctx.lineWidth=3;ctx.lineCap="round";ctx.lineJoin="round";if(item.tool==="point"){ctx.beginPath();ctx.arc(item.points[0].x,item.points[0].y,7,0,Math.PI*2);ctx.fill();}else if(item.tool==="freehand"){ctx.beginPath();item.points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke();}else if(item.tool==="rect"){const a=item.points[0],b=item.points[item.points.length-1];ctx.strokeRect(a.x,a.y,b.x-a.x,b.y-a.y);}else if(item.tool==="arrow"){const a=item.points[0],b=item.points[item.points.length-1],angle=Math.atan2(b.y-a.y,b.x-a.x),head=14;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.moveTo(b.x,b.y);ctx.lineTo(b.x-head*Math.cos(angle-Math.PI/6),b.y-head*Math.sin(angle-Math.PI/6));ctx.moveTo(b.x,b.y);ctx.lineTo(b.x-head*Math.cos(angle+Math.PI/6),b.y-head*Math.sin(angle+Math.PI/6));ctx.stroke();}ctx.restore();};
+            const renderAnnotations=()=>{if(!annotationCtx)return;const r=annotationCanvas.getBoundingClientRect();annotationCtx.clearRect(0,0,r.width,r.height);annotationItems.forEach(x=>drawAnnotationItem(x));if(annotationDrawing&&annotationCurrent)drawAnnotationItem(annotationCurrent,true);};
+            const setAnnotationMode=active=>{annotationMode=!!active;annotationCanvas.classList.toggle("active",annotationMode);annotationToggle.classList.toggle("active",annotationMode);annotationToggle.setAttribute("aria-pressed",String(annotationMode));annotationToggle.title=annotationMode?"Desactivar anotaciones":"Activar anotaciones";annotationToggle.setAttribute("aria-label",annotationToggle.title);};
+            annotationToggle.addEventListener("click",()=>setAnnotationMode(!annotationMode));
+            annotationClear.addEventListener("click",()=>{annotationItems.length=0;renderAnnotations();});
+            annotationCanvas.addEventListener("pointerdown",e=>{if(!annotationMode)return;e.preventDefault();annotationDrawing=true;annotationStart=annotationPoint(e);annotationCurrent={tool:annotationTool.value,points:[annotationStart]};annotationCanvas.setPointerCapture(e.pointerId);if(annotationCurrent.tool==="point"){annotationItems.push(annotationCurrent);annotationDrawing=false;annotationCurrent=null;renderAnnotations();}});
+            annotationCanvas.addEventListener("pointermove",e=>{if(!annotationDrawing||!annotationCurrent)return;const p=annotationPoint(e);if(annotationCurrent.tool==="freehand")annotationCurrent.points.push(p);else annotationCurrent.points=[annotationStart,p];renderAnnotations();});
+            const finishAnnotation=()=>{if(!annotationDrawing||!annotationCurrent)return;annotationItems.push(annotationCurrent);annotationDrawing=false;annotationCurrent=null;renderAnnotations();};
+            annotationCanvas.addEventListener("pointerup",finishAnnotation);annotationCanvas.addEventListener("pointercancel",finishAnnotation);
+            window.addEventListener("resize",resizeAnnotationCanvas);resizeAnnotationCanvas();
             const topViewViewport=document.getElementById("topViewViewport"),topViewToolbar=document.getElementById("topViewToolbar"),topViewView={panMode:false,drag:null,panelDrag:null};
             const sendTopViewZoom=factor=>{if(viewerCanEdit&&topViewVisible&&topViewPanel.classList.contains("expanded")&&sceneControl?.readyState==="open")sendEditor({type:"topView.zoom",value:factor});};
             document.getElementById("topViewZoomIn").addEventListener("click",()=>sendTopViewZoom(1/1.2));
