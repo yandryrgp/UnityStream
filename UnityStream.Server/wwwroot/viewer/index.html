@@ -720,7 +720,7 @@
             const message = document.getElementById("message"), video = document.getElementById("remoteVideo"), topViewVideo = document.getElementById("topViewVideo"), previewVideo = document.getElementById("previewVideo"), previewPanel = document.getElementById("objectPerspectivePreview"), previewStatus = document.getElementById("previewStatus"), topViewPanel = document.getElementById("topViewPanel"), playButton = document.getElementById("playButton");
             const connection = document.getElementById("connection"), connectionText = document.getElementById("connectionText");
             const statsPanel = document.getElementById("stats"), cameraSelect = document.getElementById("cameraSelect"), qualitySelect = document.getElementById("qualitySelect"), fullscreenButton = document.getElementById("fullscreenButton");
-            let socket = null, peer = null, publisherId = null, sceneControl = null, editorCheckTimer = null, editorReady = false, viewerCanEdit = false, pendingIce = [], statsTimer = null, lastStats = null, fitMode = "contain", lastNetworkReport = 0, lastNetworkLost = null, lastNetworkReceived = null, parentClientCount = null, streamActive = true, receivedVideoTracks = 0;
+            let socket = null, peer = null, publisherId = null, sceneControl = null, editorCheckTimer = null, editorReady = false, viewerCanEdit = false, pendingIce = [], statsTimer = null, lastStats = null, fitMode = "contain", lastNetworkReport = 0, lastNetworkLost = null, lastNetworkReceived = null, streamActive = true, receivedVideoTracks = 0;
             const annotationCanvas=document.getElementById("annotationCanvas"),annotationCtx=annotationCanvas.getContext("2d"),annotationToggle=document.getElementById("annotationToggle"),annotationTool=document.getElementById("annotationTool"),annotationClear=document.getElementById("annotationClear");
             let annotationMode=false,annotationDrawing=false,annotationStart=null,annotationCurrent=null;
             const annotationItems=[];
@@ -771,7 +771,8 @@
                 const clientName=getClientName();
                 const cameraName=cameraSelect.selectedOptions?.[0]?.textContent?.trim()||"Camara";
                 const timestamp=createdAt.replace(/[:.]/g,"-");
-                const fileName="UnityStream_"+safeRecordingName(clientName)+"_"+safeRecordingName(cameraName)+"_"+timestamp+".webm";
+                const extension=blob.type.toLowerCase().includes("mp4")?"mp4":"webm";
+                const fileName="UnityStream_"+safeRecordingName(clientName)+"_"+safeRecordingName(cameraName)+"_"+timestamp+"."+extension;
                 const entry={
                     id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),
                     createdAt,
@@ -865,7 +866,7 @@
                             const url=URL.createObjectURL(item.blob);
                             const link=document.createElement("a");
                             link.href=url;
-                            link.download=item.fileName||("UnityStream_"+safeRecordingName(item.clientName||"Cliente")+"_"+safeRecordingName(item.cameraName||"Camara")+"_"+item.createdAt.replace(/[:.]/g,"-")+".webm");
+                            link.download=item.fileName||("UnityStream_"+safeRecordingName(item.clientName||"Cliente")+"_"+safeRecordingName(item.cameraName||"Camara")+"_"+item.createdAt.replace(/[:.]/g,"-")+"."+(item.mimeType?.toLowerCase().includes("mp4")?"mp4":"webm"));
                             link.click();
                             setTimeout(()=>URL.revokeObjectURL(url),1000);
                         });
@@ -958,9 +959,11 @@
                     recordingCaptureStream=new MediaStream(sourceTracks.map(track=>track.clone()));
                     const tracks=recordingCaptureStream.getTracks().filter(track=>track.readyState==="live");
                     if(!tracks.some(track=>track.kind==="video"))throw new Error("La cámara principal no entregó una pista de vídeo.");
-                    const mimeTypes=["video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"];
-                    const mimeType=mimeTypes.find(type=>MediaRecorder.isTypeSupported(type));
-                    mediaRecorder=new MediaRecorder(recordingCaptureStream,mimeType?{mimeType}:undefined);
+                    // MP4 real (H.264/AAC) únicamente cuando el navegador lo soporta.
+                    const mp4Types=["video/mp4;codecs=avc1.42E01E,mp4a.40.2","video/mp4;codecs=avc1","video/mp4"];
+                    const mimeType=mp4Types.find(type=>MediaRecorder.isTypeSupported(type));
+                    if(!mimeType)throw new Error("Este navegador no admite grabación MP4. Actualiza Chrome/Edge o utiliza un navegador compatible; no se guardará un archivo WebM con extensión MP4.");
+                    mediaRecorder=new MediaRecorder(recordingCaptureStream,{mimeType});
                     recordingStartedAt=Date.now();
                     recordingState="recording";
                     mediaRecorder.ondataavailable=event=>{if(event.data&&event.data.size>0)recordingChunks.push(event.data);};
@@ -1488,12 +1491,11 @@
                     else { report("Reanudando recepción de vídeo…", "waiting"); if (video.srcObject) { tryPlayVideo(); startStats(); } if(topViewVisible)setTopViewReceiving(true);if(selectedObjectScreen&&topViewVisible&&editorPanel.classList.contains("visible"))setPreviewReceiving(true); }
                     return;
                 }
-                if (event.data?.type !== "unitystream:client-count") return;
-                const count = Number(event.data.count);
-                if (!Number.isFinite(count)) return;
-                parentClientCount = count;
-                fullscreenButton.disabled = count <= 1;
-                fullscreenButton.title = count <= 1 ? "Disponible cuando haya más de un cliente conectado" : "Ampliar / restaurar";
+                if (event.data?.type === "unitystream:client-count") {
+                    parentClientCount = Number(event.data.count);
+                    fullscreenButton.disabled = false;
+                    fullscreenButton.title = "Ampliar / restaurar";
+                }
             });
             window.addEventListener("message", event => {
                 if (window.parent === window || event.origin !== location.origin || event.source !== window.parent) return;
