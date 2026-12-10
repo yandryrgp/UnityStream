@@ -735,88 +735,282 @@
             const finishAnnotation=()=>{if(!annotationDrawing||!annotationCurrent)return;annotationItems.push(annotationCurrent);annotationDrawing=false;annotationCurrent=null;renderAnnotations();};
             annotationCanvas.addEventListener("pointerup",finishAnnotation);annotationCanvas.addEventListener("pointercancel",finishAnnotation);
             window.addEventListener("resize",resizeAnnotationCanvas);resizeAnnotationCanvas();
-            const recordToggle=document.getElementById("recordToggle"),recordingsOpen=document.getElementById("recordingsOpen"),recordingPanel=document.getElementById("recordingPanel"),recordingsClose=document.getElementById("recordingsClose"),recordingPlayback=document.getElementById("recordingPlayback"),recordingsList=document.getElementById("recordingsList"),recordingStorageStatus=document.getElementById("recordingStorageStatus");
-            let mediaRecorder=null,recordingChunks=[],recordingStartedAt=0,recordingStream=null,recordingObjectUrl=null;
-            const openRecordingDb=()=>new Promise((resolve,reject)=>{const request=indexedDB.open("UnityStreamRecordings",1);request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains("sessions"))db.createObjectStore("sessions",{keyPath:"id"});};request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});
-            const saveRecording=async(blob)=>{const db=await openRecordingDb(),entry={id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),createdAt:new Date().toISOString(),durationMs:Date.now()-recordingStartedAt,deviceId,blob,size:blob.size,mimeType:blob.type};await new Promise((resolve,reject)=>{const tx=db.transaction("sessions","readwrite");tx.objectStore("sessions").put(entry);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});db.close();return entry;};
-            const getRecordings=async()=>{const db=await openRecordingDb();const items=await new Promise((resolve,reject)=>{const tx=db.transaction("sessions","readonly"),request=tx.objectStore("sessions").getAll();request.onsuccess=()=>resolve(request.result||[]);request.onerror=()=>reject(request.error);});db.close();return items.sort((a,b)=>b.createdAt.localeCompare(a.createdAt));};
-            const deleteRecording=async id=>{const db=await openRecordingDb();await new Promise((resolve,reject)=>{const tx=db.transaction("sessions","readwrite");tx.objectStore("sessions").delete(id);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});db.close();};
-            const formatRecordingDuration=ms=>{const seconds=Math.max(0,Math.floor(ms/1000));return Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0");};
-            const renderRecordings=async()=>{try{const items=await getRecordings();recordingsList.replaceChildren();if(!items.length){recordingsList.innerHTML="<p>No hay grabaciones guardadas.</p>";return;}for(const item of items){const row=document.createElement("div");row.className="recording-item";const info=document.createElement("div"),title=document.createElement("strong"),meta=document.createElement("small"),actions=document.createElement("div");title.textContent=new Date(item.createdAt).toLocaleString();meta.textContent=formatRecordingDuration(item.durationMs)+" · "+(item.size/1048576).toFixed(1)+" MB";info.append(title,meta);actions.className="recording-actions";const play=document.createElement("button");play.textContent="Reproducir";play.addEventListener("click",()=>{if(recordingObjectUrl)URL.revokeObjectURL(recordingObjectUrl);recordingObjectUrl=URL.createObjectURL(item.blob);recordingPlayback.src=recordingObjectUrl;recordingPlayback.play().catch(()=>{});});const download=document.createElement("button");download.textContent="Descargar";download.addEventListener("click",()=>{const url=URL.createObjectURL(item.blob),a=document.createElement("a");a.href=url;a.download="UnityStream-"+item.createdAt.replace(/[:.]/g,"-")+".webm";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});const remove=document.createElement("button");remove.textContent="Eliminar";remove.className="danger";remove.addEventListener("click",async()=>{if(!confirm("¿Eliminar esta grabación guardada?"))return;await deleteRecording(item.id);renderRecordings();});actions.append(play,download,remove);row.append(info,actions);recordingsList.append(row);}}catch(error){recordingStorageStatus.textContent="No se pudo acceder al almacenamiento: "+error.message;}};
-            const stopRecording=()=>{
-                if(mediaRecorder&&mediaRecorder.state!=="inactive"){
-                    try{mediaRecorder.requestData();}catch{}
-                    mediaRecorder.stop();
+            // Grabación aislada: captura la salida del elemento de vídeo, no las pistas WebRTC.
+            // Así MediaRecorder no clona, detiene, pausa ni sustituye la transmisión original.
+            const recordToggle=document.getElementById("recordToggle"),
+                recordingsOpen=document.getElementById("recordingsOpen"),
+                recordingPanel=document.getElementById("recordingPanel"),
+                recordingsClose=document.getElementById("recordingsClose"),
+                recordingPlayback=document.getElementById("recordingPlayback"),
+                recordingsList=document.getElementById("recordingsList"),
+                recordingStorageStatus=document.getElementById("recordingStorageStatus");
+
+            let mediaRecorder=null;
+            let recordingChunks=[];
+            let recordingStartedAt=0;
+            let recordingCaptureStream=null;
+            let recordingObjectUrl=null;
+            let recordingState="idle";
+
+            const openRecordingDb=()=>new Promise((resolve,reject)=>{
+                const request=indexedDB.open("UnityStreamRecordings",1);
+                request.onupgradeneeded=()=>{
+                    const db=request.result;
+                    if(!db.objectStoreNames.contains("sessions"))db.createObjectStore("sessions",{keyPath:"id"});
+                };
+                request.onsuccess=()=>resolve(request.result);
+                request.onerror=()=>reject(request.error);
+            });
+
+            const saveRecording=async(blob)=>{
+                const db=await openRecordingDb();
+                const entry={
+                    id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),
+                    createdAt:new Date().toISOString(),
+                    durationMs:Date.now()-recordingStartedAt,
+                    deviceId,
+                    blob,
+                    size:blob.size,
+                    mimeType:blob.type
+                };
+                await new Promise((resolve,reject)=>{
+                    const tx=db.transaction("sessions","readwrite");
+                    tx.objectStore("sessions").put(entry);
+                    tx.oncomplete=resolve;
+                    tx.onerror=()=>reject(tx.error);
+                    tx.onabort=()=>reject(tx.error||new Error("No se pudo completar el guardado."));
+                });
+                db.close();
+                return entry;
+            };
+
+            const getRecordings=async()=>{
+                const db=await openRecordingDb();
+                const items=await new Promise((resolve,reject)=>{
+                    const tx=db.transaction("sessions","readonly");
+                    const request=tx.objectStore("sessions").getAll();
+                    request.onsuccess=()=>resolve(request.result||[]);
+                    request.onerror=()=>reject(request.error);
+                });
+                db.close();
+                return items.sort((a,b)=>b.createdAt.localeCompare(a.createdAt));
+            };
+
+            const deleteRecording=async id=>{
+                const db=await openRecordingDb();
+                await new Promise((resolve,reject)=>{
+                    const tx=db.transaction("sessions","readwrite");
+                    tx.objectStore("sessions").delete(id);
+                    tx.oncomplete=resolve;
+                    tx.onerror=()=>reject(tx.error);
+                    tx.onabort=()=>reject(tx.error||new Error("No se pudo eliminar la grabación."));
+                });
+                db.close();
+            };
+
+            const formatRecordingDuration=ms=>{
+                const seconds=Math.max(0,Math.floor(ms/1000));
+                return Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0");
+            };
+
+            const renderRecordings=async()=>{
+                try{
+                    const items=await getRecordings();
+                    recordingsList.replaceChildren();
+                    if(!items.length){
+                        const empty=document.createElement("p");
+                        empty.textContent="No hay grabaciones guardadas.";
+                        recordingsList.append(empty);
+                        return;
+                    }
+                    for(const item of items){
+                        const row=document.createElement("div");
+                        row.className="recording-item";
+                        const info=document.createElement("div");
+                        const title=document.createElement("strong");
+                        const meta=document.createElement("small");
+                        const actions=document.createElement("div");
+                        title.textContent=new Date(item.createdAt).toLocaleString();
+                        meta.textContent=formatRecordingDuration(item.durationMs)+" · "+(item.size/1048576).toFixed(1)+" MB";
+                        info.append(title,meta);
+                        actions.className="recording-actions";
+
+                        const play=document.createElement("button");
+                        play.textContent="Reproducir";
+                        play.addEventListener("click",()=>{
+                            if(recordingObjectUrl)URL.revokeObjectURL(recordingObjectUrl);
+                            recordingObjectUrl=URL.createObjectURL(item.blob);
+                            recordingPlayback.src=recordingObjectUrl;
+                            recordingPlayback.play().catch(()=>{});
+                        });
+
+                        const download=document.createElement("button");
+                        download.textContent="Descargar";
+                        download.addEventListener("click",()=>{
+                            const url=URL.createObjectURL(item.blob);
+                            const link=document.createElement("a");
+                            link.href=url;
+                            link.download="UnityStream-"+item.createdAt.replace(/[:.]/g,"-")+".webm";
+                            link.click();
+                            setTimeout(()=>URL.revokeObjectURL(url),1000);
+                        });
+
+                        const remove=document.createElement("button");
+                        remove.textContent="Eliminar";
+                        remove.className="danger";
+                        remove.addEventListener("click",async()=>{
+                            if(!confirm("¿Eliminar esta grabación guardada?"))return;
+                            await deleteRecording(item.id);
+                            await renderRecordings();
+                        });
+
+                        actions.append(play,download,remove);
+                        row.append(info,actions);
+                        recordingsList.append(row);
+                    }
+                }catch(error){
+                    recordingStorageStatus.textContent="No se pudo acceder al almacenamiento: "+error.message;
                 }
             };
-            recordToggle.addEventListener("click",()=>{
-                if(mediaRecorder&&mediaRecorder.state==="recording"){stopRecording();return;}
-                const sourceStream=video.srcObject;
-                const liveTracks=sourceStream?.getTracks?.().filter(track=>track.readyState==="live")||[];
-                if(!liveTracks.some(track=>track.kind==="video")){
-                    report("No hay una transmisión activa para grabar.","error");
+
+            const setRecordingUi=(active)=>{
+                recordToggle.classList.toggle("record-toggle-active",active);
+                recordToggle.title=active?"Detener grabación":"Iniciar grabación";
+                recordToggle.setAttribute("aria-label",active?"Detener grabación":"Iniciar grabación");
+            };
+
+            const releaseRecordingCapture=()=>{
+                if(recordingCaptureStream){
+                    recordingCaptureStream.getTracks().forEach(track=>{
+                        try{track.stop();}catch{}
+                    });
+                    recordingCaptureStream=null;
+                }
+            };
+
+            const finishRecording=async()=>{
+                const recorder=mediaRecorder;
+                if(!recorder)return;
+                const blob=new Blob(recordingChunks,{type:recorder.mimeType||"video/webm"});
+                recordingChunks=[];
+                releaseRecordingCapture();
+                mediaRecorder=null;
+                recordingState="idle";
+                setRecordingUi(false);
+
+                if(blob.size===0){
+                    report("La grabación terminó, pero no se recibieron datos de vídeo.","error");
                     return;
                 }
+
+                try{
+                    await saveRecording(blob);
+                    recordingStorageStatus.textContent="Grabación guardada en este navegador.";
+                    if(!recordingPanel.hidden)await renderRecordings();
+                    report("Grabación guardada correctamente.","success");
+                }catch(error){
+                    recordingStorageStatus.textContent="No se pudo guardar la grabación: "+error.message;
+                    report("No se pudo guardar la grabación: "+error.message,"error");
+                }
+            };
+
+            const stopRecording=()=>{
+                if(recordingState!=="recording"||!mediaRecorder)return;
+                recordingState="stopping";
+                try{
+                    if(mediaRecorder.state==="recording")mediaRecorder.stop();
+                }catch(error){
+                    releaseRecordingCapture();
+                    mediaRecorder=null;
+                    recordingState="idle";
+                    setRecordingUi(false);
+                    report("No se pudo finalizar la grabación: "+error.message,"error");
+                }
+            };
+
+            const startRecording=()=>{
+                if(recordingState!=="idle")return;
                 if(!window.MediaRecorder){
                     report("Este navegador no admite grabación de vídeo.","error");
                     return;
                 }
+
+                // captureStream toma los fotogramas que ya reproduce remoteVideo.
+                // No se accede ni se modifica video.srcObject ni sus pistas WebRTC.
+                const captureMethod=video.captureStream||video.mozCaptureStream;
+                if(typeof captureMethod!=="function"){
+                    report("Este navegador no permite capturar la vista de vídeo. Usa Chrome o Edge actualizado.","error");
+                    return;
+                }
+                if(video.readyState< HTMLMediaElement.HAVE_CURRENT_DATA||video.paused||video.videoWidth===0){
+                    report("La transmisión todavía no está mostrando vídeo. Espera a que aparezca la imagen y vuelve a intentarlo.","error");
+                    return;
+                }
+
                 try{
                     recordingChunks=[];
-                    // Grabar clones de las pistas WebRTC. Nunca se pausa, sustituye ni oculta
-                    // el elemento <video> que mantiene la visualización en directo.
-                    const clonedTracks=liveTracks.map(track=>track.clone());
-                    recordingStream=new MediaStream(clonedTracks);
-                    const mime=["video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"].find(type=>MediaRecorder.isTypeSupported(type));
-                    mediaRecorder=new MediaRecorder(recordingStream,mime?{mimeType:mime}:undefined);
+                    recordingCaptureStream=captureMethod.call(video);
+                    const tracks=recordingCaptureStream.getTracks().filter(track=>track.readyState==="live");
+                    if(!tracks.some(track=>track.kind==="video")){
+                        releaseRecordingCapture();
+                        report("No se pudo obtener la imagen de la transmisión para grabar.","error");
+                        return;
+                    }
+
+                    const mimeTypes=[
+                        "video/webm;codecs=vp9,opus",
+                        "video/webm;codecs=vp8,opus",
+                        "video/webm;codecs=vp9",
+                        "video/webm;codecs=vp8",
+                        "video/webm"
+                    ];
+                    const mimeType=mimeTypes.find(type=>MediaRecorder.isTypeSupported(type));
+                    mediaRecorder=new MediaRecorder(recordingCaptureStream,mimeType?{mimeType}:undefined);
                     recordingStartedAt=Date.now();
+                    recordingState="recording";
+
                     mediaRecorder.ondataavailable=event=>{
                         if(event.data&&event.data.size>0)recordingChunks.push(event.data);
                     };
                     mediaRecorder.onerror=event=>{
                         report("Error de grabación: "+(event.error?.message||"desconocido"),"error");
+                        if(recordingState==="recording")stopRecording();
                     };
-                    mediaRecorder.onstop=async()=>{
-                        recordToggle.classList.remove("record-toggle-active");
-                        recordToggle.title="Iniciar grabación";
-                        recordToggle.setAttribute("aria-label","Iniciar grabación");
-                        const recorder=mediaRecorder;
-                        const blob=new Blob(recordingChunks,{type:recorder?.mimeType||"video/webm"});
-                        recordingChunks=[];
-                        if(blob.size>0){
-                            try{
-                                await saveRecording(blob);
-                                recordingStorageStatus.textContent="Grabación guardada en este navegador.";
-                                if(!recordingPanel.hidden)await renderRecordings();
-                                report("Grabación guardada correctamente.","success");
-                            }catch(error){
-                                recordingStorageStatus.textContent="No se pudo guardar la grabación: "+error.message;
-                                report("No se pudo guardar la grabación: "+error.message,"error");
-                            }
-                        }else{
-                            report("La grabación terminó, pero el navegador no generó datos de vídeo.","error");
-                        }
-                        if(recordingStream){
-                            recordingStream.getTracks().forEach(track=>track.stop());
-                            recordingStream=null;
-                        }
-                        mediaRecorder=null;
-                    };
+                    mediaRecorder.onstop=()=>{finishRecording();};
+
                     mediaRecorder.start(1000);
-                    recordToggle.classList.add("record-toggle-active");
-                    recordToggle.title="Detener grabación";
-                    recordToggle.setAttribute("aria-label","Detener grabación");
-                    report("Grabación iniciada. La transmisión continúa en directo.","success");
+                    setRecordingUi(true);
+                    report("Grabación iniciada desde la vista en directo. La transmisión no se modifica.","success");
                 }catch(error){
-                    if(recordingStream){
-                        recordingStream.getTracks().forEach(track=>track.stop());
-                        recordingStream=null;
-                    }
+                    releaseRecordingCapture();
                     mediaRecorder=null;
+                    recordingState="idle";
+                    setRecordingUi(false);
                     report("No se pudo iniciar la grabación: "+error.message,"error");
                 }
+            };
+
+            recordToggle.addEventListener("click",()=>{
+                if(recordingState==="recording")stopRecording();
+                else if(recordingState==="idle")startRecording();
             });
-            recordingsOpen.addEventListener("click",()=>{recordingPanel.hidden=false;renderRecordings();});recordingsClose.addEventListener("click",()=>{recordingPanel.hidden=true;recordingPlayback.pause();});window.addEventListener("beforeunload",()=>{if(mediaRecorder&&mediaRecorder.state!=="inactive")mediaRecorder.stop();if(recordingObjectUrl)URL.revokeObjectURL(recordingObjectUrl);});
+
+            recordingsOpen.addEventListener("click",()=>{
+                recordingPanel.hidden=false;
+                renderRecordings();
+            });
+            recordingsClose.addEventListener("click",()=>{
+                recordingPanel.hidden=true;
+                recordingPlayback.pause();
+            });
+
+            window.addEventListener("beforeunload",()=>{
+                if(mediaRecorder&&mediaRecorder.state!=="inactive"){
+                    try{mediaRecorder.stop();}catch{}
+                }
+                releaseRecordingCapture();
+                if(recordingObjectUrl)URL.revokeObjectURL(recordingObjectUrl);
+            });
             const topViewViewport=document.getElementById("topViewViewport"),topViewToolbar=document.getElementById("topViewToolbar"),topViewView={panMode:false,drag:null,panelDrag:null};
             const sendTopViewZoom=factor=>{if(viewerCanEdit&&topViewVisible&&topViewPanel.classList.contains("expanded")&&sceneControl?.readyState==="open")sendEditor({type:"topView.zoom",value:factor});};
             document.getElementById("topViewZoomIn").addEventListener("click",()=>sendTopViewZoom(1/1.2));
