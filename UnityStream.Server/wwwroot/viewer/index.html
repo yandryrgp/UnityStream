@@ -980,7 +980,7 @@
                     mediaRecorder.onstop=()=>{finishRecording();};
                     mediaRecorder.start(1000);
                     setRecordingUi(true);
-                    report("Grabación iniciada desde la cámara hija. La vista principal continúa en directo.","success");
+                    // Inicio silencioso: conservar la vista del directo sin mostrar avisos de grabación.
                 }catch(error){
                     releaseRecordingCapture();
                     send({type:"recording_pause",targetId:publisherId});
