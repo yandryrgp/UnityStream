@@ -189,9 +189,12 @@ public sealed class SignalingBroker
                         " type=" + type + " requestedTarget=" + targetId +
                         " activePublisher=" + commandPublisher.Id + " deviceId=" + sender.DeviceId);
             }
-            else if ((sender.Role == "viewer" && (type is "answer" or "network_quality" or "main_video_pause" or "main_video_resume")) ||
-                     ((sender.Role == "viewer" && sender.IsAdministrator || sender.Role == "controller") &&
-                     (type is "answer" or "select_camera" or "set_quality" or "network_quality" or "pause_stream" or "resume_stream" or "main_video_pause" or "main_video_resume" or "top_view_pause" or "top_view_resume" or "preview_pause" or "preview_resume")) &&
+            else if (sender.Role == "viewer" && !sender.IsAdministrator &&
+                     (type is "answer" or "network_quality" or "main_video_pause" or "main_video_resume") &&
+                     _publishers.TryGetValue(sender.DeviceId, out var viewerPublisher) && viewerPublisher.Id == targetId)
+                target = viewerPublisher;
+            else if ((sender.Role == "viewer" && sender.IsAdministrator || sender.Role == "controller") &&
+                     (type is "answer" or "select_camera" or "set_quality" or "network_quality" or "pause_stream" or "resume_stream" or "main_video_pause" or "main_video_resume" or "top_view_pause" or "top_view_resume" or "preview_pause" or "preview_resume") &&
                      _publishers.TryGetValue(sender.DeviceId, out var publisher) && publisher.Id == targetId)
                 target = publisher;
             else if (type == "ice")
