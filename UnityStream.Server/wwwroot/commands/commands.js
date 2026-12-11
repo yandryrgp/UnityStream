@@ -38,7 +38,7 @@ function renderCatalog(){
   const title=document.createElement("div");title.innerHTML='<h3>'+escapeHtml(command.name)+'</h3><p>'+escapeHtml(command.description||"Sin descripción")+'</p><small class="command-target">'+escapeHtml(command.target||"Script Unity")+'</small>';card.append(title);
   const fields=[];
   for(const parameter of (command.parameters||[])){
-   const wrap=document.createElement("div");wrap.className="parameter";const label=document.createElement("label");label.textContent=parameter.name+" · "+parameter.type;const input=document.createElement("input");input.type=parameter.type==="Boolean"||parameter.type==="bool"?"text":(["Int32","Single","Double","Int64","int","float","double","long"].includes(parameter.type)?"number":"text");input.placeholder=parameter.type==="Boolean"||parameter.type==="bool"?"true / false":"Introduce "+parameter.name;input.dataset.parameter=parameter.name;wrap.append(label,input);card.append(wrap);fields.push(input)
+   const wrap=document.createElement("div");wrap.className="parameter";const label=document.createElement("label");label.textContent=parameter.name+" · "+parameter.type;const input=document.createElement("input");input.type=parameter.type==="Boolean"||parameter.type==="bool"?"text":(["Int32","Single","Double","Int64","int","float","double","long"].includes(parameter.type)?"number":"text");input.placeholder=parameter.type==="Boolean"||parameter.type==="bool"?"true / false":"Introduce "+parameter.name;input.required=parameter.required!==false;input.dataset.parameter=parameter.name;wrap.append(label,input);card.append(wrap);fields.push(input)
   }
   const button=document.createElement("button");button.textContent="Ejecutar comando";button.disabled=!publisherId;button.addEventListener("click",()=>sendCommand(command,fields,button));card.append(button);commandsGrid.append(card)
  }
@@ -46,7 +46,8 @@ function renderCatalog(){
 function sendCommand(command,fields,button){
  if(!socket||socket.readyState!==WebSocket.OPEN||!publisherId){$("deviceHint").textContent="No hay un emisor Unity conectado.";return}
  const values=fields.map(input=>input.value);
- if(fields.some(input=>!input.value.trim())){const missing=fields.find(input=>!input.value.trim());missing.focus();return}
+ const missing=fields.find(input=>input.required&&!input.value.trim());if(missing){missing.focus();return}
+ while(values.length&&values[values.length-1].trim()===""&&!fields[values.length-1].required)values.pop();
  const id=crypto.randomUUID?crypto.randomUUID():"cmd-"+Date.now()+"-"+Math.random().toString(16).slice(2);
  const item={id,name:command.name,status:"pending",detail:"Esperando respuesta de Unity…",time:new Date()};history.unshift(item);renderHistory();
  socket.send(JSON.stringify({type:"command",targetId:publisherId,commandId:id,commandName:command.name,commandArguments:JSON.stringify({values})}));
