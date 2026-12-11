@@ -101,6 +101,8 @@ El servidor considera Offline un dispositivo cuando han transcurrido más de 15 
 
 El servidor habilita Swagger únicamente en Development.
 
+El protocolo de comandos remotos permite que un visor solicite acciones predefinidas al emisor Unity mediante la señalización existente. Consulta [Sistema de comandos remotos](remote-commands.md). La autenticación queda fuera del alcance de esta versión.
+
 ### 4.3 Señalización WebSocket
 
 Endpoint:
