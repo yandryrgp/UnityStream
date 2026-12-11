@@ -648,6 +648,8 @@
         else previewVideo.pause();
     };
     const closeEditorWorkspace = () => {
+        const leavingEditor = document.body.classList.contains("viewer-editor-active");
+        if (leavingEditor) sendEditor({type:"topView.zoom.restore"});
         setEditorPanelVisible(false);
         editorPanel.classList.remove("collapsed","visible");
         document.querySelector(".editor-library")?.classList.remove("collapsed");
@@ -673,6 +675,7 @@
     const activateMapWorkspace = () => {
         if(!topViewAvailable||!topViewVideo.srcObject)return;
         closeEditorWorkspace();
+        sendEditor({type:"topView.workspace",enabled:true});
         topViewVisible=true;
         topViewPanel.classList.add("visible","expanded");
         topViewPanel.classList.remove("pan-mode");
@@ -690,6 +693,9 @@
     };
     const activateEditorWorkspace = () => {
         if(!viewerCanEdit||!editorReady||!topViewAvailable||!topViewVideo.srcObject)return;
+        if(!document.body.classList.contains("viewer-editor-active"))
+            sendEditor({type:"topView.zoom.save"});
+        sendEditor({type:"topView.workspace",enabled:true});
         topViewVisible=true;
         topViewPanel.classList.add("visible","expanded");
         topViewPanel.classList.remove("pan-mode");
@@ -710,7 +716,7 @@
     };
     // Navegación lateral: contraer/expandir y sincronizar accesibilidad.
     // El colapso del menú se gestiona una sola vez desde viewer/index.html.
-    document.getElementById("navTransmission").addEventListener("click",()=>{closeEditorWorkspace();topViewVisible=false;topViewPanel.classList.remove("visible","expanded","pan-mode");topViewView.panMode=false;document.body.classList.remove("viewer-map-active","viewer-editor-active");document.getElementById("navTopView").classList.remove("active");document.getElementById("navTopView").setAttribute("aria-pressed","false");setTopViewReceiving(false);setMainVideoReceiving(true);});
+    document.getElementById("navTransmission").addEventListener("click",()=>{closeEditorWorkspace();sendEditor({type:"topView.workspace",enabled:false});topViewVisible=false;topViewPanel.classList.remove("visible","expanded","pan-mode");topViewView.panMode=false;document.body.classList.remove("viewer-map-active","viewer-editor-active");document.getElementById("navTopView").classList.remove("active");document.getElementById("navTopView").setAttribute("aria-pressed","false");setTopViewReceiving(false);setMainVideoReceiving(true);});
     document.getElementById("navTopView").addEventListener("click",activateMapWorkspace);
     document.getElementById("navEditor").addEventListener("click",()=>{document.body.classList.remove("mobile-controls-open");mobileControlsToggle.setAttribute("aria-expanded","false");mobileControlsToggle.querySelector("span").textContent="Controles";activateEditorWorkspace();});
     document.getElementById("editorToggle").addEventListener("click", () => setEditorPanelVisible(!editorPanel.classList.contains("visible")));
