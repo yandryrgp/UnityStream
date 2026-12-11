@@ -685,6 +685,7 @@
         document.body.classList.add("viewer-map-compact");
         const navTopView=document.getElementById("navTopView");
         navTopView.classList.add("active");navTopView.setAttribute("aria-pressed","true");
+        document.getElementById("topViewFullscreen").title="Ampliar mapa";document.getElementById("topViewFullscreen").setAttribute("aria-label","Ampliar mapa");
         document.getElementById("navTransmission").classList.add("active");
         document.getElementById("navTransmission").setAttribute("aria-current","page");
         navTopView.removeAttribute("aria-current");
@@ -707,6 +708,8 @@
         document.body.classList.remove("viewer-editor-active","viewer-map-compact");
         const navTopView=document.getElementById("navTopView");
         navTopView.classList.add("active");navTopView.setAttribute("aria-pressed","true");
+        document.getElementById("topViewFullscreen").title="Reducir mapa";document.getElementById("topViewFullscreen").setAttribute("aria-label","Reducir mapa");
+        document.getElementById("navTransmission").classList.remove("active");document.getElementById("navTransmission").removeAttribute("aria-current");
         setMainVideoReceiving(false);
         setTopViewReceiving(true);
         sendEditor({type:"topView.follow",enabled:true});
