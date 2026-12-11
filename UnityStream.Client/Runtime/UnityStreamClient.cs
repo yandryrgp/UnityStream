@@ -722,7 +722,16 @@ namespace UnityStream.Client
                     }
                     break;
 
+                case "refresh_command_catalog":
+                    if (!string.IsNullOrWhiteSpace(message.from))
+                    {
+                        Debug.Log("[UnityStream][COMMANDS] Solicitud de actualización de catálogo recibida desde la web: " + message.from);
+                        SendCommandCatalog(message.from);
+                    }
+                    break;
+
                 case "command":
+                    Debug.Log("[UnityStream][COMMANDS] Comando recibido desde la web: " + message.commandName);
                     HandleRemoteCommand(message);
                     break;
 
