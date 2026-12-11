@@ -395,8 +395,8 @@
 }
 
 
-/* ANDROID — columna táctil transparente junto al panel del editor. */
-@media (pointer:coarse){
+/* TABLET — columna táctil transparente junto al panel del editor. */
+@media (pointer:coarse) and (min-width:761px){
   /* El panel de edición queda a la izquierda y reserva espacio para los controles. */
   .scene-editor{
     position:fixed!important;
