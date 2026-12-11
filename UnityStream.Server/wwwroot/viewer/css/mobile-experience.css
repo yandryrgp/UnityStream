@@ -973,7 +973,7 @@ body.viewer-map-active #topViewVideo{
   cursor:grab!important;
 }
 body.viewer-map-active #topViewPanel.pan-mode #topViewVideo{
-  cursor:grabbing!important;
+  cursor:grab!important;
 }
 body.viewer-editor-active #topViewPanel{
   border:0!important;
