@@ -569,3 +569,43 @@ body.dashboard-sidebar-collapsed:has(#grid) .us-sidebar-footer{display:none!impo
     opacity:1!important;
   }
 }
+
+
+/* Visor móvil/tablet estrecha — permitir contraer también la barra inferior. */
+@media (max-width:760px){
+  body:has(> #viewerNavigation) > #viewerNavigation .viewer-nav-collapse{
+    display:flex!important;
+    flex:0 0 38px!important;
+    width:38px!important;
+    min-width:38px!important;
+    min-height:42px!important;
+    height:42px!important;
+    margin:0!important;
+    padding:0!important;
+    align-items:center!important;
+    justify-content:center!important;
+    gap:0!important;
+  }
+  body:has(> #viewerNavigation) > #viewerNavigation .viewer-nav-collapse-label{
+    display:none!important;
+  }
+  body:has(> #viewerNavigation) > #viewerNavigation .viewer-nav-collapse-icon{
+    display:inline-block!important;
+    visibility:visible!important;
+    opacity:1!important;
+  }
+  body.viewer-nav-collapsed:has(> #viewerNavigation) > #viewerNavigation .viewer-nav-label{
+    display:none!important;
+  }
+  body.viewer-nav-collapsed:has(> #viewerNavigation) > #viewerNavigation .viewer-nav-item{
+    justify-content:center!important;
+    gap:0!important;
+    padding-inline:5px!important;
+  }
+  body.viewer-nav-collapsed:has(> #viewerNavigation) > #viewerNavigation .viewer-nav-icon,
+  body.viewer-nav-collapsed:has(> #viewerNavigation) > #viewerNavigation .viewer-nav-icon svg{
+    display:grid!important;
+    visibility:visible!important;
+    opacity:1!important;
+  }
+}
