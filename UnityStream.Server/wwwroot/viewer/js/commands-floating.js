@@ -60,10 +60,10 @@
   const tbody=document.createElement("tbody");
   for(const {command,index} of filtered.slice(start,end)){
    const key=commandKey(command),isExpanded=expanded.has(key),row=document.createElement("tr");row.className="commands-table-row";
-name=document.createElement("td");name.className="commands-table-name";const nameText=document.createElement("strong");nameText.textContent=command.name||"Comando sin nombre";name.append(nameText);
+const nameCell=document.createElement("td");nameCell.className="commands-table-name";const nameText=document.createElement("strong");nameText.textContent=command.name||"Comando sin nombre";nameCell.append(nameText);
    const description=document.createElement("td");description.textContent=command.description||"Sin descripción";
    const action=document.createElement("td");const expand=document.createElement("button");expand.type="button";expand.className="commands-table-expand";expand.dataset.expand=key;expand.textContent=isExpanded?"Cerrar":"Configurar";action.append(expand);
-   row.append(name,description,action);tbody.append(row);
+   row.append(nameCell,description,action);tbody.append(row);
    if(isExpanded){const detailRow=document.createElement("tr");detailRow.className="commands-table-detail";const cell=document.createElement("td");cell.colSpan=3;cell.append(makeParameterForm(command,index));detailRow.append(cell);tbody.append(detailRow)}
   }
   table.append(tbody);list.append(table);
