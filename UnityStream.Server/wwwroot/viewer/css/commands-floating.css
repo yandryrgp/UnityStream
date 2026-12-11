@@ -190,3 +190,36 @@
     .commands-table th,.commands-table td{padding:5px 4px}
     .commands-table-expand{padding:0 4px}
 }
+
+
+/* Mayor legibilidad del catálogo y los parámetros del Centro de comandos. */
+.commands-float-heading strong{font-size:15px}
+.commands-float-heading small{font-size:12px}
+.commands-float-kicker{font-size:10px}
+.commands-device-line span:first-child{font-size:13px}
+.commands-device-line span:last-child{font-size:11px}
+.commands-search input{font-size:14px}
+.commands-filters{font-size:12px}
+.commands-filters select{font-size:13px}
+.commands-table{font-size:13px}
+.commands-table th{font-size:11px;padding:11px 9px}
+.commands-table td{font-size:13px;padding:10px 9px;line-height:1.45}
+.commands-table-name strong{font-size:13px}
+.commands-table-name small{font-size:11px}
+.commands-table-target{font-size:12px!important}
+.commands-table-expand{font-size:12px;min-height:32px;padding:0 10px}
+.commands-pagination{font-size:12px}
+.commands-pagination button{font-size:12px;min-height:32px}
+.commands-config-header strong{font-size:15px}
+.commands-config-dialog .commands-float-field label{font-size:13px}
+.commands-config-dialog .commands-float-field input,
+.commands-config-dialog .commands-float-field select{font-size:14px;min-height:38px}
+.commands-config-dialog .commands-float-run{font-size:13px;min-height:38px}
+@media(max-width:760px){
+    .commands-table{font-size:12px}
+    .commands-table th{font-size:10px;padding:9px 6px}
+    .commands-table td{font-size:12px;padding:9px 6px}
+    .commands-table-name strong{font-size:12px}
+    .commands-table-name small{font-size:10px}
+    .commands-table-expand{font-size:11px;min-height:30px}
+}
