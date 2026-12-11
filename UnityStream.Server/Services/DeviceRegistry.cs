@@ -12,6 +12,7 @@ public sealed class DeviceRegistry
     private readonly object _sync = new();
     private readonly Dictionary<Guid, DeviceInfo> _devices = [];
 
+    // ── Registration and heartbeat ────────────────────────────────────────
     public DeviceInfo Register(RegisterDeviceRequest request, string ipAddress)
     {
         var now = DateTimeOffset.UtcNow;
@@ -60,6 +61,7 @@ public sealed class DeviceRegistry
         }
     }
 
+    // ── Read and remove registered devices ────────────────────────────────
     public List<DeviceInfo> GetAll()
     {
         var now = DateTimeOffset.UtcNow;
@@ -90,6 +92,7 @@ public sealed class DeviceRegistry
             return _devices.Remove(deviceId);
     }
 
+    // ── Defensive snapshot creation ───────────────────────────────────────
     private static DeviceInfo Clone(DeviceInfo device) => new()
     {
         Id = device.Id,
