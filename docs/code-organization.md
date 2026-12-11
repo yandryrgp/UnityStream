@@ -1,75 +1,97 @@
-# Organización del código
+# Organización del código y convenciones
 
-Este documento describe dónde vive cada responsabilidad y qué convenciones seguir al mantener Streaming Unity. El objetivo es que una modificación pueda localizarse sin mezclar interfaz, transporte, estado de sesión y lógica de Unity.
+El objetivo de esta guía es que cada responsabilidad tenga una ubicación reconocible y que los cambios puedan realizarse sin mezclar interfaz, transporte, estado de sesión y lógica de Unity.
 
-## Estructura principal
+## Estructura de alto nivel
 
 ```text
-UnityStream.Server/
-├── Program.cs                         # Arranque, configuración y rutas HTTP/WebSocket
-├── Models/                             # Modelos de registro y dispositivos
-├── Services/
-│   ├── DeviceRegistry.cs               # Registro y heartbeat de emisores
-│   └── SignalingBroker.cs              # Sesiones WebSocket, señalización y telemetría
-└── wwwroot/
-    ├── index.html                      # Dashboard
-    ├── profile/                        # Monitor de métricas y eventos
-    └── viewer/
-        ├── index.html                  # Estructura HTML del visor
-        ├── css/
-        │   ├── viewer-shell.css         # Estructura compartida de navegación
-        │   ├── viewer-app.css           # Estilos propios de transmisión y editor
-        │   └── mobile-experience.css    # Ajustes de interacción móvil/táctil
-        └── js/
-            └── viewer-app.js            # Estado, WebRTC, grabación y editor remoto
-
-UnityStream.Client/
-├── Runtime/
-│   ├── UnityStreamClient.cs            # Emisor, cámaras, peers WebRTC y señalización
-│   ├── UnityStreamRemoteSceneEditor.cs # Protocolo y operaciones del editor remoto
-│   ├── UnityStreamConfiguration.cs     # Lectura y escritura de config.ini
-│   └── UnityStreamCaptureCamera.cs     # Identificación de cámaras de captura
-└── Editor/
-    ├── UnityStreamClientEditor.cs      # Inspector personalizado
-    ├── UnityStreamManagerWindow.cs     # Ventana de administración
-    └── UnityStreamCameraPrefabFactory.cs # Creación de prefabs de cámara
+UnityStream/
+├── UnityStream.Server/
+│   ├── Models/                 # Modelos HTTP y dispositivos
+│   ├── Services/               # Registro y broker de señalización
+│   └── wwwroot/                # Aplicación web estática
+│       ├── index.html          # Dashboard
+│       ├── profile/            # Monitor técnico
+│       └── viewer/             # Reproductor y editor remoto
+│           ├── css/            # Hojas de estilo
+│           └── js/             # Lógica del visor
+├── UnityStream.Client/
+│   ├── Runtime/                # Código compatible con runtime Unity
+│   └── Editor/                 # Herramientas exclusivas del Editor
+├── UnityStream.Desktop/        # Aplicación WPF
+├── UnityStream.WinForms/       # Aplicación Windows Forms
+├── UnityStream.Shared/         # Tipos compartidos .NET
+├── Examples/                   # Integraciones de ejemplo
+├── docs/                       # Documentación del repositorio
+└── .editorconfig               # Reglas de formato
 ```
 
-## Responsabilidad de cada capa
+## Responsabilidades por proyecto
 
-### Servidor
+### UnityStream.Server
 
-- `Program.cs`: composición de dependencias y definición de endpoints. La lógica de sesión no debe implementarse aquí.
-- `DeviceRegistry`: estado y operaciones del inventario de emisores.
-- `SignalingBroker`: conexión de publishers/viewers, validación de dirección de mensajes, reenvío de señalización, permisos temporales del editor y telemetría.
-- `wwwroot`: contenido web estático servido por ASP.NET Core.
+- `Program.cs`: composición de dependencias, configuración del host y definición de rutas HTTP/WebSocket.
+- `Models/`: contratos y modelos de registro/consulta.
+- `Services/DeviceRegistry.cs`: inventario de emisores y actividad.
+- `Services/SignalingBroker.cs`: conexiones publisher/viewer, enrutamiento y validación de señalización.
+- `wwwroot/`: dashboard, perfil técnico y visor. El servidor sirve los recursos web y coordina la señalización; no debe convertirse en un relay de vídeo.
 
-### Cliente Unity
+### UnityStream.Client
 
-- `UnityStreamClient`: ciclo de vida del emisor, catálogo de cámaras, conexiones peer y negociación WebRTC.
-- `UnityStreamRemoteSceneEditor`: cámaras auxiliares, catálogo de prefabs, recepción de comandos y transformaciones de objetos.
-- `UnityStreamConfiguration`: persistencia local de URL y nombre del cliente.
-- `Editor/`: únicamente herramientas del Editor de Unity; no introducir dependencias de UnityEditor en Runtime.
+- `Runtime/UnityStreamClient.cs`: ciclo de vida del emisor, cámaras, peers WebRTC y señalización.
+- `Runtime/UnityStreamRemoteSceneEditor.cs`: catálogo de prefabs y operaciones de edición remota de escena.
+- `Runtime/UnityStreamConfiguration.cs`: configuración local del emisor.
+- `Runtime/UnityStreamCaptureCamera.cs`: identificación de cámaras dedicadas de captura.
+- `Editor/`: Inspector, ventana de administración y creación de prefabs.
 
-### Visor web
+No introducir referencias a `UnityEditor` dentro de Runtime. Mantener las cámaras de captura separadas de la cámara de juego.
 
-- HTML contiene estructura y controles, no bloques extensos de CSS o JavaScript.
-- CSS se divide entre estructura compartida, estilos específicos del visor y experiencia táctil.
-- JavaScript concentra la sesión de visualización. Los bloques están separados mediante comentarios por responsabilidad: estado, almacenamiento/grabación, cámaras auxiliares, editor remoto, geometría, WebRTC, métricas y señalización.
+### Clientes de escritorio
 
-## Convenciones de mantenimiento
+- `UnityStream.Desktop`: cliente WPF principal.
+- `UnityStream.WinForms`: cliente Windows Forms alternativo.
+- `UnityStream.Shared`: tipos .NET compartidos cuando una estructura sea realmente común a los proyectos .NET.
 
-1. Mantener nombres explícitos y consistentes: `PascalCase` para tipos y miembros públicos C#, `camelCase` para variables y funciones JavaScript.
-2. Añadir comentarios para explicar intención, invariantes, decisiones técnicas y efectos secundarios; evitar comentarios que repitan literalmente el código.
-3. Documentar con XML (`<summary>`, `<param>` y `<returns>`) los contratos públicos de C# que sean parte de la API del paquete.
-4. Mantener los mensajes del protocolo WebSocket/DataChannel compatibles entre Unity, servidor y visor. Si cambia un tipo de mensaje o un campo, revisar ambos extremos y actualizar la documentación.
-5. No mezclar la captura multimedia con la señalización: el servidor coordina sesiones, mientras el vídeo viaja por WebRTC.
-6. No detener ni reemplazar el stream principal para realizar tareas secundarias como grabación o vistas auxiliares.
-7. Liberar explícitamente peers, tracks, cámaras temporales, timers, sockets, URLs de objetos y recursos gráficos al cerrar o desconectar.
-8. Mantener el código de Unity Editor dentro de `UnityStream.Client/Editor`; Runtime debe seguir compilando en el paquete instalado.
-9. Antes de extraer una clase o módulo, identificar sus dependencias y probar la compilación de .NET/Unity y el flujo afectado.
-10. No cambiar el comportamiento funcional durante una tarea de organización. Las mejoras funcionales deben ir en cambios separados y verificables.
+Evitar duplicar contratos entre aplicaciones. Antes de mover un tipo a Shared, comprobar referencias, serialización y compatibilidad.
 
-## Siguiente etapa recomendada
+### Frontend web
 
-Los módulos `UnityStreamClient.cs`, `UnityStreamRemoteSceneEditor.cs`, `SignalingBroker.cs` y `viewer-app.js` todavía concentran varias responsabilidades internas. Ya cuentan con bloques comentados para facilitar su lectura. Su división en clases/archivos más pequeños debe hacerse de forma incremental, una responsabilidad por cambio, con pruebas de compilación y una sesión real de transmisión después de cada extracción.
+- Cada página conserva su punto de entrada independiente.
+- El HTML define estructura y controles.
+- El CSS contiene presentación y adaptación a pantalla.
+- El JavaScript gestiona estado e interacción.
+- Los recursos compartidos solo deben extraerse cuando exista una responsabilidad común real y se hayan revisado las rutas relativas.
+
+El visor mantiene sus estilos en `wwwroot/viewer/css/` y su lógica principal en `wwwroot/viewer/js/`. El Dashboard y Perfil todavía contienen recursos embebidos; su extracción a archivos dedicados debe realizarse de forma incremental, preservando IDs, selectores y rutas.
+
+## Convenciones de formato
+
+El repositorio incluye `.editorconfig` como fuente común de formato. En general:
+
+- UTF-8, finales de línea LF y archivo terminado en nueva línea.
+- C#: cuatro espacios, llaves en nueva línea y convenciones .NET.
+- HTML/XML/JSON/CSS/JavaScript: dos espacios.
+- Markdown: conservar legibilidad, títulos jerárquicos y bloques de código con lenguaje indicado.
+- Evitar líneas excesivamente largas cuando dificulten revisión; no minificar código fuente.
+- No reformatear archivos generados, paquetes compilados ni contenido de terceros.
+
+## Documentación del código
+
+1. Usar XML Documentation (`<summary>`, `<param>`, `<returns>`, `<remarks>`) en tipos y miembros públicos del paquete Unity y bibliotecas compartidas.
+2. Comentar decisiones, invariantes, límites y efectos secundarios; no repetir en español lo que ya expresa literalmente una instrucción.
+3. En JavaScript, documentar funciones que coordinan ciclos de vida, recursos multimedia, almacenamiento o mensajes de red.
+4. Mantener nombres explícitos y consistentes: PascalCase en tipos C#, camelCase en variables y funciones JavaScript.
+5. Documentar los campos y tipos de mensajes del protocolo cuando se agreguen o cambien.
+
+## Reglas para refactorizar con seguridad
+
+- No cambiar rutas HTTP, IDs del DOM, nombres de mensajes ni campos JSON como parte de un simple reordenamiento.
+- No cambiar el protocolo de señalización en un solo extremo: revisar cliente Unity, broker y visor.
+- No detener ni reemplazar el stream principal para realizar tareas secundarias como grabación o vistas auxiliares.
+- Liberar explícitamente peers, tracks, cámaras temporales, timers, sockets y URLs de objetos al cerrar o desconectar.
+- Mantener separados los cambios de formato, refactorización y nuevas funciones cuando sea posible.
+- Compilar los proyectos .NET afectados y ejecutar una prueba real de transmisión después de cambios estructurales.
+
+## Refactorización progresiva recomendada
+
+Los archivos `UnityStreamClient.cs`, `UnityStreamRemoteSceneEditor.cs`, `SignalingBroker.cs` y `viewer-app.js` concentran varias responsabilidades. No deben dividirse en una única operación masiva. Extraer una responsabilidad por cambio, mantener interfaces y protocolo estables, y validar el flujo afectado antes de continuar.

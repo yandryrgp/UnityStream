@@ -2,11 +2,10 @@
 
 **Producto:** UnityStream  
 **Versión del código inspeccionado:** 0.12.0  
-**Fecha de referencia:** 10 de diciembre de 2026  
-**Rama auditada:** `feature/remote-scene-placement`  
-**Commit auditado:** `e6ac4088bbe014137cd11daa8157b5b90fbe0969`
+**Rama de trabajo:** `feature/remote-scene-placement`  
+**Versión declarada:** `0.12.0`
 
-> Este documento describe el código de la rama indicada. No debe interpretarse como descripción de `master`: al momento de la auditoría, `master` y `v1.0-stable` apuntaban al commit `12ebfeaca249f9003c2815bcfb7417c266825f89`, mientras que la rama auditada estaba 248 commits por delante.
+> Esta guía describe la arquitectura de la rama de trabajo. Las diferencias entre ramas pueden cambiar; no se asume que el contenido coincida con `master` o con una versión etiquetada.
 
 ## 1. Alcance
 
@@ -14,14 +13,17 @@ Se documentan los componentes y recursos siguientes:
 
 - `UnityStream.Server`
 - `UnityStream.Client`
+- `UnityStream.Desktop` (WPF)
 - `UnityStream.WinForms`
+- `UnityStream.Shared`
+- Ejemplos de integración
 - Centro de monitoreo web.
 - Visor WebRTC.
 - Perfil de transmisión.
 - Editor remoto de escena.
 - Documentación y configuración asociadas.
 
-Quedan fuera del alcance documental los proyectos `UnityStream.Desktop`, `UnityStream.Example.WinForms` y `UnityStream.Shared`. No se describen sus interfaces ni sus implementaciones internas.
+También se describen los clientes WPF y Windows Forms, la biblioteca compartida y los ejemplos de integración.
 
 ## 2. Resumen de arquitectura
 
@@ -55,13 +57,13 @@ El servidor no recibe, decodifica, almacena ni retransmite el flujo multimedia.
 | Tecnología | Uso observado |
 |---|---|
 | Unity 6 / Unity 6000.0 | Entorno objetivo declarado por el paquete. |
-| .NET 8 | Servidor y cliente Windows Forms. |
+| .NET 8 | Servidor y clientes de escritorio Windows. |
 | ASP.NET Core Minimal API | Endpoints HTTP del servidor. |
 | WebSocket nativo | Señalización JSON bidireccional. |
 | WebRTC | Transporte de audio/vídeo y canal de datos. |
 | Unity WebRTC 3.0.0 | Implementación WebRTC del emisor Unity. |
 | HTML, CSS y JavaScript | Dashboard, visor y perfil web. |
-| WebView2 | Renderizado del visor en UnityStream.WinForms. |
+| WebView2 | Renderizado del visor en las aplicaciones de escritorio. |
 | IndexedDB | Almacenamiento local de grabaciones del navegador. |
 
 El paquete UPM `com.yandryrgp.unitystream-client` declara la versión 0.12.0, Unity 6000.0 y la dependencia `com.unity.webrtc 3.0.0`. El README del repositorio advierte que Unity WebRTC 3.0.0 está deprecated; su compatibilidad debe validarse antes de una distribución de producción.
@@ -302,3 +304,10 @@ No se debe exponer el servidor directamente a Internet o a redes no confiables. 
 La presencia de una función en el código no demuestra que esté validada en todas las plataformas. El README de la rama indica como pendientes las pruebas reales de Unity Editor 6000.0, build Windows y pruebas simultáneas de varios emisores/espectadores.
 
 La capacidad configurable de hasta 32 espectadores no representa una garantía de rendimiento. Deben medirse CPU, GPU, FPS, bitrate, pérdida, RTT y consumo de red en el hardware objetivo.
+
+
+## 12. Aplicaciones de escritorio y contratos compartidos
+
+`UnityStream.Desktop` contiene la aplicación WPF principal y sus ventanas de visualización individual y multistream. `UnityStream.WinForms` ofrece una alternativa Windows Forms con capacidades equivalentes de consulta y visualización. Ambos proyectos usan WebView2 para alojar el visor web y comparten los contratos .NET que correspondan mediante `UnityStream.Shared`. Los ejemplos de `Examples/` muestran integraciones mínimas y no deben confundirse con las aplicaciones principales.
+
+Para conocer las rutas exactas de las páginas web, consulta [Páginas web alojadas](web-pages.md). La estructura completa y las convenciones de mantenimiento están en [Organización del código](code-organization.md).

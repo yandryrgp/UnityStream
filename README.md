@@ -1,101 +1,113 @@
-# UnityStream
+# Streaming Unity
 
-Sistema LAN para transmitir vídeo de una aplicación Unity 6 hacia clientes de supervisión de escritorio.
+Sistema de supervisión y transmisión de vídeo desde aplicaciones Unity 6 hacia clientes web y de escritorio. El servidor coordina el registro de emisores y la señalización; el vídeo se transporta directamente mediante WebRTC.
 
-## Estructura
+## Solución y componentes
+
+| Proyecto | Tecnología | Responsabilidad |
+|---|---|---|
+| `UnityStream.Server` | ASP.NET Core / .NET 8 | API HTTP, registro de dispositivos, señalización WebSocket y alojamiento de páginas web. |
+| `UnityStream.Client` | Unity 6 / C# / Unity WebRTC | Paquete UPM que registra el emisor, captura cámaras y negocia sesiones WebRTC. |
+| `UnityStream.Desktop` | WPF / .NET 8 / WebView2 | Aplicación de escritorio principal para supervisar emisores y abrir transmisiones. |
+| `UnityStream.WinForms` | Windows Forms / .NET 8 / WebView2 | Cliente de escritorio alternativo con vista individual y multistream. |
+| `UnityStream.Shared` | .NET 8 | Biblioteca de contratos y tipos compartidos entre proyectos .NET. |
+| `Examples/WindowsForms` | Windows Forms / .NET 8 | Ejemplo mínimo de integración. |
+| `Examples/Unity` | Unity 6 | Guía y recursos de integración del paquete. |
+
+## Páginas web alojadas por el servidor
+
+Las páginas son aplicaciones independientes dentro de `UnityStream.Server/wwwroot`. No son copias de un mismo index: cada una tiene un propósito y una ruta pública.
+
+| Ruta | Archivo | Función |
+|---|---|---|
+| `/` | `wwwroot/index.html` | Dashboard de emisores y acceso a las transmisiones. |
+| `/profile/` | `wwwroot/profile/index.html` | Monitor técnico de dispositivos, sesiones, métricas y eventos. |
+| `/viewer/` | `wwwroot/viewer/index.html` | Reproductor WebRTC y herramientas de supervisión/editor remoto. |
+
+Consulta [la guía de páginas web](docs/web-pages.md) antes de modificar rutas, referencias o recursos compartidos.
+
+## Estructura del repositorio
 
 ```text
 UnityStream/
-├── UnityStream.Server/    # ASP.NET Core .NET 8: API y señalización WebSocket
-├── UnityStream.Desktop/   # Aplicación WPF + WebView2
-├── UnityStream.WinForms/  # Aplicación independiente Windows Forms + WebView2
-├── UnityStream.Shared/    # Contratos compartidos
-├── UnityStream.Client/    # Paquete UPM: registro y publisher WebRTC
-├── Examples/
-│   ├── WindowsForms/      # Ejemplo mínimo de integración Windows Forms
-│   └── Unity/             # Guía de integración Unity 6
-├── docs/                  # Arquitectura, protocolo y configuración
-└── .github/workflows/     # Compilación automática Windows/.NET 8
+├── UnityStream.Server/       # API, señalización y frontend web
+├── UnityStream.Client/       # Paquete UPM para Unity
+├── UnityStream.Desktop/      # Cliente WPF
+├── UnityStream.WinForms/     # Cliente Windows Forms
+├── UnityStream.Shared/       # Contratos compartidos
+├── Examples/                 # Ejemplos de integración
+├── docs/                     # Arquitectura, guías y mantenimiento
+├── .github/workflows/        # Automatización CI
+├── .editorconfig              # Convenciones de formato
+└── UnityStream.slnx           # Solución .NET
 ```
 
-## Funcionalidad
+## Requisitos
 
-- API de registro, heartbeat, listado y eliminación de emisores.
-- Aplicación WPF y aplicación independiente Windows Forms para visualizar dispositivos.
-- Multistream en WinForms: selección de varios emisores y panel de reproducción simultánea.
-- Relay WebSocket para mensajes SDP offer/answer e ICE candidates.
-- Reproductor web con `RTCPeerConnection`.
-- Cliente Unity para registrar el emisor, publicar cámaras de captura dedicadas (separadas de la cámara de gameplay) y negociar sesiones WebRTC independientes por espectador.
-- En el dashboard, al ampliar un cliente se pausa el vídeo de los demás únicamente para ese espectador; al restaurar la vista múltiple, se reanuda la recepción sin afectar a otros espectadores.
-- Herramientas de Editor Unity: panel de control, Inspector personalizado y generador de prefabs reutilizables de cámara.
-- Ejemplo independiente de integración Windows Forms y guía para Unity 6.
-- El vídeo se transmite directamente entre Unity y WebView2; el servidor no procesa medios.
+- .NET SDK 8 para servidor y clientes Windows.
+- Windows para compilar y ejecutar los proyectos WPF/Windows Forms.
+- Unity 6 (6000.0) para integrar el paquete UPM.
+- Paquete `com.unity.webrtc` 3.0.0, declarado como dependencia del cliente Unity.
+- Runtime de Microsoft Edge WebView2 para las aplicaciones de escritorio.
 
-## Ejecutar el servidor
+## Ejecutar
+
+Servidor:
 
 ```powershell
 dotnet run --project .\UnityStream.Server\UnityStream.Server.csproj
 ```
 
-Perfil HTTP de desarrollo: `http://localhost:5080`; Swagger: `http://localhost:5080/swagger`.
+La configuración de desarrollo actual utiliza `http://localhost:5080`.
 
-## Ejecutar la aplicación WPF oficial
+Cliente WPF:
 
 ```powershell
 dotnet run --project .\UnityStream.Desktop\UnityStream.Desktop.csproj
 ```
 
-## Ejecutar el ejemplo Windows Forms
+Cliente Windows Forms:
+
+```powershell
+dotnet run --project .\UnityStream.WinForms\UnityStream.WinForms.csproj
+```
+
+Ejemplo Windows Forms:
 
 ```powershell
 dotnet run --project .\Examples\WindowsForms\UnityStream.Example.WinForms.csproj
 ```
 
-## Configurar Unity 6
+## Flujo de comunicación
 
-Consulta el [manual oficial del cliente Unity 6](docs/unity-client-guide.md) para instalar el paquete UPM, registrar cámaras, configurar la conexión, perfiles de streaming y utilizar la API pública.
+1. Unity registra el dispositivo y envía heartbeats por HTTP.
+2. Unity abre un WebSocket como publisher.
+3. El visor abre un WebSocket como viewer.
+4. El servidor enruta mensajes de señalización SDP/ICE entre ambos extremos.
+5. Unity y el visor establecen una conexión WebRTC directa para el vídeo y los canales de datos.
 
-Resumen:
-1. Instala `UnityStream.Client/package.json` desde Package Manager > Add package from disk.
-2. Añade un único componente `UnityStreamClient` a un GameObject.
-3. Registra las cámaras desde el Inspector y elige la cámara predeterminada.
-4. Configura la URL LAN de UnityStream.Server.
-5. Inicia el servidor y ejecuta la escena.
+El servidor no recibe ni retransmite el contenido multimedia.
 
-La publicación está integrada en `UnityStreamClient`; no agregues un componente separado `UnityStreamPublisher`.
-
-## Documentación oficial
+## Documentación
 
 - [Índice de documentación](docs/README.md)
-- [Manual del servidor](docs/server-guide.md)
-- [Manual del cliente Unity 6](docs/unity-client-guide.md)
-- [Protocolo de señalización](docs/signaling-protocol.md)
-- [Ejemplos de integración](Examples/README.md)
+- [Arquitectura técnica](docs/technical-architecture.md)
+- [Organización del código y convenciones](docs/code-organization.md)
+- [Mapa de páginas web](docs/web-pages.md)
+- [Guía del visor](docs/viewer-guide.md)
+- [Auditoría y estado de validación](docs/audit-status.md)
+- [Ejemplos](Examples/README.md)
 
-## Estado y validación
+## Estado y limitaciones
 
-- [x] API de dispositivos.
-- [x] Aplicación principal WPF y WebView2.
-- [x] Relay WebSocket de señalización.
-- [x] Receptor WebRTC en navegador.
-- [x] Publisher Unity con captura compartida y una conexión WebRTC independiente por espectador.
-- [x] Ejemplo mínimo Windows Forms.
-- [x] Aplicación independiente Windows Forms con vista individual y multistream (pendiente de validación de compilación y ejecución).
-- [x] Guía de integración Unity 6.
-- [ ] Prueba real Editor Unity 6000.0 + build Windows.
-- [ ] Prueba de red con 4–10 emisores.
-- [ ] Emparejamiento/autenticación y controles de acceso.
-- [ ] Validación de 4–10 espectadores simultáneos y medición de rendimiento.
+La solución contiene componentes funcionales, pero no todas las combinaciones de Unity, dispositivos, navegadores y redes han sido validadas en esta rama. Consulta [auditoría y estado](docs/audit-status.md) antes de distribuir.
 
-## Dependencia WebRTC
+**Seguridad:** la configuración actual está pensada para una LAN privada de confianza. Antes de exponer el servicio a redes no confiables se requiere autenticación, autorización, HTTPS/WSS, configuración ICE/STUN/TURN y controles de acceso adecuados.
 
-El cliente fija `com.unity.webrtc 3.0.0`, cuyo manifest declara Unity 6000.0. El paquete está deprecated por Unity; evalúa Unity Render Streaming para una futura versión de producción.
+## Convenciones
 
-Referencias:
-- [Unity WebRTC](https://github.com/Unity-Technologies/com.unity.webrtc)
-- [Unity Render Streaming](https://github.com/Unity-Technologies/UnityRenderStreaming)
-- [WebView2 en WPF](https://learn.microsoft.com/microsoft-edge/webview2/platforms/wpf)
-
-## Seguridad y red
-
-La versión actual no incorpora autenticación; debe utilizarse solo en una LAN privada de confianza. Restringe TCP 5080 a la subred privada. El tráfico de vídeo WebRTC utiliza puertos UDP dinámicos negociados mediante ICE y no pasa por TCP 5080. Añade emparejamiento, autorización, HTTPS/WSS y configuración TURN antes de exponer el sistema a redes no confiables.
+- Respeta `.editorconfig` al editar C#, XML, JSON, HTML, CSS, JavaScript y Markdown.
+- Mantén separados estructura HTML, estilos CSS y comportamiento JavaScript.
+- Documenta contratos públicos C# con comentarios XML.
+- No cambies el protocolo de señalización en un solo extremo: revisa Unity, servidor y visor.
+- Separa refactorizaciones estructurales de cambios funcionales y valida cada etapa.
