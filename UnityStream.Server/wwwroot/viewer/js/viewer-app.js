@@ -380,6 +380,12 @@
         catch { showPlayButton(); report("Vídeo recibido. Pulsa REPRODUCIR VÍDEO para comenzar.", "connected"); }
     };
     const send = data => { if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(data)); };
+    // API compartida: los comandos usan el MISMO WebSocket viewer que ya mantiene el streaming.
+    window.UnityStreamViewerChannel = {
+        send,
+        isOpen: () => socket?.readyState === WebSocket.OPEN,
+        getPublisherId: () => publisherId
+    };
     const resetMetrics = () => { lastStats = null; for (const id of ["fps", "bitrate", "resolution", "loss", "rtt"]) document.getElementById(id).textContent = "—"; };
     const stopStats = () => { if (statsTimer !== null) { clearInterval(statsTimer); statsTimer = null; } resetMetrics(); };
     const closePeer = () => {
@@ -839,6 +845,7 @@
         socket.onerror = () => report("No se pudo conectar al servidor de señalización. Reintentando…", "waiting");
         socket.onmessage = async event => {
             let data; try { data = JSON.parse(event.data); } catch { return; }
+            window.dispatchEvent(new CustomEvent("unitystream:signaling-message", { detail: data }));
             try {
                 if (data.type === "hello") { setViewerPermissions(data.canEdit===true); report(data.canEdit?"Acceso de edición asignado. Esperando al emisor Unity…":"Modo espectador: solo visualización de cámara."); } 
                 else if (data.type === "viewer_access") { setViewerPermissions(data.canEdit===true); report(data.message || (data.canEdit?"Acceso al editor concedido.":"Modo solo visualización."), "connected"); }
