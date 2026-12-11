@@ -438,10 +438,10 @@ namespace UnityStream.Client
                     body.isKinematic = true;
                     body.detectCollisions = false;
                 }
-                foreach (var previewCamera in previewInstance.GetComponentsInChildren<Camera>(true))
-                    previewCamera.enabled = false;
-                foreach (var previewLight in previewInstance.GetComponentsInChildren<Light>(true))
-                    previewLight.enabled = false;
+                foreach (var previewCamera_ in previewInstance.GetComponentsInChildren<Camera>(true))
+                    previewCamera_.enabled = false;
+                foreach (var previewLight_ in previewInstance.GetComponentsInChildren<Light>(true))
+                    previewLight_.enabled = false;
 
                 var renderers = previewInstance.GetComponentsInChildren<Renderer>(true);
                 var hasBounds = false;
@@ -519,7 +519,7 @@ namespace UnityStream.Client
                 while (png != null && png.Length > 24 * 1024 && readback.width > 64)
                 {
                     var reducedSize = Mathf.Max(64, readback.width / 2);
-                    readback.Resize(reducedSize, reducedSize, TextureFormat.RGBA32, false);
+                    readback.Reinitialize(reducedSize, reducedSize, TextureFormat.RGBA32, false);
                     readback.Apply(false, false);
                     png = readback.EncodeToPNG();
                 }
@@ -581,12 +581,12 @@ namespace UnityStream.Client
                 var pixels = new Color[width * height];
 
                 for (var y = 0; y < height; y++)
-                for (var x = 0; x < width; x++)
-                {
-                    var sourceX = Mathf.Min(Mathf.RoundToInt((x + 0.5f) * rect.width / width), Mathf.RoundToInt(rect.width) - 1);
-                    var sourceY = Mathf.Min(Mathf.RoundToInt((y + 0.5f) * rect.height / height), Mathf.RoundToInt(rect.height) - 1);
-                    pixels[y * width + x] = source[sourceY * Mathf.RoundToInt(rect.width) + sourceX];
-                }
+                    for (var x = 0; x < width; x++)
+                    {
+                        var sourceX = Mathf.Min(Mathf.RoundToInt((x + 0.5f) * rect.width / width), Mathf.RoundToInt(rect.width) - 1);
+                        var sourceY = Mathf.Min(Mathf.RoundToInt((y + 0.5f) * rect.height / height), Mathf.RoundToInt(rect.height) - 1);
+                        pixels[y * width + x] = source[sourceY * Mathf.RoundToInt(rect.width) + sourceX];
+                    }
 
                 thumbnail.SetPixels(pixels);
                 thumbnail.Apply(false, false);
@@ -1075,15 +1075,15 @@ namespace UnityStream.Client
             var minX = 1f; var minY = 1f; var maxX = 0f; var maxY = 0f; var any = false;
             var center = worldBounds.center; var ext = worldBounds.extents;
             for (var ix = -1; ix <= 1; ix += 2)
-            for (var iy = -1; iy <= 1; iy += 2)
-            for (var iz = -1; iz <= 1; iz += 2)
-            {
-                var world = center + Vector3.Scale(ext, new Vector3(ix, iy, iz));
-                var screen = camera.WorldToViewportPoint(world);
-                if (screen.z <= 0f) continue;
-                any = true; minX = Mathf.Min(minX, screen.x); maxX = Mathf.Max(maxX, screen.x);
-                minY = Mathf.Min(minY, screen.y); maxY = Mathf.Max(maxY, screen.y);
-            }
+                for (var iy = -1; iy <= 1; iy += 2)
+                    for (var iz = -1; iz <= 1; iz += 2)
+                    {
+                        var world = center + Vector3.Scale(ext, new Vector3(ix, iy, iz));
+                        var screen = camera.WorldToViewportPoint(world);
+                        if (screen.z <= 0f) continue;
+                        any = true; minX = Mathf.Min(minX, screen.x); maxX = Mathf.Max(maxX, screen.x);
+                        minY = Mathf.Min(minY, screen.y); maxY = Mathf.Max(maxY, screen.y);
+                    }
             if (!any) return false;
             minX = Mathf.Clamp01(minX); maxX = Mathf.Clamp01(maxX); minY = Mathf.Clamp01(minY); maxY = Mathf.Clamp01(maxY);
             bounds = new Vector4(minX, 1f - maxY, Mathf.Max(0f, maxX - minX), Mathf.Max(0f, maxY - minY));
