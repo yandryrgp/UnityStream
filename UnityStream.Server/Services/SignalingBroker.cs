@@ -22,6 +22,7 @@ public sealed class SignalingBroker
     private const int MaxMetricSamples = 5000;
     private const int MaxTraceEvents = 1000;
 
+    // ── Session registration and connection lifecycle ───────────────────────
     private void AddTraceEvent(Guid deviceId, string connectionId, string role, string type, string details)
     {
         _eventHistory.Enqueue(new TraceEvent(DateTimeOffset.UtcNow, deviceId, connectionId, role, type, details));
@@ -113,6 +114,7 @@ public sealed class SignalingBroker
         }
     }
 
+    // ── WebSocket receive loop and message routing ─────────────────────────
     private async Task ReceiveLoopAsync(ClientSession sender, CancellationToken cancellationToken)
     {
         var buffer = new byte[8192];
@@ -191,6 +193,7 @@ public sealed class SignalingBroker
         }
     }
 
+    // ── Metrics and diagnostic history ─────────────────────────────────────
     private void CaptureProfileTelemetry(ClientSession sender, ClientSession target, JsonElement root, string type)
     {
         if (sender.Role == "publisher" && target.Role == "viewer")
@@ -342,6 +345,7 @@ public sealed class SignalingBroker
         return (publishers, viewers, _metricHistory.ToArray(), _eventHistory.ToArray());
     }
 
+    // ── Session cleanup and editor ownership transfer ─────────────────────
     private async Task DisconnectAsync(ClientSession session)
     {
         AddTraceEvent(session.DeviceId, session.Id, session.Role, "disconnected", session.Role + " desconectado.");
@@ -392,6 +396,7 @@ public sealed class SignalingBroker
         // Keep the semaphore alive: concurrent sends may still release it after disconnect.
     }
 
+    // ── Session lookup and protocol serialization ─────────────────────────
     private IEnumerable<ClientSession> GetViewers(Guid deviceId) =>
         _viewers.Values.Where(viewer => viewer.DeviceId == deviceId).ToArray();
 
@@ -412,6 +417,7 @@ public sealed class SignalingBroker
         _ => value.GetRawText()
     };
 
+    // ── Safe WebSocket send and close helpers ─────────────────────────────
     private static async Task SendAsync(ClientSession session, object payload, CancellationToken cancellationToken)
     {
         var bytes = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(payload));
@@ -443,6 +449,7 @@ public sealed class SignalingBroker
         catch (Exception ex) when (ex is WebSocketException or OperationCanceledException or ObjectDisposedException) { }
     }
 
+    // ── Internal connection state ──────────────────────────────────────────
     private sealed class ClientSession(string id, Guid deviceId, string role, WebSocket socket)
     {
         public string Id { get; } = id;
