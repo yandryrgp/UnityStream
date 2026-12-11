@@ -296,9 +296,7 @@
     const topViewViewport=document.getElementById("topViewViewport"),topViewToolbar=document.getElementById("topViewToolbar"),topViewView={panMode:false,drag:null,panelDrag:null};
     const isTopViewWorkspace=()=>document.body.classList.contains("viewer-map-active")||document.body.classList.contains("viewer-editor-active");
     const sendTopViewZoom=factor=>{if(topViewVisible&&topViewPanel.classList.contains("expanded")&&sceneControl?.readyState==="open")sendEditor({type:"topView.zoom",value:factor});};
-    document.getElementById("topViewZoomIn").addEventListener("click",()=>sendTopViewZoom(1/1.2));
     document.getElementById("topViewZoomOut").addEventListener("click",()=>sendTopViewZoom(1.2));
-    document.getElementById("topViewZoomReset").addEventListener("click",()=>{if(topViewVisible&&topViewPanel.classList.contains("expanded")&&sceneControl?.readyState==="open")sendEditor({type:"topView.reset"});});
     document.getElementById("topViewPanButton").addEventListener("click",()=>{if(document.body.classList.contains("viewer-map-active")||!topViewVisible||!topViewPanel.classList.contains("expanded"))return;topViewView.panMode=!topViewView.panMode;topViewPanel.classList.toggle("pan-mode",topViewView.panMode||document.body.classList.contains("viewer-map-active"));document.getElementById("topViewPanButton").classList.toggle("active",topViewView.panMode);});
     document.getElementById("topViewFullscreen").addEventListener("click",()=>{if(!topViewVisible)return;if(document.body.classList.contains("viewer-map-active"))activateMapCompactWorkspace();else activateMapWorkspace();});
     topViewToolbar.addEventListener("pointerdown",e=>{if(e.target.closest("button")||topViewPanel.classList.contains("expanded"))return;const r=topViewPanel.getBoundingClientRect();topViewView.panelDrag={x:e.clientX,y:e.clientY,left:r.left,top:r.top};topViewToolbar.setPointerCapture(e.pointerId);});
