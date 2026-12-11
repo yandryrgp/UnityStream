@@ -241,7 +241,6 @@ Funciones presentes en la interfaz:
 - Ajuste de imagen y pantalla completa.
 - Mensajes de espera, desconexión y cámara no disponible.
 - Grabación y reproducción local.
-- Capa de anotaciones.
 - Vista de planta y editor remoto cuando el servidor concede permiso.
 
 La interfaz utiliza CSS responsive y estilos diferenciados para PC, tablet y móvil.
@@ -254,11 +253,6 @@ La implementación solicita un tipo MIME MP4 y no guarda un archivo WebM renombr
 
 Los archivos se guardan en IndexedDB del navegador, con nombre basado en cliente, cámara y fecha. El usuario puede reproducirlos, descargarlos o eliminarlos desde el panel de grabaciones. No se envían al servidor.
 
-### 7.2 Anotaciones
-
-Las anotaciones se dibujan sobre un canvas local superpuesto al vídeo. Las herramientas presentes son dibujo libre, punto, flecha y rectángulo/zona.
-
-La colección vive en memoria dentro de la página. No se sincroniza con otros espectadores, no se guarda en el servidor y no se integra en el archivo multimedia grabado.
 
 ## 8. Dashboard y perfil
 
