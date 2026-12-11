@@ -1,5 +1,6 @@
 namespace UnityStream.Server.Models;
 
+/// <summary>Información de identificación, conexión y actividad de un dispositivo registrado.</summary>
 public class DeviceInfo
 {
     public Guid Id { get; set; }

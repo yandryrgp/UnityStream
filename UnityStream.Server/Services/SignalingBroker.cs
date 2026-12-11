@@ -7,8 +7,8 @@ using UnityStream.Server.Models;
 namespace UnityStream.Server.Services;
 
 /// <summary>
-/// Small LAN signaling relay. It forwards SDP and ICE messages only; media never
-/// passes through this server. One publisher is allowed per registered device.
+/// Servicio de señalización para la red local. Reenvía únicamente mensajes SDP e ICE;
+/// el vídeo y el audio no pasan por este servidor. Se admite un emisor por dispositivo registrado.
 /// </summary>
 public sealed class SignalingBroker
 {
@@ -22,7 +22,7 @@ public sealed class SignalingBroker
     private const int MaxMetricSamples = 5000;
     private const int MaxTraceEvents = 1000;
 
-    // ── Session registration and connection lifecycle ───────────────────────
+    // ── Registro de sesiones y ciclo de vida de las conexiones ────────────────
     private void AddTraceEvent(Guid deviceId, string connectionId, string role, string type, string details)
     {
         _eventHistory.Enqueue(new TraceEvent(DateTimeOffset.UtcNow, deviceId, connectionId, role, type, details));
@@ -114,7 +114,7 @@ public sealed class SignalingBroker
         }
     }
 
-    // ── WebSocket receive loop and message routing ─────────────────────────
+    // ── Recepción de WebSocket y enrutamiento de mensajes ────────────────────
     private async Task ReceiveLoopAsync(ClientSession sender, CancellationToken cancellationToken)
     {
         var buffer = new byte[8192];
@@ -193,7 +193,7 @@ public sealed class SignalingBroker
         }
     }
 
-    // ── Metrics and diagnostic history ─────────────────────────────────────
+    // ── Métricas e historial de diagnósticos ─────────────────────────────────
     private void CaptureProfileTelemetry(ClientSession sender, ClientSession target, JsonElement root, string type)
     {
         if (sender.Role == "publisher" && target.Role == "viewer")
@@ -345,7 +345,7 @@ public sealed class SignalingBroker
         return (publishers, viewers, _metricHistory.ToArray(), _eventHistory.ToArray());
     }
 
-    // ── Session cleanup and editor ownership transfer ─────────────────────
+    // ── Limpieza de sesiones y transferencia del control del editor ──────────
     private async Task DisconnectAsync(ClientSession session)
     {
         AddTraceEvent(session.DeviceId, session.Id, session.Role, "disconnected", session.Role + " desconectado.");
@@ -393,10 +393,10 @@ public sealed class SignalingBroker
         if (session.Socket.State is WebSocketState.Open or WebSocketState.CloseReceived)
             await CloseAsync(session.Socket, WebSocketCloseStatus.NormalClosure, "Disconnected", CancellationToken.None);
 
-        // Keep the semaphore alive: concurrent sends may still release it after disconnect.
+        // No liberar el semáforo aquí: los envíos concurrentes todavía podrían necesitar liberarlo al finalizar.
     }
 
-    // ── Session lookup and protocol serialization ─────────────────────────
+    // ── Búsqueda de sesiones y serialización del protocolo ──────────────────
     private IEnumerable<ClientSession> GetViewers(Guid deviceId) =>
         _viewers.Values.Where(viewer => viewer.DeviceId == deviceId).ToArray();
 
@@ -417,7 +417,7 @@ public sealed class SignalingBroker
         _ => value.GetRawText()
     };
 
-    // ── Safe WebSocket send and close helpers ─────────────────────────────
+    // ── Envío seguro y cierre de conexiones WebSocket ────────────────────────
     private static async Task SendAsync(ClientSession session, object payload, CancellationToken cancellationToken)
     {
         var bytes = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(payload));
@@ -449,7 +449,7 @@ public sealed class SignalingBroker
         catch (Exception ex) when (ex is WebSocketException or OperationCanceledException or ObjectDisposedException) { }
     }
 
-    // ── Internal connection state ──────────────────────────────────────────
+    // ── Estado interno de cada conexión ─────────────────────────────────────
     private sealed class ClientSession(string id, Guid deviceId, string role, WebSocket socket)
     {
         public string Id { get; } = id;

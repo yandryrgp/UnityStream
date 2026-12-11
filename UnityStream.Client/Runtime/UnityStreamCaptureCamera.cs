@@ -3,8 +3,8 @@ using UnityEngine;
 namespace UnityStream.Client
 {
     /// <summary>
-    /// Marks a camera dedicated to UnityStream capture.
-    /// Do not attach this component to the gameplay camera.
+    /// Identifica una cámara dedicada a la captura de UnityStream.
+    /// No se debe agregar este componente a la cámara principal del juego.
     /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(Camera))]

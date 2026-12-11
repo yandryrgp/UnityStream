@@ -1,3 +1,4 @@
+// Ventana individual de transmisión: conecta el visor de escritorio con un dispositivo remoto.
 using System.Windows;
 using System.Windows.Media;
 using Microsoft.Web.WebView2.Core;

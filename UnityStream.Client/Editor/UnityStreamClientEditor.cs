@@ -1,3 +1,4 @@
+// Inspector personalizado del componente cliente: organiza los parámetros de conexión y captura.
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;

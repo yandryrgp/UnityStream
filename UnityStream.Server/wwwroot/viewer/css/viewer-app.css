@@ -417,7 +417,7 @@ button {
     }
 }
 
-/* Panel de edición: jerarquía visual y controles consistentes */
+/* Panel de edición: jerarquía visual y controles consistentes. */
 .scene-editor{width:min(360px,calc(100% - 28px));padding:18px;max-height:calc(100% - 132px);border:1px solid #263d52;border-radius:16px;background:linear-gradient(155deg,#101d2cf5,#09121ff5);box-shadow:0 22px 70px #000b,0 0 0 1px #ffffff08 inset;backdrop-filter:blur(20px)}
 .editor-heading{align-items:flex-start;margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid #26394d}
 .editor-title-group{display:flex;flex-direction:column;gap:4px}
@@ -481,7 +481,7 @@ button {
 .scene-editor.collapsed>.editor-library,.scene-editor.collapsed>.editor-control-heading,.scene-editor.collapsed>.editor-tools,.scene-editor.collapsed>.viewer-scene-touch-controls,.scene-editor.collapsed>.editor-rotate,.scene-editor.collapsed>.scene-editor-status,.scene-editor.collapsed>.editor-help,.scene-editor.collapsed>.editor-mode-hint{display:none!important}
 @media(max-width:760px){.top-view-panel.expanded .scene-editor{top:44px!important;left:8px!important;width:min(320px,calc(100% - 16px));max-height:calc(100% - 52px)}.scene-editor.collapsed{width:220px!important;max-height:48px!important;min-height:46px}}
     
-/* Editor adaptable: prioriza que herramientas y modos permanezcan visibles. */
+/* Editor adaptable: prioriza que las herramientas y los modos permanezcan visibles. */
 .top-view-panel.expanded .scene-editor{
     display:none;
     position:absolute;

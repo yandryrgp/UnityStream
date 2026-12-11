@@ -1,7 +1,7 @@
 using UnityStream.Server.Models;
 using UnityStream.Server.Services;
 
-// ── Dependency injection and application setup ──────────────────────────
+// ── Configuración de servicios y arranque de la aplicación ───────────────
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddSingleton<DeviceRegistry>();
@@ -11,7 +11,7 @@ builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
 
-// ── Development-only API documentation ──────────────────────────────────
+// ── Documentación de la API disponible en desarrollo ─────────────────────
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
@@ -25,7 +25,7 @@ app.UseWebSockets(new WebSocketOptions
     KeepAliveInterval = TimeSpan.FromSeconds(25)
 });
 
-// ── Health and device registration API ──────────────────────────────────
+// ── Comprobación de estado y registro de dispositivos ────────────────────
 app.MapGet("/", () => Results.Ok(new
 {
     Application = "UnityStream.Server",
@@ -63,7 +63,7 @@ app.MapPost("/api/devices/{id:guid}/heartbeat",
 
 app.MapGet("/api/devices", (DeviceRegistry registry) => Results.Ok(registry.GetAll()));
 
-// ── Monitoring dashboard and profile endpoints ──────────────────────────
+// ── Panel de supervisión y endpoints de perfiles ─────────────────────────
 app.MapGet("/api/profile/metrics", (DeviceRegistry registry, SignalingBroker broker) =>
 {
     var snapshot = broker.GetProfileSnapshot();
@@ -81,7 +81,7 @@ app.MapGet("/api/profile/metrics", (DeviceRegistry registry, SignalingBroker bro
 app.MapGet("/profile", () => Results.Redirect("/profile/index.html"));
 
 // Abre directamente el visor de transmisión del cliente solicitado.
-// ── Viewer entry point and device administration ────────────────────────
+// ── Acceso al visor y administración de dispositivos ─────────────────────
 app.MapGet("/transmission/{deviceId:guid}", (Guid deviceId, DeviceRegistry registry) =>
 {
     if (!registry.GetAll().Any(device => device.Id == deviceId))
@@ -93,7 +93,7 @@ app.MapGet("/transmission/{deviceId:guid}", (Guid deviceId, DeviceRegistry regis
 app.MapDelete("/api/devices/{id:guid}", (Guid id, DeviceRegistry registry) =>
     registry.Remove(id) ? Results.NoContent() : Results.NotFound());
 
-// ── WebSocket signaling endpoint ───────────────────────────────────────
+// ── Endpoint de señalización mediante WebSocket ─────────────────────────
 app.MapGet("/ws/signaling", async (
     HttpContext context,
     DeviceRegistry registry,

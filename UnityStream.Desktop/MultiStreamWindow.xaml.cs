@@ -1,3 +1,4 @@
+// Ventana de visualización múltiple: administra las transmisiones abiertas en paralelo.
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;

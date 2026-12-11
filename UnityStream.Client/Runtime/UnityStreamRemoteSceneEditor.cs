@@ -5,8 +5,8 @@ using UnityEngine;
 namespace UnityStream.Client
 {
     /// <summary>
-    /// Allows an authorized UnityStream viewer to place, select and reposition
-    /// only the prefabs explicitly registered in this component.
+    /// Permite que un espectador autorizado de UnityStream coloque, seleccione y transforme
+    /// únicamente los prefabs registrados explícitamente en este componente.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class UnityStreamRemoteSceneEditor : MonoBehaviour
@@ -149,7 +149,7 @@ namespace UnityStream.Client
         [SerializeField, Range(5f, 30f)] private float overlayUpdatesPerSecond = 15f;
         private float _overlayUpdateElapsed;
 
-        // ── Runtime update and overlay synchronization ─────────────────────
+        // ── Actualización en ejecución y sincronización de superposiciones ──────
         private void Update()
         {
             UpdatePerspectivePreviewCamera();
@@ -168,15 +168,15 @@ namespace UnityStream.Client
                 if (!_objects.TryGetValue(selection.Value, out var selected) || selected.instance == null)
                     continue;
 
-                // Reproject the selected object's current world bounds through the
-                // viewer's active camera, so browser overlays follow camera movement,
-                // zoom and top-view panning even when the object itself is stationary.
+                // Proyectar nuevamente los límites actuales del objeto seleccionado mediante
+                // la cámara activa del espectador para que las superposiciones del navegador sigan
+                // el movimiento, el zoom y el desplazamiento de la vista en planta, aunque el objeto no se mueva.
                 SendResult(selection.Key, "object.overlay", true, string.Empty,
                     selected.id, selected.prefabId, selected.instance.transform.position);
             }
         }
 
-        // ── Auxiliary camera creation and configuration ────────────────────
+        // ── Creación y configuración de cámaras auxiliares ────────────────────
         private void Awake()
         {
             if (streamClient == null)
@@ -276,7 +276,7 @@ namespace UnityStream.Client
 
             _perspectivePreviewObjectId = selected.id;
         }
-        // ── Component lifecycle and viewer subscriptions ───────────────────
+        // ── Ciclo de vida del componente y suscripciones de espectadores ──────
         private void Start()
         {
             if (streamClient == null)
@@ -308,7 +308,7 @@ namespace UnityStream.Client
             streamClient.ViewerDisconnected -= OnViewerDisconnected;
         }
 
-        // ── Viewer lifecycle and editor permissions ────────────────────────
+        // ── Conexión de espectadores y permisos del editor ────────────────────
         private void OnViewerConnected(string viewerId)
         {
             if (!string.IsNullOrWhiteSpace(viewerId))
@@ -322,7 +322,7 @@ namespace UnityStream.Client
             _activeTopViewByViewer.Remove(viewerId);
         }
 
-        // ── Allowed prefab catalog and thumbnail generation ────────────────
+        // ── Catálogo de prefabs permitidos y generación de miniaturas ─────────
         private void RebuildPrefabCatalog()
         {
             _prefabs.Clear();
@@ -367,7 +367,7 @@ namespace UnityStream.Client
 
             var catalog = new PrefabList { items = items.ToArray() };
             var json = JsonUtility.ToJson(catalog);
-            // Keep the catalog below the common WebRTC DataChannel message-size limit.
+            // Mantener el catálogo por debajo del límite habitual de tamaño de mensaje del canal de datos WebRTC.
             for (var i = catalog.items.Length - 1; json.Length > 48000 && i >= 0; i--)
             {
                 if (string.IsNullOrEmpty(catalog.items[i].image))
@@ -384,7 +384,7 @@ namespace UnityStream.Client
             if (entry == null || entry.prefab == null)
                 return string.Empty;
 
-            // A manually assigned Sprite takes precedence over the generated preview.
+            // Si se asignó un Sprite manualmente, tendrá prioridad sobre la vista previa generada.
             if (entry.thumbnail != null)
                 return CreateThumbnailDataUrl(entry.thumbnail);
 
@@ -424,7 +424,7 @@ namespace UnityStream.Client
                 previewInstance.name = prefab.name + " (Preview)";
                 SetLayerRecursively(previewInstance, thumbnailLayer);
 
-                // Prevent preview copies from running gameplay logic or physics.
+                // Evitar que las copias de vista previa ejecuten lógica de juego o física.
                 foreach (var behaviour in previewInstance.GetComponentsInChildren<MonoBehaviour>(true))
                     behaviour.enabled = false;
                 foreach (var animator in previewInstance.GetComponentsInChildren<Animator>(true))
@@ -607,7 +607,7 @@ namespace UnityStream.Client
             }
         }
 
-        // ── Remote editor protocol and command dispatch ────────────────────
+        // ── Protocolo del editor remoto y distribución de comandos ────────────
         private void OnControlMessage(string viewerId, string json)
         {
             if (!editorEnabled || string.IsNullOrWhiteSpace(json) || json.Length > 4096)
@@ -680,7 +680,7 @@ namespace UnityStream.Client
             }
         }
 
-        // ── Top-view navigation and camera interaction ─────────────────────
+        // ── Navegación de la vista en planta e interacción con la cámara ──────
         private void ProjectSelectedObject(string viewerId, Command command)
         {
             _activeTopViewByViewer[viewerId] = command.topView;
@@ -701,8 +701,8 @@ namespace UnityStream.Client
                 if (_topViewFollowByViewer.TryGetValue(follow.Key, out var followEnabled) && !followEnabled)
                     continue;
 
-                // Follow the camera currently publishing the main view for this viewer,
-                // not the editor's selected prefab/object.
+                // Seguir la cámara que actualmente transmite la vista principal de este espectador,
+                // no la cámara asociada al prefab u objeto seleccionado en el editor.
                 var mainViewCamera = streamClient.GetViewerCamera(follow.Key);
                 if (mainViewCamera == null)
                     continue;
@@ -768,7 +768,7 @@ namespace UnityStream.Client
                 target.id, target.prefabId, position);
         }
 
-        // ── Scene object inventory and editor responses ────────────────────
+        // ── Inventario de objetos de escena y respuestas del editor ──────────
         private void SendCreatedObjects(string viewerId)
         {
             if (streamClient == null) return;
@@ -823,7 +823,7 @@ namespace UnityStream.Client
             return true;
         }
 
-        // ── Scene object placement and selection ──────────────────────────
+        // ── Colocación y selección de objetos en la escena ───────────────────
         private void PlaceObject(string viewerId, Command command)
         {
             _activeTopViewByViewer[viewerId] = command.topView;
@@ -893,7 +893,7 @@ namespace UnityStream.Client
             SendResult(viewerId, "object.selected", true, "Objeto seleccionado.", found.id, found.prefabId, found.instance.transform.position);
         }
 
-        // ── Object transformation: move, translate and rotate ──────────────
+        // ── Transformación de objetos: mover, trasladar y rotar ──────────────
         private void MoveSelectedObject(string viewerId, Command command)
         {
             if (string.IsNullOrWhiteSpace(command.axis))
@@ -1032,7 +1032,7 @@ namespace UnityStream.Client
                 selected.id, selected.prefabId, selected.instance.transform.position);
         }
 
-        // ── Projection helpers for browser-side object controls ────────────
+        // ── Proyección para los controles de objetos en el navegador ─────────
         private Camera GetActiveCamera(string viewerId)
         {
             return _activeTopViewByViewer.TryGetValue(viewerId, out var useTopView) && useTopView && _topViewCamera != null
@@ -1115,8 +1115,8 @@ namespace UnityStream.Client
                 response.screenTop = screenBounds.y;
                 response.screenWidth = screenBounds.z;
                 response.screenHeight = screenBounds.w;
-                // Anchor the floating actions to the rendered object's bounds center,
-                // rather than to the prefab root/pivot which may be far from its mesh.
+                // Anclar las acciones flotantes al centro de los límites visibles del objeto,
+                // en lugar de hacerlo al pivote raíz del prefab, que puede estar lejos de su malla.
                 response.screenX = screenBounds.x + screenBounds.z * 0.5f;
                 response.screenY = 1f - (screenBounds.y + screenBounds.w * 0.5f);
             }

@@ -1,3 +1,4 @@
+// Ventana de administración de UnityStream: facilita la configuración desde el editor de Unity.
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;

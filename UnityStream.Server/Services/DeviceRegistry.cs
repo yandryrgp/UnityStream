@@ -3,8 +3,8 @@ using UnityStream.Server.Models;
 namespace UnityStream.Server.Services;
 
 /// <summary>
-/// Thread-safe in-memory registry. Returned values are snapshots and are never mutated
-/// after being published, avoiding races on mutable objects inside a concurrent collection.
+/// Registro de dispositivos en memoria con acceso seguro entre hilos.
+/// Los métodos devuelven copias para evitar modificaciones compartidas y condiciones de carrera.
 /// </summary>
 public sealed class DeviceRegistry
 {

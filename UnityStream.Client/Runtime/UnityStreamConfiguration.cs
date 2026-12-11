@@ -6,8 +6,8 @@ using UnityEngine;
 namespace UnityStream.Client
 {
     /// <summary>
-    /// Reads and writes the UnityStream connection settings.
-    /// The package includes an INI example; persistentDataPath stores editable settings.
+    /// Lee y guarda los parámetros de conexión de UnityStream.
+    /// El paquete incluye un ejemplo INI; persistentDataPath conserva la configuración editable.
     /// </summary>
     internal static class UnityStreamConfiguration
     {

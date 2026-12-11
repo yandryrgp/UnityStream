@@ -1,3 +1,4 @@
+// Ventana principal de escritorio: administra dispositivos y coordina la navegación de la aplicación.
 using System.Collections.ObjectModel;
 using System.Net.Http;
 using System.Net.Http.Json;

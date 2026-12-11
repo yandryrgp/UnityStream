@@ -1,3 +1,4 @@
+// Generador de objetos y recursos de cámara utilizados por las herramientas del editor.
 using System.IO;
 using UnityEditor;
 using UnityEngine;

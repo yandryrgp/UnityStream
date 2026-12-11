@@ -1,5 +1,5 @@
 
-/* Experiencia tablet — controles persistentes y editor lateral */
+/* Experiencia en tablet: controles persistentes y editor lateral. */
 @media (min-width: 761px) and (max-width: 1180px) and (pointer: coarse) {
   :root { --tablet-nav-width:76px; --tablet-bottom:env(safe-area-inset-bottom,0px); }
   html, body { width:100%; height:100%; height:100dvh; overflow:hidden; overscroll-behavior:none; }
@@ -100,7 +100,7 @@
   .mobile-controls-toggle { display:none !important; }
 }
 
-/* Experiencia móvil táctil — Streaming Unity */
+/* Experiencia táctil en teléfonos: controles y navegación de UnityStream. */
 @media (max-width: 760px) {
   :root { --mobile-nav-height: 58px; --mobile-safe-bottom: env(safe-area-inset-bottom, 0px); }
   html, body { width:100%; height:100%; height:100dvh; overflow:hidden; overscroll-behavior:none; }
@@ -218,7 +218,7 @@
   .mobile-controls-toggle, .actions, .scene-editor { transition:none !important; }
 }
 
-/* Controles táctiles para transformar objetos desde tablet y teléfono */
+/* Controles táctiles para transformar objetos desde tablets y teléfonos. */
 .viewer-scene-touch-controls{display:none;margin:12px 0;padding:0;border:1px solid #2b455a;border-radius:12px;background:#0a1725;overflow:hidden}
 .viewer-scene-touch-controls summary{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px;color:#e6f1fa;font-size:11px;font-weight:800;cursor:pointer;list-style:none}
 .viewer-scene-touch-controls summary::-webkit-details-marker{display:none}

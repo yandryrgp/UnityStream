@@ -1,5 +1,6 @@
 namespace UnityStream.Server.Models;
 
+/// <summary>Datos enviados por un cliente al solicitar su registro en el servidor.</summary>
 public class RegisterDeviceRequest
 {
     public Guid DeviceId { get; set; }

@@ -2,7 +2,7 @@
  * Mantener aquí únicamente el comportamiento de la pantalla de transmisión.
  */
 (() => {
-    // ── Session state and DOM references ─────────────────────────────────
+    // ── Estado de sesión y referencias a elementos de la página ───────────
     const deviceId = new URLSearchParams(location.search).get("deviceId");
     let topViewAvailable = false;
     const pendingAuxiliaryTracks=new Map();
@@ -31,7 +31,7 @@
     let recordingObjectUrl=null;
     let recordingState="idle";
     
-    // ── Local recording storage (IndexedDB) ─────────────────────────────
+    // ── Almacenamiento local de grabaciones (IndexedDB) ───────────────────
     const openRecordingDb=()=>new Promise((resolve,reject)=>{
         const request=indexedDB.open("UnityStreamRecordings",1);
         request.onupgradeneeded=()=>{
@@ -171,7 +171,7 @@
         }
     };
     
-    // ── Recording lifecycle; keep the live video element untouched ──────
+    // ── Ciclo de grabación sin alterar el vídeo en directo ────────────────
     const setRecordingUi=(active)=>{
         recordToggle.classList.toggle("record-toggle-active",active);
         recordToggle.title=active?"Detener grabación":"Iniciar grabación";
@@ -291,7 +291,7 @@
         releaseRecordingCapture();
         if(recordingObjectUrl)URL.revokeObjectURL(recordingObjectUrl);
     });
-    // ── Top-view panel gestures, zoom and panning ────────────────────────
+    // ── Gestos, zoom y desplazamiento del panel de vista en planta ────────
     const topViewViewport=document.getElementById("topViewViewport"),topViewToolbar=document.getElementById("topViewToolbar"),topViewView={panMode:false,drag:null,panelDrag:null};
     const sendTopViewZoom=factor=>{if(viewerCanEdit&&topViewVisible&&topViewPanel.classList.contains("expanded")&&sceneControl?.readyState==="open")sendEditor({type:"topView.zoom",value:factor});};
     document.getElementById("topViewZoomIn").addEventListener("click",()=>sendTopViewZoom(1/1.2));
@@ -365,7 +365,7 @@
     topViewViewport.addEventListener("pointerup",stopTopGesture);
     topViewViewport.addEventListener("pointercancel",stopTopGesture);
     topViewViewport.addEventListener("lostpointercapture",stopTopGesture);
-    // ── Player status, playback and peer utilities ──────────────────────
+    // ── Estado del reproductor, reproducción y utilidades WebRTC ─────────
     const report = (text, state = "waiting") => {
         message.textContent = text; message.classList.toggle("hidden", state === "connected" || state === "success"); try { if (window.parent !== window) window.parent.postMessage({ type: "unitystream:viewer-status", state, message: text }, location.origin); } catch { }
         connection.className = "live " + (state === "connected" ? "connected" : state === "error" ? "error" : "");
@@ -390,7 +390,7 @@
         sceneControl = null; setEditorEnabled(false);
         pendingIce = []; video.srcObject = null; pendingAuxiliaryTracks.clear();topViewTrackMid=-1;previewTrackMid=-1; video.classList.remove("camera-unavailable");mainVideoPausedForTopView=false;mainVideoPauseSignalSent=false; topViewVideo.srcObject = null; previewVideo.srcObject = null;previewAvailable=false;previewVisible=false;previewPanel.classList.remove("visible");topViewPanel.classList.remove("visible","expanded");topViewVisible=false; receivedVideoTracks = 0; lastNetworkLost = null; lastNetworkReceived = null; lastNetworkReport = 0;
     };
-    // ── Auxiliary WebRTC tracks (top view and perspective preview) ──────
+    // ── Pistas WebRTC auxiliares (vista en planta y vista previa) ────────
     const attachAuxiliaryTrack=(mid,stream)=>{
         const track=stream?.getVideoTracks?.()[0];if(!track)return false;
         if(Number(mid)===topViewTrackMid&&topViewTrackMid>=0){
@@ -410,7 +410,7 @@
     };
     const classifyPendingAuxiliaryTracks=()=>{for(const [mid,stream] of [...pendingAuxiliaryTracks])if(attachAuxiliaryTrack(mid,stream))pendingAuxiliaryTracks.delete(mid);};
     const flushIce = async () => { if (!peer?.remoteDescription) return; for (const candidate of pendingIce.splice(0)) await peer.addIceCandidate(candidate); };
-    // ── Remote scene editor state and DataChannel helpers ───────────────
+    // ── Estado del editor remoto y utilidades del canal de datos ─────────
     const editorPanel = document.getElementById("sceneEditor"), prefabList = document.getElementById("prefabList"), editorStatus = document.getElementById("editorStatus"), selectionHighlight = document.getElementById("selectionHighlight");
     const createdObjectsList = document.getElementById("createdObjectsList"), createdObjectsCount = document.getElementById("createdObjectsCount");
     let selectedPrefabId = ""; let selectedObjectScreen = null; const transformGizmo = document.getElementById("transformGizmo");
@@ -503,7 +503,7 @@
     editorButtons[0].addEventListener("click", () => { setEditorMode("place"); }); editorButtons[1].addEventListener("click", () => { setEditorMode("select"); });
     document.getElementById("objectMoveAction").addEventListener("click",()=>setEditorMode("move"));
     document.getElementById("objectRotateAction").addEventListener("click",()=>setEditorMode("rotate"));
-    // ── Confirmation dialog and touch transformation controls ──────────
+    // ── Diálogo de confirmación y controles táctiles de transformación ──
     const deleteConfirmModal=document.getElementById("deleteConfirmModal");
     const deleteConfirmCancel=document.getElementById("deleteConfirmCancel");
     const deleteConfirmAccept=document.getElementById("deleteConfirmAccept");
@@ -525,7 +525,7 @@
         ["pointerup","pointercancel","lostpointercapture"].forEach(name=>button.addEventListener(name,stop));
         button.addEventListener("contextmenu",event=>event.preventDefault());
     });
-    // ── Video coordinate mapping and selection overlays ─────────────────
+    // ── Conversión de coordenadas de vídeo y resaltado de selección ──────
     let sceneZoom=1; const applySceneZoom=()=>{video.style.transform=`scale(${sceneZoom})`;}; const getVideoContentRect = (target=video) => { const host=target===topViewVideo?topViewViewport:target,r=host.getBoundingClientRect(); if(!target.videoWidth||!target.videoHeight)return null; const targetFit=target===video?fitMode:"contain"; const scale=(targetFit==="cover"?Math.max:Math.min)(r.width/target.videoWidth,r.height/target.videoHeight),baseW=target.videoWidth*scale,baseH=target.videoHeight*scale,z=target===video?sceneZoom:1,w=baseW*z,h=baseH*z; return {left:r.left+(r.width-w)/2,top:r.top+(r.height-h)/2,width:w,height:h}; };
     let gizmoViewTarget=video;
     const setGizmoView = topView => { gizmoViewTarget=topView?topViewVideo:video; const host=topView?topViewViewport:player; if(transformGizmo.parentElement!==host)host.appendChild(transformGizmo); if(selectionHighlight.parentElement!==host)host.appendChild(selectionHighlight); };
@@ -536,7 +536,7 @@
     prefabToggle.addEventListener("click", () => { const collapsed = editorLibrary.classList.toggle("collapsed"); prefabToggle.setAttribute("aria-expanded", String(!collapsed)); });
     const hideEditorOverlays = () => { transformGizmo.hidden = true; selectionHighlight.hidden = true; };
     const setEditorPanelVisible = open => { const visible=!!open&&viewerCanEdit&&editorReady&&topViewVisible&&topViewPanel.classList.contains("expanded"); editorPanel.classList.toggle("visible",visible); if(editorReady){sendEditor({type:"editor.view",topView:visible});sendEditor({type:"topView.follow",enabled:topViewVisible&&!topViewPanel.classList.contains("expanded")});} if(visible){setEditorMode(editorMode);setPreviewReceiving(!!selectedObjectScreen);}else{hideEditorOverlays();setPreviewReceiving(false);} };
-    // ── Independent receive/pause controls for each video track ─────────
+    // ── Controles independientes de recepción y pausa por pista de vídeo ─
     let mainVideoPausedForTopView = false;
     let mainVideoPauseSignalSent = false;
     const setMainVideoReceiving = active => {
@@ -607,7 +607,7 @@
     document.getElementById("navEditor").addEventListener("click",()=>{if(!viewerCanEdit||!topViewAvailable||!topViewVideo.srcObject)return;document.body.classList.remove("mobile-controls-open");mobileControlsToggle.setAttribute("aria-expanded","false");mobileControlsToggle.querySelector("span").textContent="Controles";if(!topViewVisible){topViewVisible=true;topViewPanel.classList.add("visible","expanded");}else{topViewPanel.classList.add("visible","expanded");}document.getElementById("topViewFullscreen").textContent="⤢";const navTopView=document.getElementById("navTopView");navTopView.classList.add("active");navTopView.setAttribute("aria-pressed","true");document.getElementById("navEditor").classList.add("active");document.getElementById("navEditor").setAttribute("aria-pressed","true");setMainVideoReceiving(false);setTopViewReceiving(true);setEditorPanelVisible(true);setEditorMode("place");setPreviewReceiving(!!selectedObjectScreen);});
     document.getElementById("editorToggle").addEventListener("click", () => setEditorPanelVisible(!editorPanel.classList.contains("visible")));
     const editorCollapseButton=document.getElementById("editorClose");editorCollapseButton.textContent="−";editorCollapseButton.setAttribute("aria-label","Contraer editor");editorCollapseButton.setAttribute("aria-expanded","true");editorCollapseButton.addEventListener("click",()=>{const collapsed=editorPanel.classList.toggle("collapsed");editorCollapseButton.textContent=collapsed?"+":"−";editorCollapseButton.setAttribute("aria-label",collapsed?"Expandir editor":"Contraer editor");editorCollapseButton.setAttribute("aria-expanded",String(!collapsed));});
-    // ── Pointer and keyboard input for remote scene editing ─────────────
+    // ── Entrada de ratón y teclado para editar la escena remotamente ─────
     const videoPoint = (event,target=video) => { const content=getVideoContentRect(target); if(!content)return null; const x=(event.clientX-content.left)/content.width,y=1-(event.clientY-content.top)/content.height; return x<0||x>1||y<0||y>1?null:{x,y}; };
     const handleEditorSurfaceClick = (event,target,topView) => { if(!topView||!topViewVisible||!topViewPanel.classList.contains("expanded")||topViewView.panMode||!sceneControl||sceneControl.readyState!=="open"||!editorPanel.classList.contains("visible"))return; setGizmoView(true); const p=videoPoint(event,target); if(!p){setEditorStatus("Pulsa dentro de la imagen.","error");return;} if(editorMode==="place"){if(!selectedPrefabId){setEditorStatus("Selecciona un prefab de la biblioteca antes de colocarlo.", "error");return;}sendEditor({type:"object.place",prefabId:selectedPrefabId,x:p.x,y:p.y,topView});}else if(editorMode==="select")sendEditor({type:"object.select",x:p.x,y:p.y,topView});else if(topView&&editorMode==="move")sendEditor({type:"object.move",x:p.x,y:p.y,topView:true}); };
     video.addEventListener("click", event => { /* La transmisión principal es sólo visualización. */ });
@@ -637,7 +637,7 @@
         if(editorMode==="move"&&moveKeys[key]){e.preventDefault();sendEditor({type:"object.translate",axis:moveKeys[key][0],value:moveKeys[key][1]});}
         else if(editorMode==="rotate"&&rotateKeys[key]){e.preventDefault();sendEditor({type:"object.rotate",axis:rotateKeys[key][0],degrees:rotateKeys[key][1],keyboardStep:true});}
     });
-    // ── WebRTC peer creation and incoming media tracks ──────────────────
+    // ── Creación de conexiones WebRTC y recepción de pistas multimedia ──
     const createPeer = () => {
         closePeer(); peer = new RTCPeerConnection({ iceServers: [] });
         peer.ondatachannel = event => {
@@ -695,7 +695,7 @@
             if (peer && peer.iceConnectionState === "failed") report("No se pudo establecer la conexión de medios.", "error");
         };
     };
-    // ── Viewer identity and connection statistics ───────────────────────
+    // ── Identidad del espectador y estadísticas de conexión ─────────────
     const getClientName = () => {
         const name = document.getElementById("clientInfo").textContent.trim();
     
@@ -765,7 +765,7 @@
         send({ type: "set_quality", targetId: publisherId, quality: qualitySelect.value });
     });
     document.getElementById("statsButton").addEventListener("click", () => statsPanel.classList.toggle("visible"));
-    // ── Responsive controls and mobile navigation ───────────────────────
+    // ── Controles adaptables y navegación en dispositivos móviles ───────
     const mobileControlsToggle=document.getElementById("mobileControlsToggle");
     mobileControlsToggle.addEventListener("click",()=>{const opened=document.body.classList.toggle("mobile-controls-open");mobileControlsToggle.setAttribute("aria-expanded",String(opened));mobileControlsToggle.querySelector("span").textContent=opened?"Cerrar":"Controles";});
     document.getElementById("navTransmission").addEventListener("click",()=>{document.body.classList.remove("mobile-controls-open");mobileControlsToggle.setAttribute("aria-expanded","false");mobileControlsToggle.querySelector("span").textContent="Controles";});
@@ -809,7 +809,7 @@
     });
     document.addEventListener("fullscreenchange", () => { if (window.parent === window) { fullscreenButton.title = document.fullscreenElement ? "Restaurar" : "Ampliar"; fullscreenButton.setAttribute("aria-label", fullscreenButton.title); } });
     if (!deviceId) { report("Error: falta el identificador del dispositivo.", "error"); return; }
-    // ── WebSocket signaling, reconnection and message dispatch ──────────
+    // ── Señalización WebSocket, reconexión y distribución de mensajes ────
     const scheme = location.protocol === "https:" ? "wss:" : "ws:";
     let reconnectTimer = null, reconnectAttempts = 0, manualClose = false;
     const connectSignaling = () => {

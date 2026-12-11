@@ -15,8 +15,8 @@ using UnityEngine.Networking;
 namespace UnityStream.Client
 {
     /// <summary>
-    /// Registers this Unity project and publishes selectable cameras to UnityStream viewers.
-    /// Each viewer has an independent peer connection and may select a different camera.
+    /// Registra este proyecto de Unity y publica las cámaras disponibles para los espectadores de UnityStream.
+    /// Cada espectador mantiene una conexión independiente y puede seleccionar una cámara distinta.
     /// </summary>
     public enum UnityStreamConnectionState { Stopped, Connecting, Connected, Reconnecting, Error }
 
@@ -118,7 +118,7 @@ namespace UnityStream.Client
             Quality
         }
 
-        // ── Inspector validation and runtime state ───────────────────────────
+        // ── Validación del Inspector y estado en ejecución ──────────────────────
         private void OnValidate()
         {
             width = Mathf.Clamp(width, 320, 1920);
@@ -189,7 +189,7 @@ namespace UnityStream.Client
         private float _nextCameraRetryAt;
         private float _nextCameraDiagnosticAt;
 
-        // ── Public status and remote-control API ────────────────────────────
+        // ── Estado público y API de control remoto ──────────────────────────────
         private void SetConnectionState(UnityStreamConnectionState state)
         {
             if (ConnectionState == state) return;
@@ -235,7 +235,7 @@ namespace UnityStream.Client
             }
         }
 
-        // ── Camera catalog and viewer camera selection ──────────────────────
+        // ── Catálogo de cámaras y selección desde el visor ──────────────────────
         public bool RegisterCamera(Camera camera, string displayName = null)
         {
             if (!IsDedicatedCaptureCamera(camera) || IsSpecialCamera(camera) || availableCameras.Contains(camera)) return false;
@@ -396,7 +396,7 @@ namespace UnityStream.Client
             }
         }
 
-        // ── Unity lifecycle and server registration ────────────────────────
+        // ── Ciclo de vida de Unity y registro en el servidor ────────────────────
         private void Start()
         {
             Diagnostic -= LogDiagnosticToUnityConsole;
@@ -606,7 +606,7 @@ namespace UnityStream.Client
             _frameTimeSamples = 0;
         }
 
-        // ── Incoming signaling and viewer commands ────────────────────────
+        // ── Señalización entrante y comandos del visor ──────────────────────────
         private void HandleSignal(SignalMessage message)
         {
             switch (message.type)
@@ -716,7 +716,7 @@ namespace UnityStream.Client
                 case "network_quality":
                     if (!string.IsNullOrWhiteSpace(message.from) && _peers.TryGetValue(message.from, out var networkPeer))
                     {
-                        // Ignore invalid samples and use hysteresis to avoid bitrate oscillation.
+                        // Ignorar muestras no válidas y aplicar histéresis para evitar cambios bruscos de bitrate.
                         if (float.IsNaN(message.lossPercent) || float.IsInfinity(message.lossPercent) ||
                             float.IsNaN(message.rttMs) || float.IsInfinity(message.rttMs) ||
                             message.lossPercent < 0f || message.rttMs < 0f)
@@ -774,7 +774,7 @@ namespace UnityStream.Client
             }
         }
 
-        // ── Shared camera capture lifecycle ────────────────────────────────
+        // ── Ciclo de vida compartido de las capturas de cámara ──────────────────
         private CameraCapture AcquireCamera(Camera camera)
         {
             if (!IsCameraEnabled(camera))
@@ -856,7 +856,7 @@ namespace UnityStream.Client
             !camera.CompareTag("MainCamera") &&
             camera.GetComponent<AudioListener>() == null;
 
-        // ── Camera availability and capture configuration ──────────────────
+        // ── Disponibilidad de cámaras y configuración de captura ────────────────
         private void RefreshAvailableCaptureCameras()
         {
             if (availableCameras == null) availableCameras = new List<Camera>();
@@ -867,8 +867,8 @@ namespace UnityStream.Client
             cameraConfigurations.RemoveAll(config => config == null || IsSpecialCamera(config.camera));
             if (IsSpecialCamera(defaultCamera)) defaultCamera = null;
 
-            // Discover marked capture cameras even when their GameObjects are initially inactive.
-            // Ordinary gameplay cameras are never added to this catalog.
+            // Detectar cámaras marcadas para captura aunque sus objetos estén inicialmente inactivos.
+            // Las cámaras normales de juego nunca se agregan a este catálogo.
             var captureMarkers = FindObjectsOfType<UnityStreamCaptureCamera>(true);
             foreach (var marker in captureMarkers)
             {
@@ -979,8 +979,8 @@ namespace UnityStream.Client
 
         private bool IsCameraEnabled(Camera camera)
         {
-            // Capture cameras are intentionally disabled while idle. Their Camera component
-            // is enabled only while a WebRTC capture is actively acquired.
+            // Las cámaras de captura permanecen desactivadas cuando no se utilizan. Su componente Camera
+            // solo se activa mientras una captura WebRTC las tiene reservadas.
             if (!IsDedicatedCaptureCamera(camera) || !camera.gameObject.activeInHierarchy) return false;
             var config = cameraConfigurations.Find(x => x != null && x.camera == camera);
             return config == null || config.enabled;
@@ -1036,7 +1036,7 @@ namespace UnityStream.Client
             });
         }
 
-        // ── Auxiliary camera stream controls ───────────────────────────────
+        // ── Controles de las transmisiones de cámaras auxiliares ────────────────
         private bool PauseTopView(PeerSession session)
         {
             if (session == null || session.TopViewPaused || session.IsPaused) return true;
@@ -1277,7 +1277,7 @@ namespace UnityStream.Client
             }
         }
 
-        // ── Per-viewer media stream selection ───────────────────────────────
+        // ── Selección de transmisión multimedia por espectador ─────────────────
         private bool SelectCameraForViewer(PeerSession session, string cameraId)
         {
             var camera = ResolveCamera(cameraId);
@@ -1336,7 +1336,7 @@ namespace UnityStream.Client
             }
         }
 
-        // ── WebRTC peer negotiation ────────────────────────────────────────
+        // ── Negociación de conexiones WebRTC ────────────────────────────────────
         private IEnumerator CreateOffer(string viewerId, int recoveryAttempts = 0, bool canEdit = false)
         {
             if (_peers.ContainsKey(viewerId) || !_pendingViewerOffers.Add(viewerId))
@@ -1479,8 +1479,8 @@ namespace UnityStream.Client
                         "; coincide con planta=" + (secondaryPreviewCamera == secondaryTopViewCamera) + ".");
                 }
 
-                // Synchronize WebRTC video frames with the Unity application loop
-                // after ICE connects, avoiding unnecessary frame queueing/latency.
+                // Sincronizar los fotogramas de vídeo WebRTC con el ciclo de actualización de Unity
+                // después de conectar ICE para evitar colas de fotogramas y latencia innecesarias.
                 peer.OnIceConnectionChange = state =>
                 {
                     if (state == RTCIceConnectionState.Connected || state == RTCIceConnectionState.Completed)
@@ -1517,7 +1517,7 @@ namespace UnityStream.Client
                 yield break;
             }
 
-            // Unity coroutines cannot yield inside a try block that has a catch clause.
+            // Las corrutinas de Unity no pueden ejecutar yield dentro de un bloque try que tenga catch.
             yield return offerOperation;
 
             if (!IsCurrentPeer(viewerId, session))
@@ -1572,7 +1572,7 @@ namespace UnityStream.Client
                 ". Active viewers: " + _peers.Count);
         }
 
-        // ── Adaptive streaming quality and network recovery ────────────────
+        // ── Calidad adaptativa de transmisión y recuperación de red ────────────
         private void ApplyStreamingProfile(RTCRtpSender sender, string viewerId, StreamingProfile? requestedProfile = null)
         {
             if (sender == null)
@@ -1598,8 +1598,8 @@ namespace UnityStream.Client
                     break;
 
                 default:
-                    // Performance: 720p capture, 30 FPS target and a conservative
-                    // per-viewer bitrate ceiling to limit CPU/network pressure.
+                    // Rendimiento: captura a 720p, objetivo de 30 FPS y un límite de bitrate conservador
+                    // por espectador para reducir la carga de CPU y de red.
                     maxBitrate = 1500000;
                     break;
             }
@@ -1614,8 +1614,8 @@ namespace UnityStream.Client
                     return;
                 }
 
-                // Unity.WebRTC 3.0 exposes these fields on RTCRtpEncodingParameters.
-                // Bitrate is expressed in bits per second.
+                // Unity.WebRTC 3.0 expone estos campos en RTCRtpEncodingParameters.
+                // El bitrate se expresa en bits por segundo.
                 var effectiveScale = Mathf.Clamp01(_adaptiveBitrateScale * GetNetworkScale(viewerId));
                 maxBitrate = (ulong)(maxBitrate * effectiveScale);
                 maxFramerate = (uint)Mathf.Max(5f, Mathf.RoundToInt(maxFramerate * effectiveScale));
@@ -1636,8 +1636,8 @@ namespace UnityStream.Client
             }
             catch (Exception ex)
             {
-                // Keep the peer alive if a platform/codec does not support changing
-                // sender parameters; WebRTC will continue with its negotiated defaults.
+                // Mantener activa la conexión si la plataforma o el códec no permiten modificar
+                // los parámetros del emisor; WebRTC continuará usando los valores negociados.
                 Debug.LogWarning("[UnityStream] Sender profile unavailable for " +
                     viewerId + ". Using WebRTC defaults. " + ex.Message);
             }
@@ -1675,7 +1675,7 @@ namespace UnityStream.Client
         private bool IsCurrentPeer(string viewerId, PeerSession session) =>
             _peers.TryGetValue(viewerId, out var current) && ReferenceEquals(current, session);
 
-        // ── SDP/ICE processing and peer teardown ───────────────────────────
+        // ── Procesamiento SDP/ICE y cierre de conexiones entre pares ────────────
         private IEnumerator ApplyAnswer(PeerSession session, string sdp)
         {
             if (session == null || session.Peer == null || string.IsNullOrWhiteSpace(sdp))
@@ -1786,7 +1786,7 @@ namespace UnityStream.Client
             _cameraCaptures.Clear();
         }
 
-        // ── WebSocket signaling transport ──────────────────────────────────
+        // ── Transporte de señalización mediante WebSocket ──────────────────────
         private async Task ReceiveLoopAsync(ClientWebSocket socket, CancellationToken cancellationToken)
         {
             var buffer = new byte[8192];
@@ -1859,7 +1859,7 @@ namespace UnityStream.Client
             Debug.Log("[UnityStream][DIAGNÓSTICO] " + message);
         }
 
-        // ── Unity shutdown and resource cleanup ────────────────────────────
+        // ── Cierre de Unity y liberación de recursos ────────────────────────────
         private void OnDestroy()
         {
             Diagnostic -= LogDiagnosticToUnityConsole;
@@ -1887,7 +1887,7 @@ namespace UnityStream.Client
             // execute its finally block and release it after this component is destroyed.
         }
 
-        // ── Signaling DTOs and per-viewer runtime state ─────────────────────
+        // ── Modelos de señalización y estado por espectador ────────────────────
         private sealed class RemoteControlPacket
         {
             public string ViewerId { get; }
