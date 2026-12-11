@@ -288,3 +288,29 @@
     touch-action: manipulation;
   }
 }
+
+
+/* BLUE HYBRID — anular el antiguo posicionamiento fijo del menú en tablets. */
+@media (min-width:761px) and (max-width:1180px) and (pointer:coarse){
+  body{display:flex!important;flex-direction:row!important;align-items:stretch!important}
+  .viewer-navigation{
+    position:relative!important;inset:auto!important;flex:0 0 var(--viewer-nav-expanded,224px)!important;
+    width:var(--viewer-nav-expanded,224px)!important;height:100%!important;min-height:0;
+    flex-direction:column!important;align-items:stretch!important;padding:16px 12px!important;
+    border-top:0!important;border-right:1px solid #263b56!important
+  }
+  .viewer-brand{display:flex!important;min-height:58px;flex-direction:row!important;align-items:center!important}
+  .viewer-nav-spacer,.viewer-nav-footer{display:block!important}
+  .viewer-nav-item{min-height:52px!important;max-width:none!important;flex:0 0 auto!important;flex-direction:row!important;justify-content:flex-start!important;gap:13px!important;padding:10px 13px!important}
+  .viewer-nav-label{font-size:11px!important}
+  .viewer-nav-collapse{display:flex!important}
+  .player{flex:1 1 0!important;width:auto!important;height:100%!important;margin:0!important;min-width:0}
+  body.viewer-nav-collapsed .viewer-navigation{flex-basis:var(--viewer-nav-collapsed,76px)!important;width:var(--viewer-nav-collapsed,76px)!important;padding-inline:8px!important}
+  body.viewer-nav-collapsed .viewer-brand{flex-direction:column!important;justify-content:center!important}
+  body.viewer-nav-collapsed .viewer-brand-name,body.viewer-nav-collapsed .viewer-nav-label,body.viewer-nav-collapsed .viewer-nav-footer,body.viewer-nav-collapsed .viewer-nav-collapse-label{display:none!important}
+  body.viewer-nav-collapsed .viewer-nav-item{justify-content:center!important;padding:9px 4px!important}
+}
+@media (min-width:761px) and (max-width:1180px) and (pointer:coarse) and (orientation:portrait){
+  .viewer-navigation{inset:auto!important;width:var(--viewer-nav-expanded,224px)!important;height:100%!important}
+  .player{width:auto!important;height:100%!important;margin:0!important}
+}
