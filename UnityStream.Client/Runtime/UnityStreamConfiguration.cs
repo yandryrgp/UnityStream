@@ -6,8 +6,8 @@ using UnityEngine;
 namespace UnityStream.Client
 {
     /// <summary>
-    /// Lee y guarda los parámetros de conexión de UnityStream.
-    /// El paquete incluye un ejemplo INI; persistentDataPath conserva la configuración editable.
+    /// Lee y guarda los parámetros locales de conexión de UnityStream.
+    /// El archivo config.ini se almacena en Resources/Config dentro de la ruta de datos de Unity.
     /// </summary>
     internal static class UnityStreamConfiguration
     {
@@ -19,14 +19,20 @@ namespace UnityStream.Client
         private static string ConfigPath =>
             Path.Combine(ConfigDirectory, "config.ini");
 
+        /// <summary>Contiene los valores de conexión cargados para el cliente.</summary>
         internal sealed class Settings
         {
             public string ServerUrl;
             public string ClientName;
         }
 
-        // ── Load and persist local client configuration ────────────────────────
-    public static Settings Load(string defaultServerUrl, string defaultClientName)
+        /// <summary>
+        /// Carga la configuración desde config.ini. Si el archivo no existe, crea uno con los valores predeterminados.
+        /// </summary>
+        /// <param name="defaultServerUrl">URL del servidor utilizada cuando no hay un valor guardado.</param>
+        /// <param name="defaultClientName">Nombre del cliente utilizado cuando no hay un valor guardado.</param>
+        /// <returns>Configuración resultante, con la URL normalizada.</returns>
+        public static Settings Load(string defaultServerUrl, string defaultClientName)
         {
             EnsureConfigFile(defaultServerUrl, defaultClientName);
 
@@ -71,6 +77,9 @@ namespace UnityStream.Client
             return settings;
         }
 
+        /// <summary>Guarda la URL del servidor y el nombre visible del cliente en config.ini.</summary>
+        /// <param name="serverUrl">URL base del servidor.</param>
+        /// <param name="clientName">Nombre visible del cliente.</param>
         public static void Save(string serverUrl, string clientName)
         {
             try
@@ -96,8 +105,8 @@ namespace UnityStream.Client
             }
         }
 
-        // ── Configuration file creation and normalization ─────────────────────
-    private static void EnsureConfigFile(string defaultServerUrl, string defaultClientName)
+        // Crea el archivo inicial solo cuando todavía no existe.
+        private static void EnsureConfigFile(string defaultServerUrl, string defaultClientName)
         {
             if (File.Exists(ConfigPath))
                 return;
@@ -126,6 +135,7 @@ namespace UnityStream.Client
             }
         }
 
+        /// <summary>Elimina espacios exteriores y la barra final de una URL.</summary>
         private static string NormalizeUrl(string value)
         {
             return (value ?? string.Empty).Trim().TrimEnd('/');
