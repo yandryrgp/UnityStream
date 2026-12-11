@@ -875,3 +875,36 @@ body.viewer-multi-grid #fullscreenButton .action-icon{
   padding:0!important;
   align-self:center!important;
 }
+
+/* En mosaicos embebidos, el reproductor debe ocupar TODO el iframe.
+   Evita que el margen reservado al menú lateral desplace y recorte el fullscreen. */
+body.viewer-multi-grid{
+  display:block!important;
+  position:relative!important;
+  width:100%!important;
+  height:100%!important;
+  overflow:hidden!important;
+}
+body.viewer-multi-grid > #viewerNavigation{
+  display:none!important;
+}
+body.viewer-multi-grid > main#player.player{
+  position:absolute!important;
+  inset:0!important;
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  min-width:0!important;
+  min-height:0!important;
+  max-width:none!important;
+  margin:0!important;
+  overflow:hidden!important;
+}
+body.viewer-multi-grid .bottom{
+  position:absolute!important;
+  right:8px!important;
+  bottom:8px!important;
+  left:auto!important;
+  top:auto!important;
+  transform:none!important;
+}
