@@ -3,25 +3,25 @@
 **Producto:** UnityStream  
 **Versión del código inspeccionado:** 0.12.0  
 **Fecha de referencia:** 10 de diciembre de 2026  
-**Rama auditada:** \`feature/remote-scene-placement\`  
-**Commit auditado:** \`e6ac4088bbe014137cd11daa8157b5b90fbe0969\`
+**Rama auditada:** `feature/remote-scene-placement`  
+**Commit auditado:** `e6ac4088bbe014137cd11daa8157b5b90fbe0969`
 
-> Este documento describe el código de la rama indicada. No debe interpretarse como descripción de \`master\`: al momento de la auditoría, \`master\` y \`v1.0-stable\` apuntaban al commit \`12ebfeaca249f9003c2815bcfb7417c266825f89\`, mientras que la rama auditada estaba 248 commits por delante.
+> Este documento describe el código de la rama indicada. No debe interpretarse como descripción de `master`: al momento de la auditoría, `master` y `v1.0-stable` apuntaban al commit `12ebfeaca249f9003c2815bcfb7417c266825f89`, mientras que la rama auditada estaba 248 commits por delante.
 
 ## 1. Alcance
 
 Se documentan los componentes y recursos siguientes:
 
-- \`UnityStream.Server\`
-- \`UnityStream.Client\`
-- \`UnityStream.WinForms\`
+- `UnityStream.Server`
+- `UnityStream.Client`
+- `UnityStream.WinForms`
 - Centro de monitoreo web.
 - Visor WebRTC.
 - Perfil de transmisión.
 - Editor remoto de escena.
 - Documentación y configuración asociadas.
 
-Quedan fuera del alcance documental los proyectos \`UnityStream.Desktop\`, \`UnityStream.Example.WinForms\` y \`UnityStream.Shared\`. No se describen sus interfaces ni sus implementaciones internas.
+Quedan fuera del alcance documental los proyectos `UnityStream.Desktop`, `UnityStream.Example.WinForms` y `UnityStream.Shared`. No se describen sus interfaces ni sus implementaciones internas.
 
 ## 2. Resumen de arquitectura
 
@@ -64,23 +64,23 @@ El servidor no recibe, decodifica, almacena ni retransmite el flujo multimedia.
 | WebView2 | Renderizado del visor en UnityStream.WinForms. |
 | IndexedDB | Almacenamiento local de grabaciones del navegador. |
 
-El paquete UPM \`com.yandryrgp.unitystream-client\` declara la versión 0.12.0, Unity 6000.0 y la dependencia \`com.unity.webrtc 3.0.0\`. El README del repositorio advierte que Unity WebRTC 3.0.0 está deprecated; su compatibilidad debe validarse antes de una distribución de producción.
+El paquete UPM `com.yandryrgp.unitystream-client` declara la versión 0.12.0, Unity 6000.0 y la dependencia `com.unity.webrtc 3.0.0`. El README del repositorio advierte que Unity WebRTC 3.0.0 está deprecated; su compatibilidad debe validarse antes de una distribución de producción.
 
 ## 4. Servidor
 
 ### 4.1 Registro de dispositivos
 
-El servicio \`DeviceRegistry\` mantiene un diccionario protegido por bloqueo. Los datos no se guardan en una base de datos.
+El servicio `DeviceRegistry` mantiene un diccionario protegido por bloqueo. Los datos no se guardan en una base de datos.
 
 Modelo principal:
 
-- \`Id\`: GUID del dispositivo.
-- \`Name\`: nombre visible.
-- \`ApplicationVersion\`: versión de la aplicación emisora.
-- \`IpAddress\`: dirección observada por el servidor.
-- \`Status\`: Online u Offline.
-- \`RegisteredAt\`: fecha de registro inicial.
-- \`LastSeenUtc\`: última actividad recibida.
+- `Id`: GUID del dispositivo.
+- `Name`: nombre visible.
+- `ApplicationVersion`: versión de la aplicación emisora.
+- `IpAddress`: dirección observada por el servidor.
+- `Status`: Online u Offline.
+- `RegisteredAt`: fecha de registro inicial.
+- `LastSeenUtc`: última actividad recibida.
 
 El servidor considera Offline un dispositivo cuando han transcurrido más de 15 segundos desde su último heartbeat. El registro permanece en memoria aunque el dispositivo pase a Offline. Reiniciar el proceso elimina el inventario existente hasta que los emisores vuelvan a registrarse.
 
@@ -88,14 +88,14 @@ El servidor considera Offline un dispositivo cuando han transcurrido más de 15 
 
 | Método | Ruta | Función |
 |---|---|---|
-| GET | \`/\` | Estado y versión del servidor. |
-| POST | \`/api/devices/register\` | Registrar o actualizar un emisor. |
-| POST | \`/api/devices/{id}/heartbeat\` | Actualizar actividad e IP. |
-| GET | \`/api/devices\` | Listar dispositivos registrados. |
-| DELETE | \`/api/devices/{id}\` | Eliminar un registro. |
-| GET | \`/api/profile/metrics\` | Obtener inventario, sesiones, métricas e historial de eventos. |
-| GET | \`/profile\` | Redirigir al perfil de transmisión. |
-| GET | \`/transmission/{deviceId}\` | Validar el dispositivo y redirigir al visor. |
+| GET | `/` | Estado y versión del servidor. |
+| POST | `/api/devices/register` | Registrar o actualizar un emisor. |
+| POST | `/api/devices/{id}/heartbeat` | Actualizar actividad e IP. |
+| GET | `/api/devices` | Listar dispositivos registrados. |
+| DELETE | `/api/devices/{id}` | Eliminar un registro. |
+| GET | `/api/profile/metrics` | Obtener inventario, sesiones, métricas e historial de eventos. |
+| GET | `/profile` | Redirigir al perfil de transmisión. |
+| GET | `/transmission/{deviceId}` | Validar el dispositivo y redirigir al visor. |
 
 El servidor habilita Swagger únicamente en Development.
 
@@ -109,10 +109,10 @@ Endpoint:
 
 El dispositivo debe estar registrado antes de abrir el WebSocket. Los roles válidos son:
 
-- \`publisher\`: emisor Unity.
-- \`viewer\`: espectador.
+- `publisher`: emisor Unity.
+- `viewer`: espectador.
 
-El servidor admite un publisher por GUID de dispositivo y varias sesiones viewer asociadas a ese dispositivo. El límite efectivo de espectadores lo controla el publisher Unity mediante \`maxViewers\`, configurable entre 1 y 32 y con valor inicial 10.
+El servidor admite un publisher por GUID de dispositivo y varias sesiones viewer asociadas a ese dispositivo. El límite efectivo de espectadores lo controla el publisher Unity mediante `maxViewers`, configurable entre 1 y 32 y con valor inicial 10.
 
 El broker valida el destino, el dispositivo asociado y la dirección permitida del mensaje. Los mensajes son JSON de texto y el tamaño máximo aceptado es 64 KiB.
 
@@ -120,7 +120,7 @@ El broker valida el destino, el dispositivo asociado y la dirección permitida d
 
 El broker registra eventos de conexión, desconexión y algunos cambios de cámara/calidad. Mantiene en memoria hasta 1.000 eventos y hasta 5.000 muestras de métricas.
 
-El visor reporta datos WebRTC como RTT, pérdida, bitrate, FPS, jitter, resolución, paquetes y frames descartados. El servidor expone estas muestras mediante \`GET /api/profile/metrics\`.
+El visor reporta datos WebRTC como RTT, pérdida, bitrate, FPS, jitter, resolución, paquetes y frames descartados. El servidor expone estas muestras mediante `GET /api/profile/metrics`.
 
 La telemetría es volátil: se pierde al reiniciar el servidor.
 
@@ -128,12 +128,12 @@ La telemetría es volátil: se pierde al reiniciar el servidor.
 
 ### 5.1 Paquete
 
-- Nombre UPM: \`com.yandryrgp.unitystream-client\`
+- Nombre UPM: `com.yandryrgp.unitystream-client`
 - Versión: 0.12.0
 - Motor declarado: Unity 6000.0
-- Dependencia: \`com.unity.webrtc 3.0.0\`
+- Dependencia: `com.unity.webrtc 3.0.0`
 
-El componente runtime principal es \`UnityStreamClient\`. La publicación está integrada en este componente; no se requiere un publisher separado.
+El componente runtime principal es `UnityStreamClient`. La publicación está integrada en este componente; no se requiere un publisher separado.
 
 ### 5.2 Identidad y configuración
 
@@ -141,10 +141,10 @@ El Device ID se genera como GUID y se conserva en PlayerPrefs con una clave cuyo
 
 La configuración de conexión utiliza:
 
-- \`serverUrl\`
-- \`clientName\`
+- `serverUrl`
+- `clientName`
 
-El archivo de configuración es \`Resources/Config/config.ini\` dentro de la estructura de configuración del proyecto Unity. El código de carga/guardado resuelve la ruta física bajo \`Application.dataPath/Resources/Config/config.ini\`.
+El archivo de configuración es `Resources/Config/config.ini` dentro de la estructura de configuración del proyecto Unity. El código de carga/guardado resuelve la ruta física bajo `Application.dataPath/Resources/Config/config.ini`.
 
 ### 5.3 Ciclo de conexión
 
@@ -163,13 +163,13 @@ El heartbeat del cliente tiene un valor inicial de 5 segundos y puede configurar
 
 Cada cámara de transmisión debe tener:
 
-- Un componente \`Camera\`.
-- El marcador \`UnityStreamCaptureCamera\`.
+- Un componente `Camera`.
+- El marcador `UnityStreamCaptureCamera`.
 - Un GameObject activo en la jerarquía.
-- Ausencia del tag \`MainCamera\`.
-- Ausencia de \`AudioListener\`.
+- Ausencia del tag `MainCamera`.
+- Ausencia de `AudioListener`.
 
-La cámara de juego no se utiliza como fuente de captura. Las cámaras dedicadas permanecen deshabilitadas cuando no están siendo utilizadas. El cliente crea una pista con \`CaptureStreamTrack\`, guarda el target de render anterior y lo restaura al liberar la captura.
+La cámara de juego no se utiliza como fuente de captura. Las cámaras dedicadas permanecen deshabilitadas cuando no están siendo utilizadas. El cliente crea una pista con `CaptureStreamTrack`, guarda el target de render anterior y lo restaura al liberar la captura.
 
 Una misma captura puede compartirse entre varios espectadores que utilizan la misma cámara. Cada espectador mantiene su propia sesión y su propio sender.
 
@@ -208,11 +208,11 @@ También publica eventos de cambio de estado, conexión/desconexión de espectad
 
 ## 6. Editor remoto de escena
 
-El editor utiliza un WebRTC DataChannel llamado \`unitystream-scene-control\`, creado para el espectador al que el servidor asigna permiso de edición.
+El editor utiliza un WebRTC DataChannel llamado `unitystream-scene-control`, creado para el espectador al que el servidor asigna permiso de edición.
 
 El servidor concede el control al primer espectador conectado para ese emisor. Si ese espectador se desconecta, promueve al siguiente espectador conectado.
 
-El componente \`UnityStreamRemoteSceneEditor\` administra:
+El componente `UnityStreamRemoteSceneEditor` administra:
 
 - Catálogo explícito de prefabs permitidos.
 - Miniaturas asignadas o generadas en runtime.
@@ -264,19 +264,19 @@ La colección vive en memoria dentro de la página. No se sincroniza con otros e
 
 ### Dashboard
 
-Ruta: \`/\`
+Ruta: `/`
 
 Consulta el inventario de dispositivos y permite mostrar distribuciones de 1, 2, 4, 6, 9 y 16 visores. El dashboard consulta el endpoint de dispositivos periódicamente y crea un iframe por emisor visible.
 
 ### Perfil de transmisión
 
-Ruta: \`/profile/\`
+Ruta: `/profile/`
 
 Presenta indicadores globales, gráficos de estabilidad, emisores, cámaras, sesiones WebRTC y registro de eventos. La información procede de la API de métricas y es temporal, ya que se conserva en memoria en el proceso servidor.
 
 ## 9. Cliente Windows Forms
 
-\`UnityStream.WinForms\` es una aplicación Windows Forms independiente con destino \`net8.0-windows\` y WebView2.
+`UnityStream.WinForms` es una aplicación Windows Forms independiente con destino `net8.0-windows` y WebView2.
 
 Incluye:
 
