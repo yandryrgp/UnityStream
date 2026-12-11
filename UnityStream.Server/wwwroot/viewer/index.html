@@ -713,7 +713,6 @@
             const connection = document.getElementById("connection"), connectionText = document.getElementById("connectionText");
             const statsPanel = document.getElementById("stats"), cameraSelect = document.getElementById("cameraSelect"), qualitySelect = document.getElementById("qualitySelect"), fullscreenButton = document.getElementById("fullscreenButton");
             let socket = null, peer = null, publisherId = null, sceneControl = null, editorCheckTimer = null, editorReady = false, viewerCanEdit = false, pendingIce = [], statsTimer = null, lastStats = null, fitMode = "contain", lastNetworkReport = 0, lastNetworkLost = null, lastNetworkReceived = null, streamActive = true, receivedVideoTracks = 0;
-            window.addEventListener("resize",resizeAnnotationCanvas);resizeAnnotationCanvas();
             // Grabación aislada: captura la salida del elemento de vídeo, no las pistas WebRTC.
             // Así MediaRecorder no clona, detiene, pausa ni sustituye la transmisión original.
             const recordToggle=document.getElementById("recordToggle"),
