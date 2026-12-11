@@ -393,3 +393,114 @@
   }
   body > #viewerNavigation #viewerNavCollapse{display:none!important}
 }
+
+
+/* ANDROID — columna táctil transparente junto al panel del editor. */
+@media (pointer:coarse){
+  /* El panel de edición queda a la izquierda y reserva espacio para los controles. */
+  .scene-editor{
+    position:fixed!important;
+    top:70px!important;
+    left:8px!important;
+    right:auto!important;
+    bottom:calc(58px + env(safe-area-inset-bottom,0px) + 12px)!important;
+    width:min(360px,calc(100vw - 150px))!important;
+    max-height:none!important;
+    overflow-y:auto!important;
+    overflow-x:hidden!important;
+  }
+  /* Los controles se extraen visualmente del panel y forman una columna contigua. */
+  .scene-editor .viewer-scene-touch-controls{
+    position:fixed!important;
+    top:70px!important;
+    left:calc(8px + min(360px,calc(100vw - 150px)) + 8px)!important;
+    right:8px!important;
+    bottom:calc(58px + env(safe-area-inset-bottom,0px) + 12px)!important;
+    width:auto!important;
+    max-height:none!important;
+    margin:0!important;
+    padding:0!important;
+    overflow-y:auto!important;
+    overflow-x:hidden!important;
+    border:0!important;
+    border-radius:0!important;
+    background:transparent!important;
+    box-shadow:none!important;
+  }
+  .viewer-scene-touch-controls summary{
+    display:block!important;
+    padding:8px 4px!important;
+    color:#dcecff!important;
+    background:transparent!important;
+    font-size:10px!important;
+    line-height:1.25;
+    text-align:center;
+  }
+  .viewer-scene-touch-controls summary span{display:none!important}
+  .viewer-scene-touch-controls .touch-control-group{
+    padding:7px 0!important;
+    border:0!important;
+    background:transparent!important;
+  }
+  .viewer-scene-touch-controls .touch-control-title{
+    margin:0 0 6px!important;
+    color:#b7cce0!important;
+    font-size:8px!important;
+    line-height:1.25;
+    text-align:center;
+  }
+  .viewer-scene-touch-controls .touch-pad{
+    grid-template-columns:1fr!important;
+    grid-template-rows:none!important;
+    gap:6px!important;
+  }
+  .viewer-scene-touch-controls .touch-pad button{
+    grid-column:auto!important;
+    grid-row:auto!important;
+    width:100%!important;
+    min-width:0!important;
+    min-height:42px!important;
+    padding:5px 2px!important;
+    border-radius:10px!important;
+    font-size:12px!important;
+    background:rgba(17,38,58,.42)!important;
+    border-color:rgba(104,157,199,.48)!important;
+    backdrop-filter:blur(5px);
+  }
+  .viewer-scene-touch-controls .touch-pad button.pressed,
+  .viewer-scene-touch-controls .touch-pad button:active{
+    background:rgba(23,107,98,.72)!important;
+  }
+  .viewer-scene-touch-controls .touch-control-note{
+    padding:6px 2px!important;
+    color:#a8bfd4!important;
+    font-size:8px!important;
+    text-align:center;
+  }
+}
+@media (pointer:coarse) and (max-width:760px){
+  .scene-editor{
+    top:8px!important;
+    bottom:calc(58px + env(safe-area-inset-bottom,0px) + 8px)!important;
+    width:min(250px,calc(100vw - 142px))!important;
+    padding:10px!important;
+  }
+  .scene-editor .viewer-scene-touch-controls{
+    top:8px!important;
+    left:calc(8px + min(250px,calc(100vw - 142px)) + 8px)!important;
+    right:8px!important;
+    bottom:calc(58px + env(safe-area-inset-bottom,0px) + 8px)!important;
+  }
+}
+@media (pointer:coarse) and (max-width:760px) and (orientation:landscape){
+  .scene-editor{
+    top:8px!important;
+    bottom:calc(54px + env(safe-area-inset-bottom,0px) + 8px)!important;
+    width:min(250px,calc(100vw - 142px))!important;
+  }
+  .scene-editor .viewer-scene-touch-controls{
+    top:8px!important;
+    left:calc(8px + min(250px,calc(100vw - 142px)) + 8px)!important;
+    bottom:calc(54px + env(safe-area-inset-bottom,0px) + 8px)!important;
+  }
+}
