@@ -256,17 +256,17 @@
 #remoteVideo{touch-action:manipulation}
 
 
-/* Movimiento táctil: una columna por eje, con sentidos agrupados verticalmente. */
-.viewer-scene-touch-controls .touch-control-group:first-of-type .touch-pad:not(.touch-rotate-pad) {
+/* Movimiento y rotación táctil: columnas X/Y/Z; positivos arriba y negativos abajo. */
+.viewer-scene-touch-controls .touch-pad {
   grid-template-columns:repeat(3,minmax(0,1fr));
   grid-template-rows:repeat(2,minmax(43px,auto));
 }
-.viewer-scene-touch-controls .touch-control-group:first-of-type .touch-pad:not(.touch-rotate-pad) [data-axis="x"][data-value="-1"] { grid-column:1; grid-row:1; }
-.viewer-scene-touch-controls .touch-control-group:first-of-type .touch-pad:not(.touch-rotate-pad) [data-axis="x"][data-value="1"] { grid-column:1; grid-row:2; }
-.viewer-scene-touch-controls .touch-control-group:first-of-type .touch-pad:not(.touch-rotate-pad) [data-axis="z"][data-value="1"] { grid-column:2; grid-row:1; }
-.viewer-scene-touch-controls .touch-control-group:first-of-type .touch-pad:not(.touch-rotate-pad) [data-axis="z"][data-value="-1"] { grid-column:2; grid-row:2; }
-.viewer-scene-touch-controls .touch-control-group:first-of-type .touch-pad:not(.touch-rotate-pad) [data-axis="y"][data-value="1"] { grid-column:3; grid-row:1; }
-.viewer-scene-touch-controls .touch-control-group:first-of-type .touch-pad:not(.touch-rotate-pad) [data-axis="y"][data-value="-1"] { grid-column:3; grid-row:2; }
+.viewer-scene-touch-controls .touch-pad [data-axis="x"][data-value="1"]  { grid-column:1; grid-row:1; }
+.viewer-scene-touch-controls .touch-pad [data-axis="x"][data-value="-1"] { grid-column:1; grid-row:2; }
+.viewer-scene-touch-controls .touch-pad [data-axis="y"][data-value="1"]  { grid-column:2; grid-row:1; }
+.viewer-scene-touch-controls .touch-pad [data-axis="y"][data-value="-1"] { grid-column:2; grid-row:2; }
+.viewer-scene-touch-controls .touch-pad [data-axis="z"][data-value="1"]  { grid-column:3; grid-row:1; }
+.viewer-scene-touch-controls .touch-pad [data-axis="z"][data-value="-1"] { grid-column:3; grid-row:2; }
 
 /* Ocultar el panel táctil cuando la acción elegida no sea mover ni rotar. */
 .viewer-scene-touch-controls[hidden],
@@ -695,3 +695,12 @@
     text-align:center!important;
   }
 }
+
+
+/* Prioridad final: conservar el orden por ejes también en tablets y móviles. */
+.viewer-scene-touch-controls .touch-pad [data-axis="x"][data-value="1"]  { grid-column:1!important; grid-row:1!important; }
+.viewer-scene-touch-controls .touch-pad [data-axis="x"][data-value="-1"] { grid-column:1!important; grid-row:2!important; }
+.viewer-scene-touch-controls .touch-pad [data-axis="y"][data-value="1"]  { grid-column:2!important; grid-row:1!important; }
+.viewer-scene-touch-controls .touch-pad [data-axis="y"][data-value="-1"] { grid-column:2!important; grid-row:2!important; }
+.viewer-scene-touch-controls .touch-pad [data-axis="z"][data-value="1"]  { grid-column:3!important; grid-row:1!important; }
+.viewer-scene-touch-controls .touch-pad [data-axis="z"][data-value="-1"] { grid-column:3!important; grid-row:2!important; }
