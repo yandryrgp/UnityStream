@@ -616,10 +616,12 @@ namespace UnityStream.Client
                     break;
 
                 case "controller_connected":
+                {
                     var controllerId = !string.IsNullOrWhiteSpace(message.controllerId) ? message.controllerId : message.from;
                     if (!string.IsNullOrWhiteSpace(controllerId))
                         SendCommandCatalog(controllerId);
                     break;
+                }
 
                 case "viewer_connected":
                     if (!string.IsNullOrWhiteSpace(message.viewerId) && !_peers.ContainsKey(message.viewerId))
