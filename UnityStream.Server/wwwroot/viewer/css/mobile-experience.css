@@ -504,3 +504,45 @@
     bottom:calc(54px + env(safe-area-inset-bottom,0px) + 8px)!important;
   }
 }
+
+
+/* FIX TABLET: no depender de pointer:coarse, porque algunos navegadores
+   de tablet informan pointer:fine al usar el modo escritorio. */
+@media (min-width:761px) and (max-width:1180px) {
+  .viewer-scene-touch-controls:not([hidden]) {
+    display:block!important;
+    background:transparent!important;
+    border:1px solid rgba(84,203,180,.38)!important;
+    box-shadow:0 8px 24px rgba(0,0,0,.22);
+    backdrop-filter:blur(8px);
+  }
+  .viewer-scene-touch-controls summary {
+    display:flex!important;
+    visibility:visible!important;
+    min-height:44px;
+    color:#e6f1fa!important;
+    background:rgba(8,18,30,.42);
+  }
+  .viewer-scene-touch-controls[hidden],
+  .viewer-scene-touch-controls .touch-control-group[hidden] {
+    display:none!important;
+  }
+}
+/* En tablet horizontal, la columna táctil queda junto al panel del editor,
+   sin tapar la escena ni la cámara principal. */
+@media (min-width:761px) and (max-width:1180px) and (orientation:landscape) {
+  .viewer-scene-touch-controls:not([hidden]) {
+    position:fixed!important;
+    z-index:46!important;
+    top:90px!important;
+    right:calc(14px + min(360px,38%) + 12px)!important;
+    width:190px!important;
+    max-height:calc(100dvh - 120px)!important;
+    margin:0!important;
+    overflow:auto!important;
+    background:rgba(8,18,30,.22)!important;
+  }
+  .viewer-scene-touch-controls .touch-control-group {
+    background:rgba(8,18,30,.22)!important;
+  }
+}
