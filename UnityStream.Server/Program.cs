@@ -52,7 +52,7 @@ app.UseWebSockets(new WebSocketOptions
 app.UseAuthentication();
 app.UseAuthorization();
 
-// ── Comprobación de estado y registro de dispositivos ────────────────────
+// ── Comprobación de estado y registro técnico de emisores Unity ───────────
 app.MapGet("/", () => Results.Ok(new
 {
     Application = "UnityStream.Server",
@@ -61,6 +61,8 @@ app.MapGet("/", () => Results.Ok(new
     Timestamp = DateTimeOffset.UtcNow
 }));
 
+// El registro y heartbeat permanecen públicos: Unity necesita registrarse antes
+// de abrir el WebSocket, que sí queda protegido mediante PublisherKey.
 app.MapPost("/api/devices/register",
     (RegisterDeviceRequest request, HttpContext context, DeviceRegistry registry) =>
     {
@@ -91,7 +93,6 @@ app.MapPost("/api/devices/{id:guid}/heartbeat",
 app.MapGet("/api/devices", (DeviceRegistry registry) => Results.Ok(registry.GetAll()))
     .RequireAuthorization();
 
-// ── Panel de supervisión y endpoints de perfiles ─────────────────────────
 app.MapGet("/api/profile/metrics", (DeviceRegistry registry, SignalingBroker broker) =>
 {
     var snapshot = broker.GetProfileSnapshot();
@@ -108,47 +109,23 @@ app.MapGet("/api/profile/metrics", (DeviceRegistry registry, SignalingBroker bro
 
 app.MapGet("/profile", () => Results.Redirect("/profile/index.html"));
 
-// Abre directamente el visor de transmisión del cliente solicitado.
-// ── Acceso al visor y administración de dispositivos ─────────────────────
-app.MapGet("/transmission/{deviceId:guid}", (Guid deviceId, DeviceRegistry registry) =>
-{
-    var isAdministrator = false;
-    if (role == "publisher")
+app.MapGet("/transmission/{deviceId:guid}",
+    (Guid deviceId, DeviceRegistry registry, HttpContext context) =>
     {
-        var configuredKey = app.Configuration["Security:PublisherKey"] ?? string.Empty;
-        var suppliedKey = context.Request.Headers["X-UnityStream-Publisher-Key"].ToString();
-        var expectedBytes = System.Text.Encoding.UTF8.GetBytes(configuredKey);
-        var suppliedBytes = System.Text.Encoding.UTF8.GetBytes(suppliedKey);
-        if (string.IsNullOrWhiteSpace(configuredKey) || expectedBytes.Length != suppliedBytes.Length ||
-            !System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(expectedBytes, suppliedBytes))
-        {
-            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
-            await context.Response.WriteAsync("Invalid publisher key.");
-            return;
-        }
-    }
-    else
-    {
-        if (context.User.Identity?.IsAuthenticated != true)
-        {
-            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
-            await context.Response.WriteAsync("Authentication required.");
-            return;
-        }
-        isAdministrator = context.User.IsInRole("Administrator");
-    }
+        if (!registry.GetAll().Any(device => device.Id == deviceId))
+            return Results.NotFound(new { Error = "Cliente no registrado.", deviceId });
 
-    if (!registry.GetAll().Any(device => device.Id == deviceId))
-        return Results.NotFound(new { Error = "Cliente no registrado.", deviceId });
-
-    return Results.Redirect("/viewer/?deviceId=" + Uri.EscapeDataString(deviceId.ToString()));
-}).RequireAuthorization();
+        var role = context.User.IsInRole("Administrator") ? "Administrator" : "Viewer";
+        return Results.Redirect("/viewer/?deviceId=" +
+            Uri.EscapeDataString(deviceId.ToString()) +
+            "&role=" + Uri.EscapeDataString(role));
+    }).RequireAuthorization();
 
 app.MapDelete("/api/devices/{id:guid}", (Guid id, DeviceRegistry registry) =>
     registry.Remove(id) ? Results.NoContent() : Results.NotFound())
     .RequireAuthorization("Administrator");
 
-// ── Endpoint de señalización mediante WebSocket ─────────────────────────
+// ── WebSocket: Publisher por clave privada; viewers por cookie de sesión ──
 app.MapGet("/ws/signaling", async (
     HttpContext context,
     DeviceRegistry registry,
@@ -170,6 +147,35 @@ app.MapGet("/ws/signaling", async (
         context.Response.StatusCode = StatusCodes.Status400BadRequest;
         await context.Response.WriteAsync("Valid role and deviceId query parameters are required.");
         return;
+    }
+
+    var isAdministrator = false;
+    if (role == "publisher")
+    {
+        var configuredKey = app.Configuration["Security:PublisherKey"] ?? string.Empty;
+        var suppliedKey = context.Request.Headers["X-UnityStream-Publisher-Key"].ToString();
+        var expectedBytes = System.Text.Encoding.UTF8.GetBytes(configuredKey);
+        var suppliedBytes = System.Text.Encoding.UTF8.GetBytes(suppliedKey);
+
+        if (string.IsNullOrWhiteSpace(configuredKey) ||
+            expectedBytes.Length != suppliedBytes.Length ||
+            !System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(expectedBytes, suppliedBytes))
+        {
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            await context.Response.WriteAsync("Invalid publisher key.");
+            return;
+        }
+    }
+    else
+    {
+        if (context.User.Identity?.IsAuthenticated != true)
+        {
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            await context.Response.WriteAsync("Authentication required.");
+            return;
+        }
+
+        isAdministrator = context.User.IsInRole("Administrator");
     }
 
     if (!registry.GetAll().Any(device => device.Id == deviceId))
