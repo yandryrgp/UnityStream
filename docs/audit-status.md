@@ -29,7 +29,6 @@ Se excluyeron del alcance documental los proyectos `UnityStream.Desktop`, `Unity
 | Calidad | Tres perfiles y adaptación local/de red. |
 | Grabación | MediaRecorder, pistas clonadas e IndexedDB local. |
 | Formato de grabación | MP4 solo si el navegador declara soporte. |
-| Anotaciones | Canvas local; no se persisten ni se integran en la grabación. |
 | Editor remoto | WebRTC DataChannel y permiso de edición exclusivo por emisor. |
 | Perfil | Métricas y eventos en memoria. |
 | PWA | Manifiesto disponible; no se encontró service worker en el árbol inspeccionado. |
@@ -42,7 +41,6 @@ No se deben describir como implementados:
 - SQLite.
 - Persistencia del inventario de dispositivos en base de datos.
 - Grabación centralizada en el servidor.
-- Sincronización de anotaciones entre espectadores.
 - Funcionamiento offline garantizado de la PWA.
 - Autenticación de usuarios o autorización robusta por identidad.
 - STUN/TURN preconfigurado.
