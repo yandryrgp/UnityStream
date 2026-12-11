@@ -44,12 +44,35 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseDefaultFiles();
+app.UseAuthentication();
+
+// La página del perfil también queda protegida al solicitar directamente su HTML.
+// No basta con proteger únicamente el endpoint de métricas.
+app.Use(async (context, next) =>
+{
+    if (context.Request.Path.StartsWithSegments("/profile"))
+    {
+        if (context.User.Identity?.IsAuthenticated != true)
+        {
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            return;
+        }
+
+        if (!context.User.IsInRole("Administrator"))
+        {
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;
+            return;
+        }
+    }
+
+    await next();
+});
+
 app.UseStaticFiles();
 app.UseWebSockets(new WebSocketOptions
 {
     KeepAliveInterval = TimeSpan.FromSeconds(25)
 });
-app.UseAuthentication();
 app.UseAuthorization();
 
 // ── Comprobación de estado y registro técnico de emisores Unity ───────────
