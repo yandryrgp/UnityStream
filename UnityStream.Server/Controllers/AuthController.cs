@@ -34,7 +34,7 @@ public sealed class AuthController(IConfiguration configuration) : ControllerBas
         var claims = new[]
         {
             new Claim(ClaimTypes.Name, user!["Username"]!),
-            new Claim(ClaimTypes.Role, role),
+            new Claim(ClaimTypes.Role, role!),
         };
         var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
         await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme,
