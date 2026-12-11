@@ -7,7 +7,7 @@ Documentación de la rama `feature/remote-scene-placement`, versión de referenc
 | Documento | Contenido |
 |---|---|
 | [Arquitectura técnica](technical-architecture.md) | Componentes, tecnologías, comunicación, emisor, servidor, visor y límites. |
-| [Manual del dashboard y visor web](viewer-guide.md) | Supervisión, multicámara, grabación, reproducción, anotaciones y diseño adaptable. |
+| [Manual del dashboard y visor web](viewer-guide.md) | Supervisión, multicámara, grabación, reproducción y diseño adaptable. |
 | [Auditoría del estado actual](audit-status.md) | Hallazgos verificados, correcciones documentales y validaciones pendientes. |
 
 ## Alcance
