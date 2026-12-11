@@ -379,7 +379,7 @@
         try { await video.play(); hidePlayButton(); report("Vídeo reproduciéndose.", "connected"); }
         catch { showPlayButton(); report("Vídeo recibido. Pulsa REPRODUCIR VÍDEO para comenzar.", "connected"); }
     };
-    const send = data => { if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(data)); };
+    const send = data => { if (socket?.readyState !== WebSocket.OPEN) return false; try { socket.send(JSON.stringify(data)); return true; } catch (error) { console.warn("[UnityStream][SIGNALING] No se pudo enviar el mensaje:", error); return false; } };
     // API compartida: los comandos usan el MISMO WebSocket viewer que ya mantiene el streaming.
     window.UnityStreamViewerChannel = {
         send,
