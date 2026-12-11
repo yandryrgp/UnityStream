@@ -848,7 +848,7 @@ body.viewer-multi-grid .bottom .actions{
   padding:0!important;
 }
 body.viewer-multi-grid #fullscreenButton{
-  position:absolute!important;
+  position:relative!important;
   inset:0!important;
   display:flex!important;
   align-items:center!important;
@@ -860,7 +860,8 @@ body.viewer-multi-grid #fullscreenButton{
   height:38px!important;
   min-height:38px!important;
   max-height:38px!important;
-  margin:0!important;
+  margin-bottom:10px!important;
+  margin-right:10px!important;
   padding:0!important;
   line-height:0!important;
   text-align:center!important;
