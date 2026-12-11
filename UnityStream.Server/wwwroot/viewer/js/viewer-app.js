@@ -438,8 +438,8 @@
         const actionBar=document.getElementById("mobileActions");
         if(actionBar){[...actionBar.children].forEach(element=>{const keep=["fitButton","fullscreenButton"].includes(element.id);setDisplay(element,isAdministrator||keep);if(!isAdministrator&&!keep)element.disabled=true;});}
     };
-    const setViewerPermissions = canEdit => { viewerCanEdit=!!canEdit; applyRoleVisibility(viewerCanEdit); const navEditor=document.getElementById("navEditor"),navTopView=document.getElementById("navTopView"); navEditor.hidden=!viewerCanEdit;navEditor.disabled=!viewerCanEdit||!editorReady;navTopView.hidden=!viewerCanEdit;if(!viewerCanEdit){if(editorReady)sendEditor({type:"editor.view",topView:false});if(publisherId)send({type:"preview_pause",targetId:publisherId});editorPanel.classList.remove("visible");navEditor.classList.remove("active");navEditor.setAttribute("aria-pressed","false");setEditorEnabled(false);previewAvailable=false;previewVisible=false;previewPanel.classList.remove("visible");previewVideo.srcObject=null;}};
-    setViewerPermissions(false);
+    const setViewerPermissions = canEdit => { viewerCanEdit=!!canEdit; applyRoleVisibility(viewerCanEdit); const navEditor=document.getElementById("navEditor"),navTopView=document.getElementById("navTopView"); navEditor.hidden=!viewerCanEdit;navEditor.disabled=!viewerCanEdit||!editorReady;navTopView.hidden=!viewerCanEdit;if(!viewerCanEdit){editorPanel.classList.remove("visible");navEditor.classList.remove("active");navEditor.setAttribute("aria-pressed","false");setEditorEnabled(false);previewAvailable=false;previewVisible=false;previewPanel.classList.remove("visible");previewVideo.srcObject=null;}};
+    applyRoleVisibility(false);
     const setEditorStatus = (text, state = "") => { if (!editorStatus) return; editorStatus.textContent = text; editorStatus.className = "scene-editor-status" + (state ? " " + state : ""); };
     const renderCreatedObjects = items => {
         createdObjectsList.replaceChildren();
