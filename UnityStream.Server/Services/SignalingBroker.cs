@@ -34,9 +34,10 @@ public sealed class SignalingBroker
         Guid deviceId,
         string role,
         WebSocket socket,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool isAdministrator = false)
     {
-        var session = new ClientSession(Guid.NewGuid().ToString("N"), deviceId, role, socket);
+        var session = new ClientSession(Guid.NewGuid().ToString("N"), deviceId, role, socket, isAdministrator);
         bool added;
         if (role == "publisher")
         {
@@ -51,10 +52,10 @@ public sealed class SignalingBroker
             lock (_editorLock)
             {
                 added = _viewers.TryAdd(session.Id, session);
-                if (added && !_editorOwners.ContainsKey(deviceId))
+                if (added && isAdministrator)
                 {
-                    _editorOwners[deviceId] = session.Id;
                     session.CanEdit = true;
+                    if (!_editorOwners.ContainsKey(deviceId)) _editorOwners[deviceId] = session.Id;
                 }
             }
         }
@@ -175,7 +176,7 @@ public sealed class SignalingBroker
                 else if (_controllers.TryGetValue(targetId, out var controller) && controller.DeviceId == sender.DeviceId)
                     target = controller;
             }
-            else if ((sender.Role == "viewer" || sender.Role == "controller") &&
+            else if ((sender.Role == "viewer" && sender.IsAdministrator || sender.Role == "controller") &&
                      (type is "command" or "refresh_command_catalog") &&
                      _publishers.TryGetValue(sender.DeviceId, out var commandPublisher))
             {
@@ -188,8 +189,9 @@ public sealed class SignalingBroker
                         " type=" + type + " requestedTarget=" + targetId +
                         " activePublisher=" + commandPublisher.Id + " deviceId=" + sender.DeviceId);
             }
-            else if ((sender.Role == "viewer" || sender.Role == "controller") &&
-                     (type is "answer" or "select_camera" or "set_quality" or "network_quality" or "pause_stream" or "resume_stream" or "main_video_pause" or "main_video_resume" or "top_view_pause" or "top_view_resume" or "preview_pause" or "preview_resume") &&
+            else if ((sender.Role == "viewer" && (type is "answer" or "network_quality" or "main_video_pause" or "main_video_resume")) ||
+                     ((sender.Role == "viewer" && sender.IsAdministrator || sender.Role == "controller") &&
+                     (type is "answer" or "select_camera" or "set_quality" or "network_quality" or "pause_stream" or "resume_stream" or "main_video_pause" or "main_video_resume" or "top_view_pause" or "top_view_resume" or "preview_pause" or "preview_resume")) &&
                      _publishers.TryGetValue(sender.DeviceId, out var publisher) && publisher.Id == targetId)
                 target = publisher;
             else if (type == "ice")
@@ -512,12 +514,13 @@ public sealed class SignalingBroker
     }
 
     // ── Estado interno de cada conexión ─────────────────────────────────────
-    private sealed class ClientSession(string id, Guid deviceId, string role, WebSocket socket)
+    private sealed class ClientSession(string id, Guid deviceId, string role, WebSocket socket, bool isAdministrator)
     {
         public string Id { get; } = id;
         public Guid DeviceId { get; } = deviceId;
         public string Role { get; } = role;
         public WebSocket Socket { get; } = socket;
+        public bool IsAdministrator { get; } = isAdministrator;
         public DateTimeOffset ConnectedAt { get; } = DateTimeOffset.UtcNow;
         public bool CanEdit { get; set; }
         public object ProfileLock { get; } = new();
