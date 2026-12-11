@@ -22,7 +22,10 @@ The `Security:PublisherKey` setting is intentionally empty in the repository. Co
 PowerShell:
 
 ```powershell
-$key = [Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+$bytes = New-Object byte[] 32
+$rng = [Security.Cryptography.RandomNumberGenerator]::Create()
+$rng.GetBytes($bytes)
+$key = [Convert]::ToBase64String($bytes)
 [Environment]::SetEnvironmentVariable("Security__PublisherKey", $key, "Machine")
 ```
 
