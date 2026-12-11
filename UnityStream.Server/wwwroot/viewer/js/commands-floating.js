@@ -79,7 +79,7 @@ const nameCell=document.createElement("td");nameCell.className="commands-table-n
  const execute=(command,index,button)=>{
   if(!channel()?.isOpen()||!publisherId){setState("Canal del visor desconectado");return}
   const detail=button.closest(".commands-config-dialog")?.querySelector(".commands-table-parameters")||button.closest(".commands-table-parameters");
-  const inputs=[...detail.querySelectorAll("[data-parameter]")];
+  const inputs=[...(detail?.querySelectorAll("[data-parameter]")||[])];
   const missing=inputs.find(input=>input.required&&!input.value.trim());if(missing){missing.focus();return}
   const values=inputs.map(input=>input.value);
   while(values.length&&values[values.length-1].trim()===""&&!inputs[values.length-1].required)values.pop();
