@@ -609,3 +609,39 @@ body.dashboard-sidebar-collapsed:has(#grid) .us-sidebar-footer{display:none!impo
     opacity:1!important;
   }
 }
+
+
+/* Modo mosaico: cada visor muestra exclusivamente el control para ampliar. */
+body.viewer-multi-grid .viewer-navigation,
+body.viewer-multi-grid #mobileControlsToggle,
+body.viewer-multi-grid #mobileActions > :not(#fullscreenButton),
+body.viewer-multi-grid #stats,
+body.viewer-multi-grid #topViewPanel,
+body.viewer-multi-grid #sceneEditor,
+body.viewer-multi-grid #commandsPanel,
+body.viewer-multi-grid #recordingPanel,
+body.viewer-multi-grid #objectPerspectivePreview {
+  display:none!important;
+}
+body.viewer-multi-grid #mobileActions {
+  display:flex!important;
+  position:absolute!important;
+  top:10px!important;
+  right:10px!important;
+  bottom:auto!important;
+  left:auto!important;
+  width:auto!important;
+  min-width:0!important;
+  padding:0!important;
+  margin:0!important;
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+  z-index:100!important;
+}
+body.viewer-multi-grid #fullscreenButton {
+  display:flex!important;
+  visibility:visible!important;
+  opacity:1!important;
+  pointer-events:auto!important;
+}
