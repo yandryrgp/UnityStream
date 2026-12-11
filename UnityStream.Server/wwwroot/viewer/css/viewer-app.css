@@ -562,3 +562,23 @@ button {
 .actions .icon-picker select{max-width:clamp(64px,8vw,105px);min-width:0}
 @media(max-width:760px){.actions .icon-action{width:34px;height:34px;min-width:34px}.actions .icon-picker{min-height:34px;padding:3px 5px}.actions .icon-picker select{max-width:clamp(58px,16vw,90px);font-size:9px}.actions .icon-picker .action-icon{width:15px;height:15px}}
 @media(max-width:420px){.actions{gap:4px}.actions .icon-action{width:31px;height:31px;min-width:31px}.actions .icon-picker select{max-width:60px}.actions .icon-picker{gap:3px;padding:3px 4px}.actions .action-icon{width:16px;height:16px}}
+
+
+/* Mapa expandido como ventana modal sobre el visor. */
+.top-view-panel.expanded{
+    inset:4vh 4vw!important;
+    width:auto!important;
+    height:auto!important;
+    max-width:none!important;
+    max-height:none!important;
+    z-index:110!important;
+    border:1px solid #3d91d5;
+    border-radius:16px;
+    box-shadow:0 0 0 100vmax rgba(2,7,14,.82),0 28px 90px #000e,0 0 0 1px #7bbcff22 inset;
+}
+@media(min-width:761px){
+    .top-view-panel.expanded{inset:4vh 4vw!important}
+}
+@media(max-width:760px){
+    .top-view-panel.expanded{inset:3vh 3vw!important;z-index:110!important;border-radius:13px}
+}
