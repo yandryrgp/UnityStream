@@ -70,7 +70,15 @@
  const close=()=>{panel.hidden=true;toggle.setAttribute("aria-expanded","false")};
  toggle.addEventListener("click",()=>panel.hidden?open():close());
  $("commandsClose").addEventListener("click",close);
- $("commandsRefresh").addEventListener("click",()=>{if(socket&&socket.readyState===WebSocket.OPEN){socket.close();socket=null}connect()});
+ $("commandsRefresh").addEventListener("click",()=>{
+  if(socket&&socket.readyState===WebSocket.OPEN&&publisherId){
+   catalog=[];renderCatalog();setState("Solicitando catálogo a Unity…");
+   socket.send(JSON.stringify({type:"refresh_command_catalog",targetId:publisherId}));
+   return;
+  }
+  if(socket&&(socket.readyState===WebSocket.OPEN||socket.readyState===WebSocket.CONNECTING))return;
+  connect();
+ });
  $("commandsClearHistory").addEventListener("click",()=>{history=[];renderHistory()});
  document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!panel.hidden)close()});
  // Permite mover la ventana arrastrando su cabecera sin interferir con los controles internos.
