@@ -19,7 +19,7 @@ Change both passwords before exposing the service outside a trusted development 
 
 The `Security:PublisherKey` setting is intentionally empty in the repository. Configure a unique random value on the server, preferably through an environment variable:
 
-PowerShell:
+PowerShell (abre la consola como Administrador para usar el ámbito Machine):
 
 ```powershell
 $bytes = New-Object byte[] 32
