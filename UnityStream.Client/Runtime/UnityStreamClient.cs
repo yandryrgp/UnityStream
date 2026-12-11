@@ -118,6 +118,7 @@ namespace UnityStream.Client
             Quality
         }
 
+        // ── Inspector validation and runtime state ───────────────────────────
         private void OnValidate()
         {
             width = Mathf.Clamp(width, 320, 1920);
@@ -188,6 +189,7 @@ namespace UnityStream.Client
         private float _nextCameraRetryAt;
         private float _nextCameraDiagnosticAt;
 
+        // ── Public status and remote-control API ────────────────────────────
         private void SetConnectionState(UnityStreamConnectionState state)
         {
             if (ConnectionState == state) return;
@@ -233,6 +235,7 @@ namespace UnityStream.Client
             }
         }
 
+        // ── Camera catalog and viewer camera selection ──────────────────────
         public bool RegisterCamera(Camera camera, string displayName = null)
         {
             if (!IsDedicatedCaptureCamera(camera) || IsSpecialCamera(camera) || availableCameras.Contains(camera)) return false;
@@ -393,6 +396,7 @@ namespace UnityStream.Client
             }
         }
 
+        // ── Unity lifecycle and server registration ────────────────────────
         private void Start()
         {
             Diagnostic -= LogDiagnosticToUnityConsole;
@@ -602,6 +606,7 @@ namespace UnityStream.Client
             _frameTimeSamples = 0;
         }
 
+        // ── Incoming signaling and viewer commands ────────────────────────
         private void HandleSignal(SignalMessage message)
         {
             switch (message.type)
@@ -769,6 +774,7 @@ namespace UnityStream.Client
             }
         }
 
+        // ── Shared camera capture lifecycle ────────────────────────────────
         private CameraCapture AcquireCamera(Camera camera)
         {
             if (!IsCameraEnabled(camera))
@@ -850,6 +856,7 @@ namespace UnityStream.Client
             !camera.CompareTag("MainCamera") &&
             camera.GetComponent<AudioListener>() == null;
 
+        // ── Camera availability and capture configuration ──────────────────
         private void RefreshAvailableCaptureCameras()
         {
             if (availableCameras == null) availableCameras = new List<Camera>();
@@ -1029,6 +1036,7 @@ namespace UnityStream.Client
             });
         }
 
+        // ── Auxiliary camera stream controls ───────────────────────────────
         private bool PauseTopView(PeerSession session)
         {
             if (session == null || session.TopViewPaused || session.IsPaused) return true;
@@ -1269,6 +1277,7 @@ namespace UnityStream.Client
             }
         }
 
+        // ── Per-viewer media stream selection ───────────────────────────────
         private bool SelectCameraForViewer(PeerSession session, string cameraId)
         {
             var camera = ResolveCamera(cameraId);
@@ -1327,6 +1336,7 @@ namespace UnityStream.Client
             }
         }
 
+        // ── WebRTC peer negotiation ────────────────────────────────────────
         private IEnumerator CreateOffer(string viewerId, int recoveryAttempts = 0, bool canEdit = false)
         {
             if (_peers.ContainsKey(viewerId) || !_pendingViewerOffers.Add(viewerId))
@@ -1562,6 +1572,7 @@ namespace UnityStream.Client
                 ". Active viewers: " + _peers.Count);
         }
 
+        // ── Adaptive streaming quality and network recovery ────────────────
         private void ApplyStreamingProfile(RTCRtpSender sender, string viewerId, StreamingProfile? requestedProfile = null)
         {
             if (sender == null)
@@ -1664,6 +1675,7 @@ namespace UnityStream.Client
         private bool IsCurrentPeer(string viewerId, PeerSession session) =>
             _peers.TryGetValue(viewerId, out var current) && ReferenceEquals(current, session);
 
+        // ── SDP/ICE processing and peer teardown ───────────────────────────
         private IEnumerator ApplyAnswer(PeerSession session, string sdp)
         {
             if (session == null || session.Peer == null || string.IsNullOrWhiteSpace(sdp))
@@ -1774,6 +1786,7 @@ namespace UnityStream.Client
             _cameraCaptures.Clear();
         }
 
+        // ── WebSocket signaling transport ──────────────────────────────────
         private async Task ReceiveLoopAsync(ClientWebSocket socket, CancellationToken cancellationToken)
         {
             var buffer = new byte[8192];
@@ -1846,6 +1859,7 @@ namespace UnityStream.Client
             Debug.Log("[UnityStream][DIAGNÓSTICO] " + message);
         }
 
+        // ── Unity shutdown and resource cleanup ────────────────────────────
         private void OnDestroy()
         {
             Diagnostic -= LogDiagnosticToUnityConsole;
@@ -1873,6 +1887,7 @@ namespace UnityStream.Client
             // execute its finally block and release it after this component is destroyed.
         }
 
+        // ── Signaling DTOs and per-viewer runtime state ─────────────────────
         private sealed class RemoteControlPacket
         {
             public string ViewerId { get; }
