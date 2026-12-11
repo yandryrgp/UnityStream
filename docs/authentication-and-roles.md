@@ -27,6 +27,7 @@ $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
 $rng.GetBytes($bytes)
 $key = [Convert]::ToBase64String($bytes)
 [Environment]::SetEnvironmentVariable("Security__PublisherKey", $key, "Machine")
+Write-Host "Publisher Key para copiar al Inspector de Unity: $key"
 ```
 
 Restart the server after setting the environment variable. Copy the same value into the **Publisher Key** field on every UnityStreamClient component in Unity. The client sends it in the `X-UnityStream-Publisher-Key` header for device registration, heartbeat and WebSocket signaling.
