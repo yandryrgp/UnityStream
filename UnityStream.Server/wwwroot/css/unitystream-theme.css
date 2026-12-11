@@ -432,3 +432,54 @@ body:has(#rttChart) .metric strong{color:#edf5ff!important}
 body:has(#rttChart) .open-stream{border-color:#3988f5!important;background:#142f53!important;color:#9acaff!important}
 body:has(#rttChart) button:hover{border-color:#5ba5ff!important;background:#1c3553!important;color:#fff!important}
 body:has(#rttChart) button.primary{background:linear-gradient(135deg,#4c9bff,#1763c2)!important;color:#fff!important}
+
+
+/* BLUE HYBRID — layout final del visor.
+   Este archivo se carga al final; estas reglas neutralizan los estilos legacy
+   que todavía posicionaban el menú sobre el área de vídeo. */
+@media (min-width:761px) {
+  html:has(body > #viewerNavigation) ,
+  html:has(body > #player) { width:100%!important;height:100%!important;height:100dvh!important;overflow:hidden!important; }
+  body:has(> #viewerNavigation):has(> #player) {
+    display:flex!important;flex-direction:row!important;align-items:stretch!important;
+    justify-content:flex-start!important;gap:0!important;width:100%!important;
+    height:100%!important;height:100dvh!important;min-height:0!important;
+    margin:0!important;overflow:hidden!important;
+  }
+  body:has(> #viewerNavigation) > #viewerNavigation.viewer-navigation {
+    position:relative!important;inset:auto!important;top:auto!important;right:auto!important;
+    bottom:auto!important;left:auto!important;z-index:20!important;float:none!important;
+    display:flex!important;flex:0 0 190px!important;width:190px!important;
+    min-width:190px!important;max-width:190px!important;height:100%!important;
+    min-height:0!important;margin:0!important;padding:14px 10px!important;
+    flex-direction:column!important;align-items:stretch!important;
+    overflow-x:hidden!important;overflow-y:auto!important;
+    box-sizing:border-box!important;transition:width .2s ease,flex-basis .2s ease,min-width .2s ease!important;
+  }
+  body:has(> #viewerNavigation) > #viewerNavigation .viewer-brand {display:flex!important;flex-direction:row!important;justify-content:flex-start!important}
+  body:has(> #viewerNavigation) > #viewerNavigation .viewer-nav-spacer {display:block!important;flex:1 1 auto!important}
+  body:has(> #viewerNavigation) > #viewerNavigation .viewer-nav-footer {display:block!important}
+  body:has(> #viewerNavigation) > #viewerNavigation .viewer-nav-item {
+    display:flex!important;flex:0 0 auto!important;min-height:46px!important;max-width:none!important;
+    flex-direction:row!important;justify-content:flex-start!important;align-items:center!important;
+    gap:10px!important;padding:8px 10px!important;
+  }
+  body:has(> #viewerNavigation) > #viewerNavigation .viewer-nav-label {display:inline!important;font-size:11px!important}
+  body:has(> #viewerNavigation) > #viewerNavigation #viewerNavCollapse {display:flex!important;flex:0 0 36px!important;min-height:36px!important}
+  body:has(> #player) > #player.player {
+    position:relative!important;inset:auto!important;float:none!important;display:flex!important;
+    flex:1 1 0!important;width:auto!important;min-width:0!important;max-width:none!important;
+    height:100%!important;min-height:0!important;margin:0!important;padding:0!important;
+    overflow:hidden!important;box-sizing:border-box!important;
+  }
+  body.viewer-nav-collapsed:has(> #viewerNavigation) > #viewerNavigation.viewer-navigation {
+    flex:0 0 64px!important;width:64px!important;min-width:64px!important;max-width:64px!important;
+    padding:12px 6px!important;
+  }
+  body.viewer-nav-collapsed > #viewerNavigation .viewer-brand {justify-content:center!important;padding:0!important}
+  body.viewer-nav-collapsed > #viewerNavigation .viewer-brand-name,
+  body.viewer-nav-collapsed > #viewerNavigation .viewer-nav-label,
+  body.viewer-nav-collapsed > #viewerNavigation .viewer-nav-footer,
+  body.viewer-nav-collapsed > #viewerNavigation .viewer-nav-collapse-label {display:none!important}
+  body.viewer-nav-collapsed > #viewerNavigation .viewer-nav-item {justify-content:center!important;padding:9px 3px!important}
+}
