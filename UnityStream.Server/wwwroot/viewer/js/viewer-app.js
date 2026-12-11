@@ -393,7 +393,7 @@
     const closePeer = () => {
         stopStats();
         selectionHighlight.hidden=true; transformGizmo.hidden=true; selectedObjectScreen=null;
-        topViewAvailable=false; topViewVisible=false; const navTopView=document.getElementById("navTopView"); navTopView.disabled=true; navTopView.classList.remove("active"); navTopView.setAttribute("aria-pressed","false"); topViewPanel.classList.remove("visible","expanded","pan-mode");
+        topViewAvailable=false; topViewVisible=false; document.body.classList.remove("viewer-map-active","viewer-editor-active"); const navTopView=document.getElementById("navTopView"); navTopView.disabled=true; navTopView.classList.remove("active"); navTopView.setAttribute("aria-pressed","false"); topViewPanel.classList.remove("visible","expanded","pan-mode");
         if (peer) { peer.onicecandidate = null; peer.ontrack = null; peer.onconnectionstatechange = null; peer.oniceconnectionstatechange = null; peer.ondatachannel = null; peer.close(); peer = null; }
         sceneControl = null; setEditorEnabled(false);
         pendingIce = []; video.srcObject = null; pendingAuxiliaryTracks.clear();topViewTrackMid=-1;previewTrackMid=-1; video.classList.remove("camera-unavailable");mainVideoPausedForTopView=false;mainVideoPauseSignalSent=false; topViewVideo.srcObject = null; previewVideo.srcObject = null;previewAvailable=false;previewVisible=false;previewPanel.classList.remove("visible");topViewPanel.classList.remove("visible","expanded");topViewVisible=false; receivedVideoTracks = 0; lastNetworkLost = null; lastNetworkReceived = null; lastNetworkReport = 0;
@@ -403,7 +403,7 @@
         const track=stream?.getVideoTracks?.()[0];if(!track)return false;
         if(Number(mid)===topViewTrackMid&&topViewTrackMid>=0){
             topViewVideo.srcObject=stream;topViewAvailable=true;document.getElementById("navTopView").disabled=false;document.getElementById("navEditor").disabled=!viewerCanEdit||!editorReady;
-            track.addEventListener("ended",()=>{topViewAvailable=false;topViewVisible=false;setMainVideoReceiving(true);const navTopView=document.getElementById("navTopView");navTopView.disabled=true;navTopView.classList.remove("active");navTopView.setAttribute("aria-pressed","false");topViewPanel.classList.remove("visible","expanded","pan-mode");setEditorPanelVisible(false);});
+            track.addEventListener("ended",()=>{topViewAvailable=false;topViewVisible=false;document.body.classList.remove("viewer-map-active","viewer-editor-active");setMainVideoReceiving(true);const navTopView=document.getElementById("navTopView");navTopView.disabled=true;navTopView.classList.remove("active");navTopView.setAttribute("aria-pressed","false");topViewPanel.classList.remove("visible","expanded","pan-mode");setEditorPanelVisible(false);});
             setTopViewReceiving(topViewVisible&&streamActive);return true;
         }
         if(Number(mid)===previewTrackMid&&previewTrackMid>=0){
