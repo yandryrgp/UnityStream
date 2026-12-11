@@ -47,9 +47,6 @@ El visor establece una sesión WebSocket de señalización y una conexión WebRT
 | Cámara | Cambiar entre las cámaras anunciadas por Unity. |
 | Grabación | Iniciar o detener la captura local del vídeo principal. |
 | Grabaciones | Abrir el historial local de grabaciones. |
-| Anotaciones | Activar/desactivar el canvas de dibujo. |
-| Herramienta | Elegir dibujo libre, punto, flecha o zona. |
-| Borrar anotaciones | Limpiar las anotaciones de la página actual. |
 | Estadísticas | Mostrar u ocultar métricas de recepción. |
 | Ajustar imagen | Controlar el ajuste visual del vídeo. |
 | Pantalla completa | Ampliar o restaurar el visor. |
@@ -94,20 +91,8 @@ El almacenamiento del navegador puede estar sujeto a cuotas y políticas de limp
 
 Iniciar o detener la grabación no debe detener la reproducción en vivo ni solicitar una reconexión WebRTC. El grabador utiliza pistas clonadas y las libera al finalizar.
 
-La grabación actual captura las pistas multimedia del vídeo principal. No compone el canvas de anotaciones ni la interfaz del editor dentro del archivo.
+La grabación actual captura las pistas multimedia del vídeo principal, sin incorporar la interfaz del editor.
 
-## 5. Anotaciones
-
-Las anotaciones se dibujan en un canvas superpuesto al vídeo principal.
-
-Herramientas disponibles:
-
-- Dibujo libre.
-- Punto.
-- Flecha.
-- Rectángulo/zona.
-
-Las anotaciones son locales al navegador y permanecen solo mientras vive la página. No se transmiten a Unity, no se sincronizan con otros espectadores, no se persisten en IndexedDB y no forman parte de la grabación MP4.
 
 ## 6. Editor de escena y vistas auxiliares
 
@@ -149,6 +134,6 @@ Por tanto, existe configuración de manifiesto y diseño adaptable, pero no debe
 - Interacción del usuario cuando el navegador bloquea autoplay o pantalla completa.
 - Soporte MediaRecorder MP4 para grabar en ese navegador.
 - El servidor actual no autentica a los espectadores.
-- Las grabaciones y anotaciones son locales al navegador.
+- Las grabaciones se almacenan localmente en el navegador.
 
 Para uso en una red no confiable, no publiques el servicio actual sin implementar autenticación, autorización y HTTPS/WSS.
