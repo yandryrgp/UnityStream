@@ -15,7 +15,7 @@ Implementación inicial del módulo en `feature/remote-scene-placement`.
 
 ## Primer arranque
 
-La primera cuenta se crea mediante el flujo de inicialización que aparece en el visor. El endpoint `POST /api/auth/bootstrap` solo funciona mientras no exista ninguna cuenta. Esa cuenta será el propietario de las sesiones que cree.
+La primera cuenta se crea mediante el flujo de inicialización que aparece en el visor. Realiza este primer arranque en una red de confianza antes de exponer el servidor a otros usuarios: quien cree la primera cuenta obtiene la propiedad inicial. El endpoint `POST /api/auth/bootstrap` solo funciona mientras no exista ninguna cuenta. Esa cuenta será el propietario de las sesiones que cree.
 
 El propietario abre la transmisión del dispositivo. Si no existe una sesión, el visor permite crearla. La base de datos se crea por defecto en:
 
@@ -66,8 +66,8 @@ La capacidad `CanViewCommandCatalog` es independiente de los permisos de ejecuci
 1. El visor inicia sesión y recibe una cookie HttpOnly.
 2. El servidor resuelve la sesión del dispositivo y verifica propietario o asignación activa.
 3. El servidor rechaza el WebSocket de visor si la identidad no tiene acceso.
-4. El servidor entrega al emisor el identificador de usuario, sesión y permisos asociados a ese visor.
-5. Unity mantiene permisos separados por conexión de espectador.
+4. El servidor entrega al emisor el identificador de usuario, sesión y permisos asociados a ese visor mediante la conexión de señalización.
+5. Unity mantiene permisos separados por conexión de espectador. Las actualizaciones de permisos se notifican al emisor mientras su conexión de señalización está activa.
 6. `UnityStreamRemoteSceneEditor` comprueba el permiso requerido antes de ejecutar cada comando.
 7. Los permisos de cámara y calidad también se verifican en el broker de señalización.
 
