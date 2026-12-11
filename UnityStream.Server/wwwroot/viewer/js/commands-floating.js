@@ -89,7 +89,10 @@ const nameCell=document.createElement("td");nameCell.className="commands-table-n
    if(!channel().send({type:"command",targetId:publisherId,commandId:id,commandName:command.name,commandArguments:JSON.stringify({values})})){
     setState("No se pudo enviar: señalización desconectada.");return;
    }
-   button.disabled=true;button.textContent="Enviado";setState("Comando enviado a Unity",true);closeConfig();
+   // Ejecutar no consume ni bloquea el comando: puede lanzarse tantas veces como sea necesario.
+   setState("Comando enviado a Unity",true);
+   if(button.dataset.run!==undefined){button.disabled=false;button.textContent="Ejecutar comando"}
+   closeConfig();
   }catch(error){setState("Error al enviar: "+error.message)}
  };
  list.addEventListener("click",event=>{
