@@ -277,3 +277,116 @@
     .commands-table-name strong{font-size:12px!important}
     .commands-table-expand{font-size:11px!important}
 }
+
+
+/* Tipografía unificada y legible en escritorio, tablet y móvil. */
+.commands-float-panel {
+    font-size: 14px;
+    line-height: 1.45;
+}
+.commands-float-panel button,
+.commands-float-panel input,
+.commands-float-panel select {
+    font: inherit;
+}
+.commands-float-heading strong,
+.commands-config-header strong {
+    font-size: 16px !important;
+    line-height: 1.3;
+}
+.commands-float-heading small,
+.commands-float-kicker {
+    font-size: 12px !important;
+    line-height: 1.4;
+}
+.commands-device-line span:first-child {
+    font-size: 14px !important;
+}
+.commands-device-line span:last-child,
+.commands-filters,
+.commands-filters select,
+.commands-search input {
+    font-size: 13px !important;
+}
+.commands-table {
+    font-size: 14px !important;
+}
+.commands-table th {
+    font-size: 12px !important;
+    line-height: 1.35;
+}
+.commands-table td {
+    font-size: 14px !important;
+    line-height: 1.5;
+}
+.commands-table-name strong {
+    font-size: 14px !important;
+    line-height: 1.35;
+}
+.commands-table-name small,
+.commands-table-target {
+    font-size: 12px !important;
+    line-height: 1.4;
+}
+.commands-table-expand,
+.commands-float-run,
+.commands-pagination,
+.commands-pagination button {
+    font-size: 13px !important;
+}
+.commands-float-field label,
+.commands-config-dialog .commands-float-field label {
+    font-size: 13px !important;
+}
+.commands-float-field input,
+.commands-float-field select,
+.commands-config-dialog .commands-float-field input,
+.commands-config-dialog .commands-float-field select {
+    font-size: 14px !important;
+}
+.commands-empty,
+.commands-history-heading strong,
+.commands-history-item strong {
+    font-size: 13px !important;
+}
+.commands-history-item small {
+    font-size: 12px !important;
+}
+.commands-history-state {
+    font-size: 11px !important;
+}
+@media (max-width: 760px) {
+    .commands-table th {
+        font-size: 11px !important;
+    }
+    .commands-table td,
+    .commands-table-name strong {
+        font-size: 13px !important;
+    }
+    .commands-table-name small,
+    .commands-table-target {
+        font-size: 12px !important;
+    }
+    .commands-table-expand,
+    .commands-pagination,
+    .commands-pagination button {
+        font-size: 12px !important;
+    }
+}
+@media (max-width: 420px) {
+    .commands-float-panel {
+        font-size: 13px;
+    }
+    .commands-table th {
+        font-size: 10px !important;
+    }
+    .commands-table td,
+    .commands-table-name strong {
+        font-size: 12px !important;
+    }
+    .commands-table-name small,
+    .commands-table-target,
+    .commands-table-expand {
+        font-size: 11px !important;
+    }
+}
