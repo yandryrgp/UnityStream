@@ -531,3 +531,13 @@ body.dashboard-sidebar-collapsed:has(#grid) .us-collapse-label{display:none}
   body.dashboard-sidebar-collapsed:has(#grid) .us-sidebar-brand{margin-right:0}
   body.dashboard-sidebar-collapsed:has(#grid) .us-sidebar-link{display:none}
 }
+
+@media(max-width:760px){
+  body:has(#grid).dashboard-viewer-role{grid-template-rows:auto minmax(0,1fr)!important}
+  body:has(#grid).dashboard-viewer-role>header{grid-row:1!important}
+  body:has(#grid).dashboard-viewer-role>main{grid-row:2!important}
+}
+body.dashboard-sidebar-collapsed:has(#grid) .us-sidebar-caption,
+body.dashboard-sidebar-collapsed:has(#grid) .us-sidebar-divider,
+body.dashboard-sidebar-collapsed:has(#grid) .us-sidebar-note,
+body.dashboard-sidebar-collapsed:has(#grid) .us-sidebar-footer{display:none!important}
