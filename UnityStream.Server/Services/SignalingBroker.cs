@@ -15,6 +15,7 @@ public sealed class SignalingBroker
     private const int MaxMessageBytes = 64 * 1024;
     private readonly ConcurrentDictionary<Guid, ClientSession> _publishers = new();
     private readonly ConcurrentDictionary<string, ClientSession> _viewers = new();
+    private readonly ConcurrentDictionary<string, ClientSession> _controllers = new();
     private readonly object _editorLock = new();
     private readonly Dictionary<Guid, string> _editorOwners = new();
     private readonly ConcurrentQueue<MetricSample> _metricHistory = new();
@@ -40,6 +41,10 @@ public sealed class SignalingBroker
         if (role == "publisher")
         {
             added = _publishers.TryAdd(deviceId, session);
+        }
+        else if (role == "controller")
+        {
+            added = _controllers.TryAdd(session.Id, session);
         }
         else
         {
@@ -81,6 +86,16 @@ public sealed class SignalingBroker
                     await SendAsync(viewer, new { type = "publisher_connected", publisherId = session.Id }, cancellationToken);
                     await SendAsync(session, new { type = "viewer_connected", viewerId = viewer.Id, canEdit = viewer.CanEdit }, cancellationToken);
                 }
+                foreach (var controller in GetControllers(deviceId))
+                {
+                    await SendAsync(controller, new { type = "publisher_connected", publisherId = session.Id }, cancellationToken);
+                    await SendAsync(session, new { type = "controller_connected", controllerId = controller.Id }, cancellationToken);
+                }
+            }
+            else if (role == "controller" && _publishers.TryGetValue(deviceId, out var controllerPublisher))
+            {
+                await SendAsync(session, new { type = "publisher_connected", publisherId = controllerPublisher.Id }, cancellationToken);
+                await SendAsync(controllerPublisher, new { type = "controller_connected", controllerId = session.Id }, cancellationToken);
             }
             else if (_publishers.TryGetValue(deviceId, out var publisher))
             {
@@ -153,10 +168,14 @@ public sealed class SignalingBroker
 
             ClientSession? target = null;
             if (sender.Role == "publisher" &&
-                (type is "offer" or "camera_catalog" or "camera_selected" or "camera_error" or "camera_unavailable" or "camera_available" or "viewer_rejected" or "viewer_error" or "quality_updated" or "command_result") &&
-                _viewers.TryGetValue(targetId, out var viewer) && viewer.DeviceId == sender.DeviceId)
-                target = viewer;
-            else if (sender.Role == "viewer" &&
+                (type is "offer" or "camera_catalog" or "camera_selected" or "camera_error" or "camera_unavailable" or "camera_available" or "viewer_rejected" or "viewer_error" or "quality_updated" or "command_result" or "command_catalog"))
+            {
+                if (_viewers.TryGetValue(targetId, out var viewer) && viewer.DeviceId == sender.DeviceId)
+                    target = viewer;
+                else if (_controllers.TryGetValue(targetId, out var controller) && controller.DeviceId == sender.DeviceId)
+                    target = controller;
+            }
+            else if ((sender.Role == "viewer" || sender.Role == "controller") &&
                      (type is "answer" or "select_camera" or "set_quality" or "network_quality" or "pause_stream" or "resume_stream" or "main_video_pause" or "main_video_resume" or "top_view_pause" or "top_view_resume" or "preview_pause" or "preview_resume" or "command") &&
                      _publishers.TryGetValue(sender.DeviceId, out var publisher) && publisher.Id == targetId)
                 target = publisher;
@@ -182,7 +201,7 @@ public sealed class SignalingBroker
                 ["from"] = sender.Id
             };
 
-            foreach (var field in new[] { "sdp", "candidate", "sdpMid", "sdpMLineIndex", "cameraId", "cameras", "topViewMid", "previewMid", "quality", "message", "commandId", "commandName", "status", "result", "error", "rttMs", "lossPercent", "bitrateKbps", "fps", "frameWidth", "frameHeight", "jitterMs", "packetsLost", "packetsReceived", "framesDropped", "connectionState", "iceConnectionState" })
+            foreach (var field in new[] { "sdp", "candidate", "sdpMid", "sdpMLineIndex", "cameraId", "cameras", "topViewMid", "previewMid", "quality", "message", "commandId", "commandName", "commandArguments", "commandCatalog", "status", "result", "error", "rttMs", "lossPercent", "bitrateKbps", "fps", "frameWidth", "frameHeight", "jitterMs", "packetsLost", "packetsReceived", "framesDropped", "connectionState", "iceConnectionState" })
             {
                 if (root.TryGetProperty(field, out var value))
                     forwarded[field] = JsonElementToObject(value);
@@ -355,6 +374,13 @@ public sealed class SignalingBroker
                 _publishers.TryRemove(session.DeviceId, out _);
             foreach (var viewer in GetViewers(session.DeviceId))
                 await TrySendAsync(viewer, new { type = "publisher_disconnected" });
+            foreach (var controller in GetControllers(session.DeviceId))
+                await TrySendAsync(controller, new { type = "publisher_disconnected" });
+        }
+        else if (session.Role == "controller")
+        {
+            if (_controllers.TryGetValue(session.Id, out var currentController) && ReferenceEquals(currentController, session))
+                _controllers.TryRemove(session.Id, out _);
         }
         else
         {
@@ -399,6 +425,9 @@ public sealed class SignalingBroker
     // ── Búsqueda de sesiones y serialización del protocolo ──────────────────
     private IEnumerable<ClientSession> GetViewers(Guid deviceId) =>
         _viewers.Values.Where(viewer => viewer.DeviceId == deviceId).ToArray();
+
+    private IEnumerable<ClientSession> GetControllers(Guid deviceId) =>
+        _controllers.Values.Where(controller => controller.DeviceId == deviceId).ToArray();
 
     private static string? ReadString(JsonElement element, string property) =>
         element.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.String

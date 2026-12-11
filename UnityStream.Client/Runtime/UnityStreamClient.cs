@@ -616,6 +616,14 @@ namespace UnityStream.Client
                     Debug.Log("[UnityStream] Signaling session ready.");
                     break;
 
+                case "controller_connected":
+                {
+                    var controllerId = !string.IsNullOrWhiteSpace(message.controllerId) ? message.controllerId : message.from;
+                    if (!string.IsNullOrWhiteSpace(controllerId))
+                        SendCommandCatalog(controllerId);
+                    break;
+                }
+
                 case "viewer_connected":
                     if (!string.IsNullOrWhiteSpace(message.viewerId) && !_peers.ContainsKey(message.viewerId))
                     {
@@ -1731,12 +1739,22 @@ namespace UnityStream.Client
                     return;
 
                 default:
-                    status = "error";
-                    error = "Comando no reconocido: " + (message.commandName ?? "(vacío)");
+                    if (!UnityStreamCommandRegistry.TryExecute(message.commandName, message.commandArguments, out result, out error))
+                        status = "error";
                     break;
             }
 
             SendCommandResult(message, status, result, error);
+        }
+
+        private void SendCommandCatalog(string controllerId)
+        {
+            SendSignal(new SignalMessage
+            {
+                type = "command_catalog",
+                targetId = controllerId,
+                commandCatalog = UnityStreamCommandRegistry.BuildCatalogJson()
+            });
         }
 
         private void SendCommandResult(SignalMessage request, string status, string result, string error)
@@ -2051,6 +2069,9 @@ namespace UnityStream.Client
             public string quality;
             public string commandId;
             public string commandName;
+            public string commandArguments;
+            public string commandCatalog;
+            public string controllerId;
             public string status;
             public string result;
             public string error;

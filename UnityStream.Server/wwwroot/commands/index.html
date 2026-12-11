@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark"><title>Streaming Unity · Centro de comandos</title>
+<link rel="stylesheet" href="commands.css">
+<script src="commands.js" defer></script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/"><span class="brand-mark">▶</span><span>STREAMING UNITY<small>CENTRO DE COMANDOS</small></span></a>
+  <div class="connection"><i id="statusDot"></i><span id="connectionStatus">Desconectado</span></div>
+</header>
+<main class="layout">
+  <section class="intro"><div><p class="eyebrow">CONTROL REMOTO · UNITY 6</p><h1>Centro de comandos</h1><p>Ejecuta funciones expuestas por los scripts de tu simulador, consulta resultados y revisa el historial de esta sesión.</p></div></section>
+  <section class="device-panel panel">
+    <div class="section-heading"><div><span class="eyebrow">DESTINO</span><h2>Dispositivo Unity</h2></div><button id="refreshDevices" class="secondary" type="button">Actualizar</button></div>
+    <div class="device-row"><select id="deviceSelect" aria-label="Seleccionar dispositivo"><option value="">Cargando dispositivos…</option></select><button id="connectButton" type="button">Conectar</button></div>
+    <p id="deviceHint" class="hint">Selecciona un emisor registrado para cargar sus comandos.</p>
+  </section>
+  <section class="commands-section">
+    <div class="section-heading"><div><span class="eyebrow">CATÁLOGO AUTOMÁTICO</span><h2>Comandos disponibles</h2></div><span id="commandCount" class="count">0 comandos</span></div>
+    <div id="commandsGrid" class="commands-grid"><div class="empty panel">Conecta un dispositivo Unity para recibir el catálogo de comandos.</div></div>
+  </section>
+  <section class="history-section panel">
+    <div class="section-heading"><div><span class="eyebrow">SEGUIMIENTO</span><h2>Historial de ejecución</h2></div><button id="clearHistory" class="secondary" type="button">Limpiar</button></div>
+    <div id="historyList" class="history-list"><p class="hint">Todavía no se han enviado comandos.</p></div>
+  </section>
+  <footer>UnityStream · Los métodos disponibles se limitan a los scripts marcados con <code>[UnityStreamCommand]</code>.</footer>
+</main>
+</body></html>
