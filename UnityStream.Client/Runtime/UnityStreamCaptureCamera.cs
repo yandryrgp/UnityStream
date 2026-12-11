@@ -16,7 +16,8 @@ namespace UnityStream.Client
 
         public string DisplayName => string.IsNullOrWhiteSpace(displayName) ? GetComponent<Camera>().name : displayName;
 
-        private void Awake()
+        // ── Camera registration and validation ─────────────────────────────────
+    private void Awake()
         {
             // Capture cameras must never render into the player's Game view while idle.
             var captureCamera = GetComponent<Camera>();
