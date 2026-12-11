@@ -25,7 +25,8 @@ namespace UnityStream.Client
             public string ClientName;
         }
 
-        public static Settings Load(string defaultServerUrl, string defaultClientName)
+        // ── Load and persist local client configuration ────────────────────────
+    public static Settings Load(string defaultServerUrl, string defaultClientName)
         {
             EnsureConfigFile(defaultServerUrl, defaultClientName);
 
@@ -95,7 +96,8 @@ namespace UnityStream.Client
             }
         }
 
-        private static void EnsureConfigFile(string defaultServerUrl, string defaultClientName)
+        // ── Configuration file creation and normalization ─────────────────────
+    private static void EnsureConfigFile(string defaultServerUrl, string defaultClientName)
         {
             if (File.Exists(ConfigPath))
                 return;
