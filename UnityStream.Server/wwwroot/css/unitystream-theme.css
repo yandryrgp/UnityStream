@@ -231,3 +231,143 @@ body:has(#rttChart) button:hover{border-color:#a86130;background:#302319;color:#
 /* Componentes compartidos de formularios, diálogos y paneles. */
 :where(.us-card,.settings-card,.profile-card){border:1px solid var(--us-border);border-radius:var(--us-radius);background:var(--us-surface);box-shadow:0 10px 28px #0003}
 :where(input,select,textarea){accent-color:var(--us-orange)}
+
+ 
+/* =========================================================
+   STREAMING UNITY — BLUE EDITION
+   Rediseño visual progresivo. No altera IDs ni lógica JS.
+   ========================================================= */
+:root{
+  --us-bg:#080d16;--us-surface:#101a29;--us-surface-2:#152238;--us-surface-3:#1c2c43;
+  --us-border:#263b56;--us-border-soft:#1b2b40;--us-text:#edf5ff;--us-muted:#8fa4bd;
+  --us-orange:#3988f5;--us-orange-2:#75b5ff;--us-orange-soft:#142f53;
+  --us-blue:#3988f5;--us-blue-bright:#5ba5ff;--us-blue-deep:#1557a8;
+  --us-green:#42c99a;--us-red:#ef6868;--us-radius:13px;
+  --us-shadow:0 18px 48px #0008;
+}
+:where(button,select,input,textarea):focus-visible{outline:2px solid #58a4ff!important;outline-offset:2px}
+::selection{background:#3988f54d;color:#fff}
+::-webkit-scrollbar-thumb{background:#355274;border-color:transparent}
+:where(input,select,textarea){accent-color:#3988f5}
+
+/* Dashboard / biblioteca de emisores */
+body:has(#grid){background:radial-gradient(ellipse at 50% -24%,#142d4b 0,#0b1421 42%,#080d16 78%)!important;color:#edf5ff}
+body:has(#grid)>header{min-height:68px;padding:11px clamp(14px,2vw,28px)!important;background:#0c1523ed!important;border-bottom:1px solid #263b56!important;box-shadow:0 10px 32px #0005}
+body:has(#grid) .brand>span:first-child{color:#5ba5ff!important}
+body:has(#grid) .brand .sub{color:#8299b5}
+body:has(#grid) button,body:has(#grid) select{border-color:#2c4665;background:linear-gradient(180deg,#1a2b42,#132238);color:#e5f1ff;border-radius:9px}
+body:has(#grid) button:hover:not(:disabled){border-color:#5ba5ff;background:#1c3553;box-shadow:0 5px 18px #0005}
+body:has(#grid) button.primary{border-color:#3988f5;background:linear-gradient(135deg,#4c9bff,#1763c2);color:#fff;box-shadow:0 6px 20px #1671e933}
+body:has(#grid) button.primary:hover:not(:disabled){background:linear-gradient(135deg,#70b3ff,#287be5)}
+body:has(#grid) main{padding:clamp(12px,1.6vw,22px)!important;gap:12px!important}
+body:has(#grid) .summary{gap:9px!important;padding:11px;border:1px solid #263b56;border-radius:13px;background:#101b2bdc;box-shadow:0 8px 26px #0003}
+body:has(#grid) .pill{min-height:43px;padding:8px 12px!important;border:1px solid #2a405c!important;border-radius:10px!important;background:linear-gradient(145deg,#19283c,#111d2d)!important;color:#9fb3cc!important}
+body:has(#grid) .pill strong{background:#17365d;color:#8fc3ff!important}
+body:has(#grid) .hint{color:#8fa4bd}
+body:has(#grid) .device-badge{border-color:#2d4b70;background:#14243a;color:#c9ddf4}
+body:has(#grid) .device-badge .device-icon{color:#5ba5ff}
+body:has(#grid) .grid{gap:11px!important}
+body:has(#grid) .tile{border:1px solid #2b405a!important;border-radius:13px!important;background:#050a12!important;box-shadow:0 12px 32px #0007!important}
+body:has(#grid) .tile:hover{border-color:#397fc8!important;box-shadow:0 16px 38px #0009,0 0 0 1px #3988f51c!important}
+body:has(#grid) .tile.focused,body:has(#grid) .tile.single-client{border-color:#3988f5!important;box-shadow:0 0 0 1px #3988f544,0 18px 48px #000a!important}
+body:has(#grid) .loading{background:radial-gradient(ellipse at center,#14243a,#080d16)!important;color:#d5e6fa}
+body:has(#grid) .spinner{border-color:#294362;border-top-color:#5ba5ff}
+body:has(#grid) .empty{border:1px dashed #355274!important;border-radius:15px!important;background:#101b2b;color:#a8bed8}
+body:has(#grid) .empty strong{color:#75b5ff}
+body:has(#grid) .single-nav span{color:#8fc3ff}
+body:has(#grid) .tile-label{border:1px solid #31557e;background:#0d1b2ded;color:#dcecff}
+body:has(#grid) .tile-tools button{border:1px solid #31557e;background:#102039ef;color:#9bcaff}
+body:has(#grid) #loginOverlay{background:#050b15ed}
+body:has(#grid) .login-card{border-color:#2d4d72;background:linear-gradient(145deg,#152943f7,#0b1524f7);box-shadow:0 28px 90px #000c}
+body:has(#grid) .login-brand span{color:#5ba5ff}
+body:has(#grid) .login-field input{border-color:#2d4b70;background:#091525}
+body:has(#grid) .login-field input:focus{border-color:#5ba5ff;box-shadow:0 0 0 3px #3988f522}
+body:has(#grid) #loginSubmit{border-color:#3988f5;background:linear-gradient(135deg,#4c9bff,#1763c2);color:#fff}
+body:has(#grid) #logout{border-color:#69404b;color:#f0b6bd}
+body:has(#grid) #fullscreenPrompt{background:#050b15eF}
+body:has(#grid) #fullscreenPrompt .prompt-card{border-color:#31557e;background:#101d30}
+
+/* Visor: biblioteca lateral tipo Steam + escenario protagonista tipo Twitch */
+body:has(#remoteVideo){background:#080d16!important;color:#edf5ff}
+body:has(#remoteVideo) .viewer-navigation{
+  width:202px;padding:17px 12px 13px;gap:7px;border-color:#243b57!important;
+  background:linear-gradient(180deg,#111e30,#0b1421)!important;box-shadow:10px 0 34px #0005
+}
+body:has(#remoteVideo) .viewer-brand{justify-content:flex-start;gap:11px;padding:0 8px;margin-bottom:12px}
+body:has(#remoteVideo) .viewer-brand-mark{width:36px;height:36px;border-radius:11px;background:linear-gradient(145deg,#70b6ff,#1764d4)!important;color:white!important;box-shadow:0 5px 20px #1671e955!important}
+body:has(#remoteVideo) .viewer-brand-name{font-size:10px;letter-spacing:.12em}
+body:has(#remoteVideo) .viewer-brand-version{color:#75b5ff!important}
+body:has(#remoteVideo) .viewer-nav-item{min-height:43px;flex-direction:row;justify-content:flex-start;gap:12px;padding:8px 11px;border:1px solid transparent;border-radius:9px;color:#91a6bf;text-align:left}
+body:has(#remoteVideo) .viewer-nav-item:hover:not(:disabled){border-color:#2c4e75;background:#162b45;color:#e6f2ff}
+body:has(#remoteVideo) .viewer-nav-item.active{border-color:#285b98;background:linear-gradient(145deg,#17365d,#122743);color:#9bcaff;box-shadow:inset 3px 0 #3988f5}
+body:has(#remoteVideo) .viewer-nav-icon{width:22px;height:22px;flex:0 0 22px}
+body:has(#remoteVideo) .viewer-nav-label{font-size:11px;letter-spacing:.01em}
+body:has(#remoteVideo) .viewer-nav-footer{padding:12px 8px;text-align:left;color:#607994}
+body:has(#remoteVideo) .player{width:calc(100% - 202px);margin-left:202px;background:radial-gradient(ellipse at 52% 42%,#14243a 0,#080d16 72%)!important}
+body:has(#remoteVideo) .topbar{top:14px;left:18px;right:18px}
+body:has(#remoteVideo) .brand,body:has(#remoteVideo) .live,body:has(#remoteVideo) .client-info{border-color:#2b4564!important;background:#0d1929ed!important;box-shadow:0 10px 30px #0007!important}
+body:has(#remoteVideo) .brand-mark{background:#3988f5!important;box-shadow:0 0 14px #3988f566!important}
+body:has(#remoteVideo) .live.connected .dot{background:#50d6a5;box-shadow:0 0 10px #50d6a588}
+body:has(#remoteVideo) .bottom .actions{border:1px solid #2a4565;border-radius:14px;background:#0e1a2beF;box-shadow:0 12px 34px #0008;backdrop-filter:blur(18px)}
+body:has(#remoteVideo) .actions button,body:has(#remoteVideo) .top-view-actions button,body:has(#remoteVideo) .object-action{border:1px solid #304b6b!important;border-radius:9px!important;background:#17283e!important;color:#d3e6fb!important}
+body:has(#remoteVideo) .actions button:hover:not(:disabled),body:has(#remoteVideo) .top-view-actions button:hover,body:has(#remoteVideo) .object-action:hover{border-color:#5ba5ff!important;background:#1d3b60!important;color:#fff!important}
+body:has(#remoteVideo) .actions button.primary,body:has(#remoteVideo) #fullscreenButton{border-color:#3988f5!important;background:linear-gradient(135deg,#4c9bff,#1763c2)!important;color:#fff!important}
+body:has(#remoteVideo) .metric{border:1px solid #2a4565!important;border-radius:10px!important;background:#101d2e!important}
+body:has(#remoteVideo) .metric small{color:#8fa7c3!important}
+body:has(#remoteVideo) .metric strong{color:#8fc3ff!important}
+body:has(#remoteVideo) .top-view-panel,body:has(#remoteVideo) .scene-editor{border:1px solid #31557e!important;border-radius:15px!important;background:#101d30f5!important;box-shadow:0 20px 55px #000c!important;backdrop-filter:blur(18px)}
+body:has(#remoteVideo) .top-view-toolbar,body:has(#remoteVideo) .editor-heading{border-color:#2c4564!important;background:linear-gradient(135deg,#172b45,#111d2d)!important}
+body:has(#remoteVideo) .top-view-title,body:has(#remoteVideo) .editor-kicker{color:#75b5ff!important}
+body:has(#remoteVideo) .selection-highlight{border-color:#5ba5ff!important;box-shadow:0 0 0 1px #06121b,0 0 18px #3988f588!important}
+body:has(#remoteVideo) .object-action:hover,body:has(#remoteVideo) .object-action.active{border-color:#3988f5!important;background:#174d89!important}
+body:has(#remoteVideo) .commands-float-panel{border-color:#31557e!important;background:rgba(12,22,36,.98)!important;box-shadow:0 24px 80px #000c,0 0 0 1px #3988f51a!important}
+body:has(#remoteVideo) .commands-float-heading{border-color:#2c4564!important;background:linear-gradient(135deg,#172b45,#111d2d)!important}
+body:has(#remoteVideo) .commands-float-kicker,body:has(#remoteVideo) .commands-float-target{color:#75b5ff!important}
+body:has(#remoteVideo) .commands-float-card{border-color:#2a4565!important;background:#142238!important}
+body:has(#remoteVideo) .commands-float-run{border-color:#3988f5!important;background:linear-gradient(135deg,#4c9bff,#1763c2)!important;color:white!important}
+body:has(#remoteVideo) .recording-panel{border-color:#31557e!important;background:#0d1929!important}
+body:has(#remoteVideo) .recording-item{border-color:#2a4565!important;background:#142238!important}
+body:has(#remoteVideo) .viewer-confirm-dialog{border-color:#31557e!important;background:#101d30!important}
+body:has(#remoteVideo) .viewer-confirm-icon{color:#75b5ff!important}
+body:has(#remoteVideo) button.danger,body:has(#remoteVideo) .danger{border-color:#85414b!important;background:#3a202b!important;color:#ffb9c0!important}
+
+/* Perfil técnico */
+body:has(#rttChart){background:radial-gradient(ellipse at 15% -10%,#142d4b 0,transparent 42%),#080d16!important;color:#edf5ff}
+body:has(#rttChart) header{border-color:#263b56!important;background:#0c1523ed!important}
+body:has(#rttChart) .mark{background:linear-gradient(145deg,#70b6ff,#1764d4)!important;color:#fff!important}
+body:has(#rttChart) .eyebrow{color:#75b5ff!important}
+body:has(#rttChart) .metric,body:has(#rttChart) .section{border-color:#263b56!important;background:linear-gradient(145deg,#142238,#0e1928)!important}
+body:has(#rttChart) .metric strong{color:#8fc3ff!important}
+body:has(#rttChart) .chart-wrap{border-color:#243b57!important;background:#0b1625!important}
+body:has(#rttChart) th{color:#75b5ff!important;border-color:#2a405c!important}
+body:has(#rttChart) td{border-color:#1e3047!important}
+body:has(#rttChart) tbody tr:hover{background:#14243a!important}
+body:has(#rttChart) button{border-color:#2c4665;background:#17283e}
+body:has(#rttChart) button:hover{border-color:#5ba5ff;background:#1d3b60}
+
+/* Responsive: sidebar pasa a navegación inferior sin reducir el vídeo */
+@media(max-width:900px){
+ body:has(#remoteVideo) .viewer-navigation{width:174px;padding-inline:9px}
+ body:has(#remoteVideo) .player{width:calc(100% - 174px);margin-left:174px}
+}
+@media(max-width:760px){
+ body:has(#remoteVideo) .viewer-navigation{width:100%;height:60px;padding:5px max(9px,env(safe-area-inset-right)) calc(5px + env(safe-area-inset-bottom)) max(9px,env(safe-area-inset-left));gap:5px}
+ body:has(#remoteVideo) .viewer-brand,body:has(#remoteVideo) .viewer-nav-spacer,body:has(#remoteVideo) .viewer-nav-footer{display:none}
+ body:has(#remoteVideo) .viewer-nav-item{min-width:0;min-height:46px;flex:1 1 0;justify-content:center;gap:6px;padding:5px 6px;flex-direction:column}
+ body:has(#remoteVideo) .viewer-nav-item.active{box-shadow:inset 0 2px #3988f5}
+ body:has(#remoteVideo) .viewer-nav-label{font-size:9px}
+ body:has(#remoteVideo) .player{width:100%;height:calc(100% - 60px);margin:0 0 60px}
+}
+@media(max-width:760px) and (orientation:landscape){
+ body:has(#remoteVideo) .viewer-navigation{height:52px}
+ body:has(#remoteVideo) .viewer-nav-item{min-height:43px;flex-direction:row}
+ body:has(#remoteVideo) .viewer-nav-item.active{box-shadow:inset 0 2px #3988f5}
+ body:has(#remoteVideo) .player{height:calc(100% - 52px);margin-bottom:52px}
+}
+@media(max-width:1100px) and (min-width:761px){
+ body:has(#remoteVideo) .viewer-navigation{width:174px}
+ body:has(#remoteVideo) .player{width:calc(100% - 174px);margin-left:174px}
+}
+@media(prefers-reduced-motion:reduce){
+ body:has(#grid) *,body:has(#remoteVideo) *,body:has(#rttChart) *{animation-duration:.01ms!important;transition-duration:.01ms!important}
+}
