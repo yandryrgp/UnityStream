@@ -443,6 +443,14 @@ namespace UnityStream.Client
                 yield break;
             }
 
+            if (string.IsNullOrWhiteSpace(publisherKey))
+            {
+                Debug.LogError("[UnityStream] Falta configurar Publisher Key. Copia la clave Security:PublisherKey del servidor al campo Publisher Key de este componente.");
+                SetConnectionState(UnityStreamConnectionState.Error);
+                _connectionLoopRunning = false;
+                yield break;
+            }
+
             var delay = Mathf.Max(1f, reconnectInitialDelaySeconds);
             var hadConnected = false;
             var builder = new UriBuilder(serverUri)
@@ -467,6 +475,7 @@ namespace UnityStream.Client
                     request.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(JsonUtility.ToJson(register)));
                     request.downloadHandler = new DownloadHandlerBuffer();
                     request.SetRequestHeader("Content-Type", "application/json");
+                    request.SetRequestHeader("X-UnityStream-Publisher-Key", publisherKey.Trim());
                     request.timeout = 8;
                     yield return request.SendWebRequest();
                     if (request.result != UnityWebRequest.Result.Success)
@@ -484,12 +493,6 @@ namespace UnityStream.Client
                 {
                     _heartbeatStarted = true;
                     StartCoroutine(HeartbeatLoop());
-                }
-
-                if (string.IsNullOrWhiteSpace(publisherKey))
-                {
-                    Debug.LogError("[UnityStream] Falta configurar Publisher Key. Copia la clave Security:PublisherKey del servidor al campo Publisher Key de este componente.");
-                    yield break;
                 }
 
                 var socket = new ClientWebSocket();
@@ -551,6 +554,7 @@ namespace UnityStream.Client
                     serverBaseUrl + "/api/devices/" + Uri.EscapeDataString(_deviceId) + "/heartbeat", "POST"))
                 {
                     request.downloadHandler = new DownloadHandlerBuffer();
+                    request.SetRequestHeader("X-UnityStream-Publisher-Key", publisherKey.Trim());
                     request.timeout = 5;
                     yield return request.SendWebRequest();
 
