@@ -1,8 +1,33 @@
+using Microsoft.AspNetCore.Authentication.Cookies;
 using UnityStream.Server.Models;
 using UnityStream.Server.Services;
 
 // ── Configuración de servicios y arranque de la aplicación ───────────────
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddControllers();
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
+    {
+        options.Cookie.Name = ".UnityStream.Auth";
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SameSite = SameSiteMode.Strict;
+        options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+        options.ExpireTimeSpan = TimeSpan.FromHours(8);
+        options.SlidingExpiration = true;
+        options.Events.OnRedirectToLogin = context =>
+        {
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            return Task.CompletedTask;
+        };
+        options.Events.OnRedirectToAccessDenied = context =>
+        {
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;
+            return Task.CompletedTask;
+        };
+    });
+builder.Services.AddAuthorization(options =>
+    options.AddPolicy("Administrator", policy => policy.RequireRole("Administrator")));
 
 builder.Services.AddSingleton<DeviceRegistry>();
 builder.Services.AddSingleton<SignalingBroker>();
@@ -24,6 +49,8 @@ app.UseWebSockets(new WebSocketOptions
 {
     KeepAliveInterval = TimeSpan.FromSeconds(25)
 });
+app.UseAuthentication();
+app.UseAuthorization();
 
 // ── Comprobación de estado y registro de dispositivos ────────────────────
 app.MapGet("/", () => Results.Ok(new
@@ -61,7 +88,8 @@ app.MapPost("/api/devices/{id:guid}/heartbeat",
             : Results.NotFound(new { Error = "Device not registered" });
     });
 
-app.MapGet("/api/devices", (DeviceRegistry registry) => Results.Ok(registry.GetAll()));
+app.MapGet("/api/devices", (DeviceRegistry registry) => Results.Ok(registry.GetAll()))
+    .RequireAuthorization();
 
 // ── Panel de supervisión y endpoints de perfiles ─────────────────────────
 app.MapGet("/api/profile/metrics", (DeviceRegistry registry, SignalingBroker broker) =>
@@ -76,7 +104,7 @@ app.MapGet("/api/profile/metrics", (DeviceRegistry registry, SignalingBroker bro
         metricsHistory = snapshot.metricsHistory,
         events = snapshot.events
     });
-});
+}).RequireAuthorization("Administrator");
 
 app.MapGet("/profile", () => Results.Redirect("/profile/index.html"));
 
@@ -84,14 +112,41 @@ app.MapGet("/profile", () => Results.Redirect("/profile/index.html"));
 // ── Acceso al visor y administración de dispositivos ─────────────────────
 app.MapGet("/transmission/{deviceId:guid}", (Guid deviceId, DeviceRegistry registry) =>
 {
+    var isAdministrator = false;
+    if (role == "publisher")
+    {
+        var configuredKey = app.Configuration["Security:PublisherKey"] ?? string.Empty;
+        var suppliedKey = context.Request.Headers["X-UnityStream-Publisher-Key"].ToString();
+        var expectedBytes = System.Text.Encoding.UTF8.GetBytes(configuredKey);
+        var suppliedBytes = System.Text.Encoding.UTF8.GetBytes(suppliedKey);
+        if (string.IsNullOrWhiteSpace(configuredKey) || expectedBytes.Length != suppliedBytes.Length ||
+            !System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(expectedBytes, suppliedBytes))
+        {
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            await context.Response.WriteAsync("Invalid publisher key.");
+            return;
+        }
+    }
+    else
+    {
+        if (context.User.Identity?.IsAuthenticated != true)
+        {
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            await context.Response.WriteAsync("Authentication required.");
+            return;
+        }
+        isAdministrator = context.User.IsInRole("Administrator");
+    }
+
     if (!registry.GetAll().Any(device => device.Id == deviceId))
         return Results.NotFound(new { Error = "Cliente no registrado.", deviceId });
 
     return Results.Redirect("/viewer/?deviceId=" + Uri.EscapeDataString(deviceId.ToString()));
-});
+}).RequireAuthorization();
 
 app.MapDelete("/api/devices/{id:guid}", (Guid id, DeviceRegistry registry) =>
-    registry.Remove(id) ? Results.NoContent() : Results.NotFound());
+    registry.Remove(id) ? Results.NoContent() : Results.NotFound())
+    .RequireAuthorization("Administrator");
 
 // ── Endpoint de señalización mediante WebSocket ─────────────────────────
 app.MapGet("/ws/signaling", async (
@@ -109,7 +164,7 @@ app.MapGet("/ws/signaling", async (
     var role = context.Request.Query["role"].ToString().ToLowerInvariant();
     var deviceIdText = context.Request.Query["deviceId"].ToString();
 
-    if (role is not ("publisher" or "viewer" or "controller") ||
+    if (role is not ("publisher" or "viewer") ||
         !Guid.TryParse(deviceIdText, out var deviceId))
     {
         context.Response.StatusCode = StatusCodes.Status400BadRequest;
@@ -125,7 +180,8 @@ app.MapGet("/ws/signaling", async (
     }
 
     using var socket = await context.WebSockets.AcceptWebSocketAsync();
-    await broker.HandleClientAsync(deviceId, role, socket, context.RequestAborted);
+    await broker.HandleClientAsync(deviceId, role, socket, context.RequestAborted, isAdministrator);
 });
 
+app.MapControllers();
 app.Run();
