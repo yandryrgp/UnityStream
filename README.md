@@ -1,5 +1,8 @@
 # Streaming Unity
 
+**Versión actual:** `3.0.0`  
+**Rama de desarrollo:** `feature/blue-hybrid-redesign`
+
 Sistema de supervisión y transmisión de vídeo desde aplicaciones Unity 6 hacia clientes web y de escritorio. El servidor coordina el registro de emisores y la señalización; el vídeo se transporta directamente mediante WebRTC.
 
 ## Solución y componentes
