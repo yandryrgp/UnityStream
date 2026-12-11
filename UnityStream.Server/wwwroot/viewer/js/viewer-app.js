@@ -649,6 +649,8 @@
         setEditorPanelVisible(false);
         editorPanel.classList.remove("collapsed","visible");
         document.querySelector(".editor-library")?.classList.remove("collapsed");
+        selectedPrefabId="";
+        prefabList.querySelectorAll(".prefab-item").forEach(item=>{item.classList.remove("active");item.setAttribute("aria-selected","false");});
         const touchControls=document.getElementById("sceneTouchControls");
         if(touchControls)touchControls.open=false;
         document.getElementById("touchMoveGroup").hidden=true;
