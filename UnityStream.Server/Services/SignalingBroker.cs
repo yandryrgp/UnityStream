@@ -153,11 +153,11 @@ public sealed class SignalingBroker
 
             ClientSession? target = null;
             if (sender.Role == "publisher" &&
-                (type is "offer" or "camera_catalog" or "camera_selected" or "camera_error" or "camera_unavailable" or "camera_available" or "viewer_rejected" or "viewer_error" or "quality_updated") &&
+                (type is "offer" or "camera_catalog" or "camera_selected" or "camera_error" or "camera_unavailable" or "camera_available" or "viewer_rejected" or "viewer_error" or "quality_updated" or "command_result") &&
                 _viewers.TryGetValue(targetId, out var viewer) && viewer.DeviceId == sender.DeviceId)
                 target = viewer;
             else if (sender.Role == "viewer" &&
-                     (type is "answer" or "select_camera" or "set_quality" or "network_quality" or "pause_stream" or "resume_stream" or "main_video_pause" or "main_video_resume" or "top_view_pause" or "top_view_resume" or "preview_pause" or "preview_resume") &&
+                     (type is "answer" or "select_camera" or "set_quality" or "network_quality" or "pause_stream" or "resume_stream" or "main_video_pause" or "main_video_resume" or "top_view_pause" or "top_view_resume" or "preview_pause" or "preview_resume" or "command") &&
                      _publishers.TryGetValue(sender.DeviceId, out var publisher) && publisher.Id == targetId)
                 target = publisher;
             else if (type == "ice")
@@ -182,7 +182,7 @@ public sealed class SignalingBroker
                 ["from"] = sender.Id
             };
 
-            foreach (var field in new[] { "sdp", "candidate", "sdpMid", "sdpMLineIndex", "cameraId", "cameras", "topViewMid", "previewMid", "quality", "message", "rttMs", "lossPercent", "bitrateKbps", "fps", "frameWidth", "frameHeight", "jitterMs", "packetsLost", "packetsReceived", "framesDropped", "connectionState", "iceConnectionState" })
+            foreach (var field in new[] { "sdp", "candidate", "sdpMid", "sdpMLineIndex", "cameraId", "cameras", "topViewMid", "previewMid", "quality", "message", "commandId", "commandName", "status", "result", "error", "rttMs", "lossPercent", "bitrateKbps", "fps", "frameWidth", "frameHeight", "jitterMs", "packetsLost", "packetsReceived", "framesDropped", "connectionState", "iceConnectionState" })
             {
                 if (root.TryGetProperty(field, out var value))
                     forwarded[field] = JsonElementToObject(value);
