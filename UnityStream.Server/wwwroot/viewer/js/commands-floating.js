@@ -4,7 +4,7 @@
  const toggle=$("commandsToggle"),panel=$("commandsPanel");
  if(!toggle||!panel)return;
  const list=$("commandsList"),historyBox=$("commandsHistory"),state=$("commandsConnectionState");
- const search=$("commandsSearch"),targetFilter=$("commandsTargetFilter");
+ const search=$("commandsSearch");
  const pageInfo=$("commandsPageInfo"),prev=$("commandsPrev"),next=$("commandsNext"),pageSize=$("commandsPageSize");
  let publisherId=null,catalog=[],history=[],page=0,expanded=new Set(),filtered=[];
  const PAGE_DEFAULT=25;
@@ -18,21 +18,12 @@
   if(!history.length){const p=document.createElement("p");p.className="commands-empty";p.textContent="Todavía no hay ejecuciones.";historyBox.append(p);return}
   for(const item of history.slice(0,8)){const row=document.createElement("div");row.className="commands-history-item";const info=document.createElement("div");const strong=document.createElement("strong");strong.textContent=item.name;const small=document.createElement("small");small.textContent=item.detail;info.append(strong,small);const badge=document.createElement("span");badge.className="commands-history-state "+item.status;badge.textContent=item.status==="executed"?"Correcto":item.status==="error"?"Error":"Enviando";row.append(info,badge);historyBox.append(row)}
  };
- const updateTargets=()=>{
-  const selected=targetFilter.value;
-  const targets=[...new Set(catalog.map(c=>c.target||"Script Unity"))].sort((a,b)=>a.localeCompare(b,"es"));
-  targetFilter.replaceChildren();
-  const all=document.createElement("option");all.value="";all.textContent="Todos los scripts";targetFilter.append(all);
-  for(const target of targets){const option=document.createElement("option");option.value=target;option.textContent=target;targetFilter.append(option)}
-  targetFilter.value=targets.includes(selected)?selected:"";
- };
  const buildFiltered=()=>{
-  const query=normalize(search.value),target=targetFilter.value;
+  const query=normalize(search.value);
   filtered=catalog.map((command,index)=>({command,index})).filter(({command})=>{
-   if(target&&(command.target||"Script Unity")!==target)return false;
    if(!query)return true;
    const params=(command.parameters||[]).map(p=>p.name+" "+p.type).join(" ");
-   return normalize([command.name,command.description,command.target,params].join(" ")).includes(query);
+   return normalize([command.name,command.description,params].join(" ")).includes(query);
   }).sort((a,b)=>String(a.command.name||"").localeCompare(String(b.command.name||""),"es",{sensitivity:"base"}));
   const maxPage=Math.max(0,Math.ceil(filtered.length/Number(pageSize.value||PAGE_DEFAULT))-1);
   page=Math.min(page,maxPage);
@@ -59,23 +50,21 @@
  const renderCatalog=()=>{
   $("commandsCount").textContent=catalog.length.toLocaleString("es")+" comando"+(catalog.length===1?"":"s");
   buildFiltered();list.replaceChildren();
-  if(!catalog.length){const p=document.createElement("p");p.className="commands-empty";p.textContent=publisherId?"No hay métodos publicados. Añade [UnityStreamCommand] a los métodos públicos de tus scripts.":"Esperando la conexión con el emisor Unity…";list.append(p);pageInfo.textContent="0 resultados";prev.disabled=next.disabled=true;return}
+  if(!catalog.length){const p=document.createElement("p");p.className="commands-empty";p.textContent=publisherId?"No hay comandos disponibles.":"Esperando la conexión con Unity…";list.append(p);pageInfo.textContent="0 resultados";prev.disabled=next.disabled=true;return}
   if(!filtered.length){const p=document.createElement("p");p.className="commands-empty";p.textContent="No hay comandos que coincidan con la búsqueda o el filtro.";list.append(p);pageInfo.textContent="0 resultados";prev.disabled=next.disabled=true;return}
   const size=Number(pageSize.value||PAGE_DEFAULT),start=page*size,end=Math.min(start+size,filtered.length);
   const table=document.createElement("table");table.className="commands-table";
   const thead=document.createElement("thead"),headRow=document.createElement("tr");
-  for(const label of ["Comando","Descripción","Script / objeto","Parámetros","Acción"]){const th=document.createElement("th");th.textContent=label;headRow.append(th)}
+  for(const label of ["Comando","Descripción","Acción"]){const th=document.createElement("th");th.textContent=label;headRow.append(th)}
   thead.append(headRow);table.append(thead);
   const tbody=document.createElement("tbody");
   for(const {command,index} of filtered.slice(start,end)){
    const key=commandKey(command),isExpanded=expanded.has(key),row=document.createElement("tr");row.className="commands-table-row";
-   const name=document.createElement("td");name.className="commands-table-name";const nameText=document.createElement("strong");nameText.textContent=command.name||"Comando sin nombre";const id=document.createElement("small");id.textContent="#"+(index+1);name.append(nameText,id);
+name=document.createElement("td");name.className="commands-table-name";const nameText=document.createElement("strong");nameText.textContent=command.name||"Comando sin nombre";name.append(nameText);
    const description=document.createElement("td");description.textContent=command.description||"Sin descripción";
-   const target=document.createElement("td");target.className="commands-table-target";target.textContent=command.target||"Script Unity";
-   const params=document.createElement("td");const count=(command.parameters||[]).length;params.textContent=count?count+" parámetro"+(count===1?"":"s"):"Sin parámetros";
    const action=document.createElement("td");const expand=document.createElement("button");expand.type="button";expand.className="commands-table-expand";expand.dataset.expand=key;expand.textContent=isExpanded?"Cerrar":"Configurar";action.append(expand);
-   row.append(name,description,target,params,action);tbody.append(row);
-   if(isExpanded){const detailRow=document.createElement("tr");detailRow.className="commands-table-detail";const cell=document.createElement("td");cell.colSpan=5;cell.append(makeParameterForm(command,index));detailRow.append(cell);tbody.append(detailRow)}
+   row.append(name,description,action);tbody.append(row);
+   if(isExpanded){const detailRow=document.createElement("tr");detailRow.className="commands-table-detail";const cell=document.createElement("td");cell.colSpan=3;cell.append(makeParameterForm(command,index));detailRow.append(cell);tbody.append(detailRow)}
   }
   table.append(tbody);list.append(table);
   pageInfo.textContent=(start+1).toLocaleString("es")+"–"+end.toLocaleString("es")+" de "+filtered.length.toLocaleString("es")+" comandos";
@@ -106,7 +95,7 @@
  });
  const syncChannel=()=>{
   const api=channel();
-  if(!api?.isOpen()){publisherId=null;catalog=[];expanded.clear();updateTargets();renderCatalog();setState("Esperando señalización del visor…");return}
+  if(!api?.isOpen()){publisherId=null;catalog=[];expanded.clear();renderCatalog();setState("Esperando señalización del visor…");return}
   publisherId=api.getPublisherId()||null;
   if(publisherId)setState("Unity conectado · canal compartido",true);else setState("Esperando al emisor Unity…");
   renderCatalog();
@@ -133,7 +122,6 @@
   connect();
  });
  search.addEventListener("input",()=>{page=0;renderCatalog()});
- targetFilter.addEventListener("change",()=>{page=0;renderCatalog()});
  pageSize.addEventListener("change",()=>{page=0;renderCatalog()});
  prev.addEventListener("click",()=>{page=Math.max(0,page-1);renderCatalog()});
  next.addEventListener("click",()=>{page++;renderCatalog()});
