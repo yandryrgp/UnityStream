@@ -408,3 +408,27 @@ body:has(#grid)>main{grid-column:2;grid-row:2;min-width:0;min-height:0}
  body:has(#grid) .us-sidebar-link{font-size:8px;padding-inline:6px}
  body:has(#grid) .us-sidebar-link>span{font-size:14px}
 }
+
+
+/* BLUE EDITION — acabados unificados sin modificar contratos de las páginas. */
+:root{
+ --us-bg:#080d16;--us-surface:#101a29;--us-surface-2:#152238;--us-surface-3:#1c2c43;
+ --us-border:#263b56;--us-border-soft:#1b2b40;--us-text:#edf5ff;--us-muted:#8fa4bd;
+ --us-orange:#3988f5;--us-orange-2:#75b5ff;--us-orange-soft:#142f53;
+ --us-blue:#3988f5;--us-blue-bright:#5ba5ff;--us-blue-deep:#1557a8;
+ --us-green:#42c99a;--us-red:#ef6868;--us-radius:13px
+}
+:where(button,select,input,textarea):focus-visible{outline:2px solid #58a4ff!important;outline-offset:2px}
+body:has(#grid){background:radial-gradient(ellipse at 50% -24%,#142d4b 0,#0b1421 42%,#080d16 78%)!important}
+body:has(#grid) .us-sidebar-mark{background:linear-gradient(145deg,#55a4ff,#1764d4)!important;color:#fff}
+body:has(#grid) .us-sidebar-link.active{background:#17365d!important;border-color:#285b98!important;color:#a9d1ff!important}
+body:has(#grid) .us-sidebar-link:hover{background:#14243a!important}
+body:has(#grid) button.primary{background:linear-gradient(135deg,#4c9bff,#1763c2)!important;border-color:#3988f5!important;color:#fff!important}
+body:has(#grid) .pill strong{background:#17365d!important;color:#8fc3ff!important}
+body:has(#rttChart) .mark{background:linear-gradient(145deg,#55a4ff,#1764d4)!important;color:white!important}
+body:has(#rttChart) .eyebrow,body:has(#rttChart) .brand small{color:#75b5ff!important}
+body:has(#rttChart) .metric:before{background:linear-gradient(180deg,#3988f5,transparent)!important}
+body:has(#rttChart) .metric strong{color:#edf5ff!important}
+body:has(#rttChart) .open-stream{border-color:#3988f5!important;background:#142f53!important;color:#9acaff!important}
+body:has(#rttChart) button:hover{border-color:#5ba5ff!important;background:#1c3553!important;color:#fff!important}
+body:has(#rttChart) button.primary{background:linear-gradient(135deg,#4c9bff,#1763c2)!important;color:#fff!important}
