@@ -1,8 +1,8 @@
 # UnityStream — Informe de auditoría documental
 
 **Fecha:** 10 de diciembre de 2026  
-**Rama auditada:** \`feature/remote-scene-placement\`  
-**Commit:** \`e6ac4088bbe014137cd11daa8157b5b90fbe0969\`  
+**Rama auditada:** `feature/remote-scene-placement`  
+**Commit:** `e6ac4088bbe014137cd11daa8157b5b90fbe0969`  
 **Versión declarada:** 0.12.0
 
 ## 1. Método y alcance
@@ -11,7 +11,7 @@ Se inspeccionó el árbol de archivos y los fuentes de la rama indicada, incluye
 
 No se modificó ni compiló el código fuente como parte de esta auditoría. Las conclusiones describen la implementación estática encontrada y no sustituyen pruebas de ejecución.
 
-Se excluyeron del alcance documental los proyectos \`UnityStream.Desktop\`, \`UnityStream.Example.WinForms\` y \`UnityStream.Shared\`.
+Se excluyeron del alcance documental los proyectos `UnityStream.Desktop`, `UnityStream.Example.WinForms` y `UnityStream.Shared`.
 
 ## 2. Hallazgos confirmados
 
@@ -59,13 +59,13 @@ El código contiene las funcionalidades descritas, pero el README de la rama man
 - Pruebas de 4–10 espectadores simultáneos.
 - Medición de CPU, GPU, FPS, bitrate, RTT y pérdida.
 
-El campo \`maxViewers\` permite configurar un máximo de 32, pero no demuestra que el hardware pueda sostener ese número.
+El campo `maxViewers` permite configurar un máximo de 32, pero no demuestra que el hardware pueda sostener ese número.
 
 La aplicación UnityStream.WinForms también requiere validación de compilación y ejecución en el entorno objetivo según el estado declarado en el README.
 
 ## 5. Desfase documental detectado
 
-El manual existente \`unity-client-guide.md\` declara versión 0.11.0, mientras que el manifiesto UPM y los proyectos de servidor/WinForms inspeccionados declaran 0.12.0.
+El manual existente `unity-client-guide.md` declara versión 0.11.0, mientras que el manifiesto UPM y los proyectos de servidor/WinForms inspeccionados declaran 0.12.0.
 
 La documentación nueva de arquitectura y visor debe considerarse la referencia de la versión 0.12.0 auditada. Los manuales anteriores deben revisarse cuando se modifiquen sus instrucciones específicas.
 
@@ -73,9 +73,9 @@ La documentación nueva de arquitectura y visor debe considerarse la referencia 
 
 En la fecha de auditoría:
 
-- \`master\`: \`12ebfeaca249f9003c2815bcfb7417c266825f89\`.
-- \`v1.0-stable\`: \`12ebfeaca249f9003c2815bcfb7417c266825f89\`.
-- \`feature/remote-scene-placement\`: \`e6ac4088bbe014137cd11daa8157b5b90fbe0969\`.
+- `master`: `12ebfeaca249f9003c2815bcfb7417c266825f89`.
+- `v1.0-stable`: `12ebfeaca249f9003c2815bcfb7417c266825f89`.
+- `feature/remote-scene-placement`: `e6ac4088bbe014137cd11daa8157b5b90fbe0969`.
 
 La rama de trabajo documental estaba 248 commits por delante de master. Por ello, las características del editor remoto y las mejoras del visor aquí descritas corresponden a la rama feature, no necesariamente a la versión estable.
 
