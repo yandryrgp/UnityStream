@@ -61,12 +61,10 @@ app.MapGet("/", () => Results.Ok(new
     Timestamp = DateTimeOffset.UtcNow
 }));
 
-// El registro y heartbeat permanecen públicos: Unity necesita registrarse antes
-// de abrir el WebSocket, que sí queda protegido mediante PublisherKey.
+// Registro y heartbeat del emisor Unity sin clave adicional.
 app.MapPost("/api/devices/register",
-    (RegisterDeviceRequest request, HttpContext context, DeviceRegistry registry, IConfiguration configuration) =>
+    (RegisterDeviceRequest request, HttpContext context, DeviceRegistry registry) =>
     {
-        if (!IsValidPublisherKey(context, configuration)) return Results.Unauthorized();
         if (request.DeviceId == Guid.Empty)
             return Results.BadRequest("DeviceId inválido.");
 
@@ -83,9 +81,8 @@ app.MapPost("/api/devices/register",
     });
 
 app.MapPost("/api/devices/{id:guid}/heartbeat",
-    (Guid id, HttpContext context, DeviceRegistry registry, IConfiguration configuration) =>
+    (Guid id, HttpContext context, DeviceRegistry registry) =>
     {
-        if (!IsValidPublisherKey(context, configuration)) return Results.Unauthorized();
         var ip = context.Connection.RemoteIpAddress?.MapToIPv4().ToString() ?? "Unknown";
         return registry.Heartbeat(id, ip)
             ? Results.Ok(new { Status = "Online" })
@@ -127,7 +124,7 @@ app.MapDelete("/api/devices/{id:guid}", (Guid id, DeviceRegistry registry) =>
     registry.Remove(id) ? Results.NoContent() : Results.NotFound())
     .RequireAuthorization("Administrator");
 
-// ── WebSocket: Publisher por clave privada; viewers por cookie de sesión ──
+// ── WebSocket: Unity publisher y viewers autenticados por sesión ──
 app.MapGet("/ws/signaling", async (
     HttpContext context,
     DeviceRegistry registry,
@@ -152,16 +149,7 @@ app.MapGet("/ws/signaling", async (
     }
 
     var isAdministrator = false;
-    if (role == "publisher")
-    {
-        if (!IsValidPublisherKey(context, app.Configuration))
-        {
-            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
-            await context.Response.WriteAsync("Invalid publisher key.");
-            return;
-        }
-    }
-    else
+    if (role == "viewer")
     {
         if (context.User.Identity?.IsAuthenticated != true)
         {
@@ -187,13 +175,3 @@ app.MapGet("/ws/signaling", async (
 app.MapControllers();
 app.Run();
 
-
-static bool IsValidPublisherKey(HttpContext context, IConfiguration configuration)
-{
-    var expected = configuration["Security:PublisherKey"] ?? string.Empty;
-    var supplied = context.Request.Headers["X-UnityStream-Publisher-Key"].ToString();
-    var expectedBytes = System.Text.Encoding.UTF8.GetBytes(expected);
-    var suppliedBytes = System.Text.Encoding.UTF8.GetBytes(supplied);
-    return !string.IsNullOrWhiteSpace(expected) && expectedBytes.Length == suppliedBytes.Length &&
-        System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(expectedBytes, suppliedBytes);
-}
