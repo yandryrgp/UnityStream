@@ -427,14 +427,14 @@
     const applyRoleVisibility = isAdministrator => {
         const setDisplay = (element, visible) => { if (element) element.style.setProperty("display", visible ? "" : "none", "important"); };
         const adminOnlyIds=["qualitySelect","cameraSelect","recordToggle","recordingsOpen","commandsToggle","editorToggle","commandStatus","commandPause","commandResume","commandReconnect","statsButton"];
-        adminOnlyIds.forEach(id=>{const element=document.getElementById(id);if(element){setDisplay(element,isAdministrator);if(!isAdministrator)element.disabled=true;}});
+        adminOnlyIds.forEach(id=>{const element=document.getElementById(id);if(element){setDisplay(element,isAdministrator);if(!isAdministrator)element.disabled=true;else if(!["qualitySelect","cameraSelect","editorToggle"].includes(id))element.disabled=false;}});
         ["qualitySelect","cameraSelect"].forEach(id=>{const element=document.getElementById(id);if(element)setDisplay(element.parentElement,isAdministrator);});
         setDisplay(document.getElementById("stats"),isAdministrator);
         setDisplay(document.getElementById("navTopView"),isAdministrator);
         setDisplay(document.getElementById("navEditor"),isAdministrator);
         setDisplay(document.getElementById("mobileControlsToggle"),isAdministrator);
         setDisplay(document.getElementById("topViewPanel"),isAdministrator);
-        if(!isAdministrator){const commands=document.getElementById("commandsPanel"),recordings=document.getElementById("recordingPanel");if(commands){commands.hidden=true;commands.style.setProperty("display","none","important");}if(recordings){recordings.hidden=true;recordings.style.setProperty("display","none","important");}}
+        const commands=document.getElementById("commandsPanel"),recordings=document.getElementById("recordingPanel");if(commands){setDisplay(commands,isAdministrator);if(!isAdministrator)commands.hidden=true;}if(recordings){setDisplay(recordings,isAdministrator);if(!isAdministrator)recordings.hidden=true;}
         const actionBar=document.getElementById("mobileActions");
         if(actionBar){[...actionBar.children].forEach(element=>{const keep=["fitButton","fullscreenButton"].includes(element.id);setDisplay(element,isAdministrator||keep);if(!isAdministrator&&!keep)element.disabled=true;});}
     };
