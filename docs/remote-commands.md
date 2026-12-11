@@ -1,10 +1,10 @@
 # Sistema de comandos remotos
 
-## Centro de comandos
+## Centro de comandos flotante
 
-El Centro de comandos es una pantalla independiente disponible en `/commands/` (también `/commands`). Se accede desde el panel principal de monitorización y utiliza una sesión WebSocket de tipo `controller`, separada de los espectadores de vídeo. Por tanto, abrir el Centro de comandos no crea una sesión WebRTC ni consume una plaza de espectador.
+El Centro de comandos está integrado como una ventana flotante en la pantalla de transmisión del visor, junto a las vistas de cámara. Se abre desde el botón de comandos de la barra inferior, se puede arrastrar por la pantalla y cerrar sin interrumpir WebRTC ni el editor remoto. Utiliza un WebSocket de tipo `controller` independiente, por lo que no consume una plaza de espectador ni modifica el componente UnityStreamRemoteSceneEditor.
 
-El panel consulta `/api/devices`, permite seleccionar un emisor registrado y recibe su catálogo de métodos publicados. El historial de ejecución se mantiene en la sesión del navegador; no es persistente.
+El visor abre el canal de control para el mismo `deviceId` de la transmisión. Al conectar, Unity envía el catálogo de métodos publicados y la ventana genera automáticamente los controles y campos de parámetros. El historial se mantiene en memoria durante la sesión del navegador.
 
 ## Publicar métodos desde Unity
 
