@@ -124,18 +124,26 @@ namespace UnityStream.Client
                 return false;
             }
 
-            if (values.Length != entry.Parameters.Length)
+            var requiredCount = entry.Parameters.Count(parameter => !parameter.IsOptional);
+            if (values.Length < requiredCount || values.Length > entry.Parameters.Length)
             {
-                error = "El comando requiere " + entry.Parameters.Length + " parámetro(s) y recibió " + values.Length + ".";
+                error = "El comando requiere al menos " + requiredCount + " y como máximo " + entry.Parameters.Length + " parámetro(s).";
                 return false;
             }
 
             try
             {
-                var converted = new object[values.Length];
-                for (var i = 0; i < values.Length; i++)
+                var converted = new object[entry.Parameters.Length];
+                for (var i = 0; i < entry.Parameters.Length; i++)
                 {
-                    var type = Nullable.GetUnderlyingType(entry.Parameters[i].ParameterType) ?? entry.Parameters[i].ParameterType;
+                    var parameter = entry.Parameters[i];
+                    if (i >= values.Length || (parameter.IsOptional && string.IsNullOrWhiteSpace(values[i])))
+                    {
+                        converted[i] = parameter.DefaultValue;
+                        continue;
+                    }
+
+                    var type = Nullable.GetUnderlyingType(parameter.ParameterType) ?? parameter.ParameterType;
                     if (type.IsEnum) converted[i] = Enum.Parse(type, values[i], true);
                     else if (type == typeof(string)) converted[i] = values[i] ?? string.Empty;
                     else if (type == typeof(bool)) converted[i] = bool.Parse(values[i]);
