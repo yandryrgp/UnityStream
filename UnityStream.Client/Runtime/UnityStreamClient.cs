@@ -1700,18 +1700,18 @@ namespace UnityStream.Client
 
                 case "pause_stream":
                     if (!hasViewer) { status = "error"; error = "El espectador ya no está conectado."; }
-                    else PauseViewerStream(viewer);
+                    else if (!PauseViewerStream(viewer)) { status = "error"; error = "No se pudo pausar la transmisión."; }
                     break;
 
                 case "resume_stream":
                     if (!hasViewer) { status = "error"; error = "El espectador ya no está conectado."; }
-                    else ResumeViewerStream(viewer);
+                    else if (!ResumeViewerStream(viewer)) { status = "error"; error = "No se pudo reanudar la transmisión."; }
                     break;
 
                 case "select_camera":
                     if (!hasViewer || string.IsNullOrWhiteSpace(message.cameraId))
                     { status = "error"; error = "Es necesario indicar una cámara y mantener el visor conectado."; }
-                    else SelectCameraForViewer(viewer, message.cameraId);
+                    else if (!SelectCameraForViewer(viewer, message.cameraId)) { status = "error"; error = "No se pudo seleccionar la cámara solicitada."; }
                     break;
 
                 case "set_quality":
