@@ -909,6 +909,15 @@
         };
     };
     window.addEventListener("beforeunload", () => { manualClose = true; clearTimeout(reconnectTimer); closePeer(); socket?.close(); });
-    if (window.UnityStreamAccess?.ready) window.UnityStreamAccess.ready.then(connectSignaling);
-    else connectSignaling();
+    if (window.UnityStreamAccess?.ready) {
+        window.UnityStreamAccess.ready.then(authorized => {
+            if (authorized) connectSignaling();
+            else report("Acceso no completado. Revisa el mensaje de autenticación.", "error");
+        }).catch(error => {
+            console.error("[Streaming Unity] Falló la autenticación:", error);
+            report("No se pudo validar el acceso. Recarga el visor.", "error");
+        });
+    } else {
+        report("No se cargó el módulo de autenticación. Verifica access-control.js.", "error");
+    }
 })();

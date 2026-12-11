@@ -15,10 +15,18 @@
     gate.id = "unityStreamAccessGate";
     gate.className = "us-access-gate";
     gate.innerHTML = '<div class="us-access-card"><div class="us-access-brand">STREAMING <b>UNITY</b></div><div id="usAccessContent"></div></div>';
-    document.addEventListener("DOMContentLoaded", () => document.body.appendChild(gate));
+    // Este script se carga con defer al final del body. Inserta el bloqueo
+    // inmediatamente para evitar la carrera entre fetch() y DOMContentLoaded.
+    if (document.body) document.body.appendChild(gate);
+    else document.addEventListener("DOMContentLoaded", () => document.body.appendChild(gate), { once: true });
     const content = () => gate.querySelector("#usAccessContent");
     const show = (title, description, fields, submitText, handler, secondary = "") => new Promise(resolve => {
         gate.hidden = false;
+        if (!content()) {
+            const error = new Error("No se pudo inicializar la pantalla de acceso. Recarga el visor.");
+            gate.appendChild(document.createElement("div")).id = "usAccessContent";
+            throw error;
+        }
         content().innerHTML = `<h1>${title}</h1><p class="us-access-description">${description}</p><form id="usAccessForm">${fields}<div class="us-access-error" id="usAccessError" role="alert"></div><button class="us-access-submit" type="submit">${submitText}</button></form>${secondary}`;
         content().querySelector("form").addEventListener("submit", async event => {
             event.preventDefault();
@@ -124,10 +132,16 @@
         return true;
     })().catch(error => {
         gate.hidden = false;
+        if (!content()) {
+            const host = document.createElement("div");
+            host.id = "usAccessContent";
+            gate.querySelector(".us-access-card")?.appendChild(host);
+        }
         content().innerHTML = '<h1>Acceso no disponible</h1><p class="us-access-description"></p><button class="us-access-submit" id="usAccessRetry">Reintentar</button>';
-        content().querySelector("p").textContent = error.message;
+        content().querySelector("p").textContent = error.message || "No se pudo iniciar la autenticación.";
         content().querySelector("#usAccessRetry").addEventListener("click", () => location.reload());
-        throw error;
+        console.error("[Streaming Unity] Error inicializando acceso:", error);
+        return false;
     });
     window.UnityStreamAccess = { ready };
 })();
