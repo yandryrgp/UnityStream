@@ -38,7 +38,7 @@
   }
   form.append(fields);
   const actions=document.createElement("div");actions.className="commands-table-actions";
-  const run=document.createElement("button");run.className="commands-float-run";run.type="submit";run.textContent="Ejecutar comando";run.disabled=!publisherId;run.dataset.run=String(index);
+  const run=document.createElement("button");run.className="commands-float-run";run.type="submit";run.textContent="Ejecutar";run.disabled=!publisherId;run.dataset.run=String(index);
   actions.append(run);form.append(actions);
   return form;
  };
@@ -46,7 +46,7 @@
  const configOverlay=document.createElement("div");configOverlay.className="commands-config-overlay";configOverlay.hidden=true;
  const configDialog=document.createElement("section");configDialog.className="commands-config-dialog";configDialog.setAttribute("role","dialog");configDialog.setAttribute("aria-modal","true");configDialog.setAttribute("aria-labelledby","commandsConfigTitle");
  const configHeader=document.createElement("header");configHeader.className="commands-config-header";
- const configTitle=document.createElement("strong");configTitle.id="commandsConfigTitle";configTitle.textContent="Configurar comando";
+ const configTitle=document.createElement("strong");configTitle.id="commandsConfigTitle";configTitle.textContent="Configurar";
  const configClose=document.createElement("button");configClose.type="button";configClose.className="commands-config-close";configClose.textContent="×";configClose.setAttribute("aria-label","Cerrar");
  configHeader.append(configTitle,configClose);configDialog.append(configHeader);configOverlay.append(configDialog);document.body.append(configOverlay);
  const closeConfig=()=>{configOverlay.hidden=true;configDialog.querySelector(".commands-table-parameters")?.remove()};
@@ -91,7 +91,7 @@ const nameCell=document.createElement("td");nameCell.className="commands-table-n
    }
    // Ejecutar no consume ni bloquea el comando: puede lanzarse tantas veces como sea necesario.
    setState("Comando enviado a Unity",true);
-   if(button.dataset.run!==undefined){button.disabled=false;button.textContent="Ejecutar comando"}
+   if(button.dataset.run!==undefined){button.disabled=false;button.textContent="Ejecutar"}
    closeConfig();
   }catch(error){setState("Error al enviar: "+error.message)}
  };
