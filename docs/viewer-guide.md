@@ -9,16 +9,16 @@ Con el servidor ejecutándose, las rutas principales son:
 
 | Ruta | Descripción |
 |---|---|
-| \`/\` | Centro de monitoreo. |
-| \`/viewer/?deviceId=<GUID>\` | Visor de un emisor. |
-| \`/transmission/<GUID>\` | Valida el emisor y redirige al visor. |
-| \`/profile/\` | Perfil de transmisión y telemetría. |
+| `/` | Centro de monitoreo. |
+| `/viewer/?deviceId=<GUID>` | Visor de un emisor. |
+| `/transmission/<GUID>` | Valida el emisor y redirige al visor. |
+| `/profile/` | Perfil de transmisión y telemetría. |
 
 Sustituye la dirección del servidor por la IP LAN correspondiente cuando accedas desde otro dispositivo.
 
 ## 2. Centro de monitoreo
 
-El dashboard consulta \`GET /api/devices\` y presenta el inventario de emisores registrados.
+El dashboard consulta `GET /api/devices` y presenta el inventario de emisores registrados.
 
 Distribuciones disponibles:
 
@@ -37,7 +37,7 @@ El dashboard incluye un control de pantalla completa. El navegador puede exigir 
 
 ## 3. Visor de transmisión
 
-El visor establece una sesión WebSocket de señalización y una conexión WebRTC con el emisor indicado por \`deviceId\`.
+El visor establece una sesión WebSocket de señalización y una conexión WebRTC con el emisor indicado por `deviceId`.
 
 ### 3.1 Controles principales
 
@@ -138,7 +138,7 @@ La orientación horizontal es una disposición recomendada para aprovechar el á
 
 ## 8. PWA y funcionamiento sin conexión
 
-El servidor publica un manifiesto web en \`/manifest.webmanifest\` y el dashboard lo referencia. El árbol de la rama auditada no contiene un service worker.
+El servidor publica un manifiesto web en `/manifest.webmanifest` y el dashboard lo referencia. El árbol de la rama auditada no contiene un service worker.
 
 Por tanto, existe configuración de manifiesto y diseño adaptable, pero no debe afirmarse que la aplicación ofrece caché offline o funcionamiento completo sin conexión. La disponibilidad de instalación depende también del navegador y del contexto seguro utilizado.
 
