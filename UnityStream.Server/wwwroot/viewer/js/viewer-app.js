@@ -483,6 +483,10 @@
     const editorDeviceHelp = document.getElementById("editorDeviceHelp");
     const editorIsTouch = navigator.maxTouchPoints > 0 || window.matchMedia("(pointer: coarse)").matches;
     const editorDeviceKind = (() => { const ua=navigator.userAgent||"", platform=navigator.platform||"", ipad=/iPad/i.test(ua)||(platform==="MacIntel"&&navigator.maxTouchPoints>1), android=/Android/i.test(ua), mobile=/Mobi|iPhone|iPod|Windows Phone/i.test(ua); return ipad||(android&&!mobile)?"tablet":(mobile||(android&&/Mobile/i.test(ua)))?"mobile":"pc"; })();
+    // La tablet puede presentarse como PC cuando el navegador usa "Sitio de escritorio".
+    const editorTabletLayout = editorDeviceKind === "tablet" ||
+        (window.matchMedia("(min-width:761px) and (max-width:1366px)").matches && editorIsTouch);
+    document.body.classList.toggle("viewer-tablet-device", editorTabletLayout);
     if (editorDeviceHelp) editorDeviceHelp.textContent = editorDeviceKind === "pc"
         ? "PC: elige un prefab y haz clic en la escena para colocarlo. Haz clic en un objeto para seleccionarlo. Mover: flechas X/Z y RePág/AvPág Y. Rotar: Q/E (Y), R/F (X), T/G (Z)."
         : editorDeviceKind === "tablet"
@@ -514,12 +518,12 @@
         const touchControls = document.getElementById("sceneTouchControls");
         const touchMoveGroup = document.getElementById("touchMoveGroup");
         const touchRotateGroup = document.getElementById("touchRotateGroup");
-        const showMoveControls = mode === "move";
-        const showRotateControls = mode === "rotate";
+        const showMoveControls = mode === "move" || editorTabletLayout;
+        const showRotateControls = mode === "rotate" || editorTabletLayout;
         touchMoveGroup.hidden = !showMoveControls;
         touchRotateGroup.hidden = !showRotateControls;
-        touchControls.hidden = !showMoveControls && !showRotateControls;
-        if (showMoveControls || showRotateControls) touchControls.open = true;
+        touchControls.hidden = editorTabletLayout ? false : (!showMoveControls && !showRotateControls);
+        if (editorTabletLayout || mode === "move" || mode === "rotate") touchControls.open = true;
         editorMode = mode; editorButtons.forEach(b => b.classList.toggle("active", b.id === "editor" + mode[0].toUpperCase() + mode.slice(1))); document.getElementById("player").className = "player editor-" + mode + "-mode"; document.getElementById("editorModeTitle").textContent = "Modo " + (mode === "place" ? "colocar" : mode === "select" ? "seleccionar" : mode === "rotate" ? "rotar" : "mover"); modeHint.textContent = mode === "place" ? (editorIsTouch ? "Selecciona un prefab y toca una superficie en la imagen." : "Selecciona un prefab y haz clic en una superficie.") : mode === "select" ? (editorIsTouch ? "Toca un objeto creado por el editor para seleccionarlo." : "Haz clic en un objeto creado por el editor para seleccionarlo.") : mode === "rotate" ? (editorIsTouch ? "Usa las acciones del objeto para cambiar la rotación." : "Usa Q/E, R/F o T/G para rotar el objeto.") : (editorIsTouch ? "Usa las acciones del objeto o la vista superior para ajustarlo." : "Usa las flechas y RePág/AvPág para mover el objeto."); setEditorStatus(mode === "place" ? "Elige un prefab y haz clic en el terreno." : mode === "select" ? "Haz clic sobre un objeto editable para seleccionarlo." : mode === "rotate" ? "Rotación por teclado: Q/E (Y), R/F (X), T/G (Z)." : "Movimiento por teclado: flechas X/Z y RePág/AvPág Y."); if(selectedObjectScreen) placeGizmo(selectedObjectScreen.x,selectedObjectScreen.y); };
     editorButtons[0].addEventListener("click", () => { setEditorMode("place"); }); editorButtons[1].addEventListener("click", () => { setEditorMode("select"); });
     document.getElementById("objectMoveAction").addEventListener("click",()=>setEditorMode("move"));
