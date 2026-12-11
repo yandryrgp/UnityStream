@@ -28,16 +28,20 @@ namespace UnityStream.Client.Editor
         private void OnGUI()
         {
             DrawHeader();
-            EditorGUILayout.Space(8);
+            UnityStreamEditorUI.BeginCard();
             client = (UnityStreamClient)EditorGUILayout.ObjectField("Cliente activo", client, typeof(UnityStreamClient), true);
+            UnityStreamEditorUI.EndCard();
             if (client == null)
             {
                 EditorGUILayout.HelpBox("Asigna un objeto con UnityStreamClient o selecciónalo en la jerarquía.", MessageType.Info);
-                if (GUILayout.Button("Buscar en la escena")) FindClient();
+                if (UnityStreamEditorUI.Button("⌕ Buscar en la escena", true)) FindClient();
                 return;
             }
 
+            Color previous = GUI.backgroundColor;
+            GUI.backgroundColor = new Color(0.95f, 0.52f, 0.19f);
             tab = GUILayout.Toolbar(tab, new[] { "Resumen", "Cámaras", "Herramientas" });
+            GUI.backgroundColor = previous;
             scroll = EditorGUILayout.BeginScrollView(scroll);
             EditorGUILayout.Space(10);
             switch (tab)
@@ -51,11 +55,7 @@ namespace UnityStream.Client.Editor
 
         private static void DrawHeader()
         {
-            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
-            {
-                EditorGUILayout.LabelField("UNITYSTREAM", new GUIStyle(EditorStyles.boldLabel) { fontSize = 18 });
-                EditorGUILayout.LabelField("STUDIO · CLIENT CONFIGURATION", EditorStyles.miniLabel);
-            }
+            UnityStreamEditorUI.Header("Studio · configuración del cliente");
         }
 
         private void DrawOverview()
@@ -68,21 +68,25 @@ namespace UnityStream.Client.Editor
             var profile = serialized.FindProperty("streamingProfile");
             var adaptive = serialized.FindProperty("adaptivePerformance");
 
-            Section("CONEXIÓN");
+            Section("Conexión");
+            UnityStreamEditorUI.BeginCard();
             EditorGUILayout.PropertyField(server, new GUIContent("Servidor URL"));
             EditorGUILayout.PropertyField(name, new GUIContent("Nombre del emisor"));
-            Section("STREAMING");
+            UnityStreamEditorUI.EndCard();
+            Section("Streaming");
+            UnityStreamEditorUI.BeginCard();
             EditorGUILayout.PropertyField(max, new GUIContent("Máximo de espectadores"));
             EditorGUILayout.PropertyField(profile, new GUIContent("Perfil de calidad"));
             EditorGUILayout.PropertyField(adaptive, new GUIContent("Rendimiento adaptativo"));
+            UnityStreamEditorUI.EndCard();
             serialized.ApplyModifiedProperties();
 
-            Section("ESTADO EN TIEMPO REAL");
+            Section("Estado en tiempo real");
             using (new EditorGUILayout.HorizontalScope())
             {
-                Stat("Conexión", client.ConnectionState.ToString());
-                Stat("Espectadores", client.ConnectedViewerCount.ToString());
-                Stat("Capturas", client.ActiveCameraCount.ToString());
+                UnityStreamEditorUI.Stat("Conexión", client.ConnectionState.ToString());
+                UnityStreamEditorUI.Stat("Espectadores", client.ConnectedViewerCount.ToString());
+                UnityStreamEditorUI.Stat("Cámaras activas", client.ActiveCameraCount.ToString());
             }
             if (Application.isPlaying)
                 EditorGUILayout.HelpBox(client.GetDiagnosticsSummary(), MessageType.None);
@@ -99,25 +103,27 @@ namespace UnityStream.Client.Editor
             var topViewCamera = serialized.FindProperty("secondaryTopViewCamera").objectReferenceValue as Camera;
             var previewCamera = serialized.FindProperty("secondaryPreviewCamera").objectReferenceValue as Camera;
 
-            Section("FUENTES DE VÍDEO");
+            Section("Fuentes de vídeo");
+            UnityStreamEditorUI.BeginCard();
             EditorGUILayout.HelpBox("Registra cámaras dedicadas con UnityStreamCaptureCamera. No agregues la cámara principal del juego. Las cámaras de captura permanecen deshabilitadas cuando no están transmitiendo.", MessageType.Info);
             EditorGUILayout.PropertyField(defaultCamera, new GUIContent("Cámara predeterminada"));
             EditorGUILayout.PropertyField(cameras, new GUIContent("Cámaras disponibles"), true);
 
             using (new EditorGUILayout.HorizontalScope())
             {
-                if (GUILayout.Button("Detectar escena")) AddCameras(cameras,
+                if (UnityStreamEditorUI.Button("⌕ Detectar escena", true)) AddCameras(cameras,
                     Object.FindObjectsByType<Camera>(FindObjectsInactive.Include, FindObjectsSortMode.None), topViewCamera, previewCamera);
-                if (GUILayout.Button("Agregar selección")) AddSelected(cameras, topViewCamera, previewCamera);
+                if (UnityStreamEditorUI.Button("＋ Agregar selección")) AddSelected(cameras, topViewCamera, previewCamera);
             }
 
             EditorGUILayout.LabelField("Total registradas", cameras.arraySize.ToString());
             serialized.ApplyModifiedProperties();
+            UnityStreamEditorUI.EndCard();
 
             EditorGUILayout.Space(10);
-            Section("PREFABS DE CÁMARA");
+            Section("Prefabs de cámara");
             EditorGUILayout.HelpBox("Genera plantillas reutilizables dentro de Assets/UnityStream/Prefabs.", MessageType.None);
-            if (GUILayout.Button("Crear prefabs estándar", GUILayout.Height(32)))
+            if (UnityStreamEditorUI.Button("＋ Crear prefabs estándar", true, GUILayout.Height(32)))
                 UnityStreamCameraPrefabFactory.CreateStandardPrefabs();
             EditorGUILayout.LabelField("• Cámara principal", EditorStyles.miniLabel);
             EditorGUILayout.LabelField("• Cámara secundaria", EditorStyles.miniLabel);
@@ -126,25 +132,27 @@ namespace UnityStream.Client.Editor
 
         private void DrawTools()
         {
-            Section("ACCIONES RÁPIDAS");
+            Section("Acciones rápidas");
+            UnityStreamEditorUI.BeginCard();
             using (new EditorGUI.DisabledScope(!Application.isPlaying))
             {
-                if (GUILayout.Button("Reconectar al servidor")) client.Reconnect();
-                if (GUILayout.Button("Probar conexión HTTP"))
+                if (UnityStreamEditorUI.Button("↻ Reconectar al servidor", true)) client.Reconnect();
+                if (UnityStreamEditorUI.Button("⌁ Probar conexión HTTP"))
                     client.StartCoroutine(client.TestServerConnection((ok, detail) =>
                     {
                         if (ok) Debug.Log("[UnityStream] " + detail, client);
                         else Debug.LogWarning("[UnityStream] " + detail, client);
                     }));
             }
-            if (GUILayout.Button("Copiar ID del dispositivo"))
+            if (UnityStreamEditorUI.Button("▣ Copiar ID del dispositivo"))
                 EditorGUIUtility.systemCopyBuffer = client.DeviceId ?? string.Empty;
-            if (GUILayout.Button("Seleccionar objeto en jerarquía"))
+            if (UnityStreamEditorUI.Button("◎ Seleccionar objeto en jerarquía"))
                 Selection.activeObject = client.gameObject;
-            if (GUILayout.Button("Crear prefabs de cámara"))
+            if (UnityStreamEditorUI.Button("＋ Crear prefabs de cámara"))
                 UnityStreamCameraPrefabFactory.CreateStandardPrefabs();
             if (!Application.isPlaying)
                 EditorGUILayout.HelpBox("Reconexión y prueba de servidor disponibles durante Play.", MessageType.Info);
+            UnityStreamEditorUI.EndCard();
         }
 
         private static void AddSelected(SerializedProperty list, Camera topViewCamera, Camera previewCamera)
@@ -190,18 +198,12 @@ namespace UnityStream.Client.Editor
 
         private static void Section(string title)
         {
-            EditorGUILayout.Space(8);
-            EditorGUILayout.LabelField(title, EditorStyles.boldLabel);
-            EditorGUILayout.LabelField("", GUI.skin.horizontalSlider);
+            UnityStreamEditorUI.Section(title);
         }
 
         private static void Stat(string label, string value)
         {
-            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
-            {
-                EditorGUILayout.LabelField(label, EditorStyles.miniLabel);
-                EditorGUILayout.LabelField(value, EditorStyles.boldLabel);
-            }
+            UnityStreamEditorUI.Stat(label, value);
         }
     }
 }
