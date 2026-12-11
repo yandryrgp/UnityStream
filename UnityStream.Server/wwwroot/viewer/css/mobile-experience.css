@@ -953,7 +953,6 @@ body.viewer-editor-active > .player > #topViewPanel > .top-view-viewport{
   width:auto!important;
   height:auto!important;
 }
-body.viewer-map-active #topViewFullscreen,
 body.viewer-editor-active #topViewFullscreen,
 body.viewer-map-active .top-view-resize-hint,
 body.viewer-editor-active .top-view-resize-hint{
@@ -978,4 +977,57 @@ body.viewer-map-active #topViewPanButton{
 body.viewer-editor-active #topViewPanel{
   border:0!important;
   box-shadow:none!important;
+}
+
+
+/* Mapa compacto sobre la transmisión: conserva el vídeo principal y permite ampliar/reducir. */
+body.viewer-map-compact > .player > #topViewPanel{
+  display:flex!important;
+  position:absolute!important;
+  z-index:35!important;
+  top:16px!important;
+  right:16px!important;
+  bottom:auto!important;
+  left:auto!important;
+  width:min(38vw,520px)!important;
+  height:min(38vh,310px)!important;
+  min-width:min(260px,calc(100% - 24px))!important;
+  min-height:170px!important;
+  max-width:calc(100% - 24px)!important;
+  max-height:calc(100% - 24px)!important;
+  border:1px solid #3988f5!important;
+  border-radius:13px!important;
+  resize:both!important;
+  box-shadow:0 18px 48px #000b!important;
+}
+body.viewer-map-compact > .player > #topViewPanel > .top-view-viewport{
+  position:relative!important;
+  inset:auto!important;
+  flex:1 1 auto!important;
+  min-height:0!important;
+}
+body.viewer-map-compact #topViewFullscreen{
+  display:inline-grid!important;
+}
+body.viewer-map-compact #topViewFullscreen svg{
+  transform:rotate(180deg);
+}
+body.viewer-map-compact #topViewPanButton,
+body.viewer-map-compact .top-view-resize-hint{
+  display:none!important;
+}
+body.viewer-map-compact #topViewVideo{
+  cursor:default!important;
+}
+@media(max-width:760px){
+  body.viewer-map-compact > .player > #topViewPanel{
+    top:8px!important;
+    right:8px!important;
+    width:min(62vw,360px)!important;
+    height:min(30vh,230px)!important;
+    min-width:min(190px,calc(100% - 16px))!important;
+    min-height:125px!important;
+    max-width:calc(100% - 16px)!important;
+    max-height:calc(100% - 16px)!important;
+  }
 }
