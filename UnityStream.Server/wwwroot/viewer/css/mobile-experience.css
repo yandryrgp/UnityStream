@@ -909,3 +909,73 @@ body.viewer-multi-grid .bottom{
   top:auto!important;
   transform:none!important;
 }
+
+/* Workspaces del visor: Transmisión, Mapa y Editor son vistas separadas.
+   Mapa/Editor ocupan el área de trabajo completa; nunca flotan sobre el vídeo principal. */
+body.viewer-map-active > .player > #remoteVideo,
+body.viewer-editor-active > .player > #remoteVideo,
+body.viewer-map-active > .player > .topbar,
+body.viewer-editor-active > .player > .topbar,
+body.viewer-map-active > .player > .bottom,
+body.viewer-editor-active > .player > .bottom,
+body.viewer-map-active > .player > .overlay,
+body.viewer-editor-active > .player > .overlay,
+body.viewer-map-active > .player > .mobile-controls-toggle,
+body.viewer-editor-active > .player > .mobile-controls-toggle{
+  display:none!important;
+}
+body.viewer-map-active > .player,
+body.viewer-editor-active > .player{
+  position:relative!important;
+  overflow:hidden!important;
+}
+body.viewer-map-active > .player > #topViewPanel,
+body.viewer-editor-active > .player > #topViewPanel{
+  display:flex!important;
+  position:absolute!important;
+  inset:0!important;
+  width:100%!important;
+  height:100%!important;
+  min-width:0!important;
+  min-height:0!important;
+  max-width:none!important;
+  max-height:none!important;
+  margin:0!important;
+  border-radius:0!important;
+  resize:none!important;
+  z-index:25!important;
+  overflow:hidden!important;
+}
+body.viewer-map-active > .player > #topViewPanel > .top-view-viewport,
+body.viewer-editor-active > .player > #topViewPanel > .top-view-viewport{
+  position:absolute!important;
+  inset:38px 0 0!important;
+  width:auto!important;
+  height:auto!important;
+}
+body.viewer-map-active #topViewFullscreen,
+body.viewer-editor-active #topViewFullscreen,
+body.viewer-map-active .top-view-resize-hint,
+body.viewer-editor-active .top-view-resize-hint{
+  display:none!important;
+}
+body.viewer-map-active #sceneEditor,
+body.viewer-map-active #objectPerspectivePreview,
+body.viewer-map-active #transformGizmo,
+body.viewer-map-active #selectionHighlight,
+body.viewer-map-active #sceneTouchControls{
+  display:none!important;
+}
+body.viewer-editor-active #sceneEditor.visible{
+  display:block!important;
+}
+body.viewer-map-active #topViewVideo{
+  cursor:grab!important;
+}
+body.viewer-map-active #topViewPanel.pan-mode #topViewVideo{
+  cursor:grabbing!important;
+}
+body.viewer-editor-active #topViewPanel{
+  border:0!important;
+  box-shadow:none!important;
+}
