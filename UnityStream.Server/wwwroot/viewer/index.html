@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="css/viewer-shell.css">
     <link rel="stylesheet" href="css/viewer-app.css">
     <link rel="stylesheet" href="css/mobile-experience.css">
+    <link rel="stylesheet" href="css/commands-floating.css">
 </head>
 <body>
     <!-- Navegación principal y área de trabajo del visor. -->
@@ -95,6 +96,18 @@
             <div class="editor-mode-card"><span class="mode-indicator"></span><div><strong id="editorModeTitle">Modo colocar</strong><div class="editor-mode-hint" id="editorModeHint">Pulsa una superficie en la imagen para colocar el prefab.</div></div></div>
         </section>
         </div>
+        <section id="commandsPanel" class="commands-float-panel" hidden aria-label="Centro de comandos">
+            <header class="commands-float-heading" id="commandsDragHandle">
+                <div><span class="commands-float-kicker">UNITYSTREAM · CONTROL REMOTO</span><strong>Centro de comandos</strong><small id="commandsConnectionState">Desconectado</small></div>
+                <div class="commands-float-heading-actions"><button id="commandsRefresh" type="button" title="Actualizar catálogo">↻</button><button id="commandsClose" type="button" aria-label="Cerrar centro de comandos">×</button></div>
+            </header>
+            <div class="commands-float-body">
+                <div class="commands-device-line"><span id="commandsDeviceName">Dispositivo actual</span><span id="commandsCount">0 comandos</span></div>
+                <div id="commandsList" class="commands-float-list"><p class="commands-empty">Conectando con Unity…</p></div>
+                <div class="commands-history-heading"><strong>Últimas ejecuciones</strong><button id="commandsClearHistory" type="button">Limpiar</button></div>
+                <div id="commandsHistory" class="commands-float-history"><p class="commands-empty">Todavía no hay ejecuciones.</p></div>
+            </div>
+        </section>
         <div id="selectionHighlight" class="selection-highlight" hidden aria-hidden="true"></div>
         <div id="transformGizmo" class="object-actions" hidden aria-label="Acciones del objeto seleccionado">
             <button type="button" class="object-action" id="objectMoveAction" title="Mover (teclado)" aria-label="Mover">✥</button>
@@ -129,6 +142,7 @@
                 </label>
                 <button id="recordToggle" class="icon-action" type="button" title="Iniciar grabación" aria-label="Iniciar grabación"><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7" fill="#ef6262" stroke="currentColor"/></svg></button>
                 <button id="recordingsOpen" class="icon-action" type="button" title="Grabaciones" aria-label="Abrir grabaciones"><svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM8 3v4m8-4v4M8 11h8m-8 4h5"/></svg></button>
+                <button id="commandsToggle" class="icon-action" type="button" title="Centro de comandos" aria-label="Abrir centro de comandos" aria-expanded="false">⌘</button>
                 <button id="editorToggle" type="button" disabled hidden>Editor escena</button>
                 <button id="commandStatus" class="icon-action" type="button" title="Consultar estado del emisor" aria-label="Consultar estado">i</button>
                 <button id="commandPause" class="icon-action" type="button" title="Pausar transmisión" aria-label="Pausar transmisión">Ⅱ</button>
@@ -150,5 +164,6 @@
     </main>
     <!-- Viewer logic: state, media lifecycle, remote editing and signaling. -->
     <script src="js/viewer-app.js" defer></script>
+    <script src="js/commands-floating.js" defer></script>
 </body>
 </html>

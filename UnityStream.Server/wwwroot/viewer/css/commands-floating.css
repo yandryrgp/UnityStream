@@ -1,0 +1,39 @@
+/* Centro de comandos flotante: independiente del editor remoto y de WebRTC. */
+.commands-float-panel{position:absolute;z-index:90;top:76px;right:20px;width:min(390px,calc(100% - 32px));max-height:min(72vh,680px);display:flex;flex-direction:column;overflow:hidden;border:1px solid #36516e;border-radius:15px;background:linear-gradient(155deg,#142235f7,#091321f7);box-shadow:0 22px 70px #000b,0 0 0 1px #ffffff08 inset;color:#e8f1fa;backdrop-filter:blur(18px)}
+.commands-float-panel[hidden]{display:none!important}
+.commands-float-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 14px;border-bottom:1px solid #2a4058;background:#14243af2;cursor:move;touch-action:none;user-select:none}
+.commands-float-heading>div:first-child{display:grid;gap:3px;min-width:0}
+.commands-float-kicker{color:#79b7ff;font-size:8px;font-weight:850;letter-spacing:.15em}
+.commands-float-heading strong{font-size:14px;letter-spacing:-.02em}
+.commands-float-heading small{color:#8fa5bc;font-size:10px}
+.commands-float-heading-actions{display:flex;gap:6px;flex:0 0 auto}
+.commands-float-heading-actions button,.commands-history-heading button{display:grid;place-items:center;min-width:29px;height:29px;padding:0 8px;border:1px solid #344b64;border-radius:8px;background:#1b3048;color:#dbeaff;font-size:16px}
+.commands-float-body{padding:12px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.commands-device-line,.commands-history-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px}
+.commands-device-line span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#b9cce0;font-size:10px}
+.commands-device-line span:last-child{flex:0 0 auto;color:#7faee0;font-size:9px}
+.commands-float-list{display:grid;gap:9px}
+.commands-float-card{display:grid;gap:9px;padding:11px;border:1px solid #2a4057;border-radius:11px;background:#101c2b}
+.commands-float-card-head{display:grid;gap:3px}
+.commands-float-card-head strong{font-size:12px;overflow-wrap:anywhere}
+.commands-float-card-head small{color:#91a6bd;font-size:10px;line-height:1.4}
+.commands-float-target{color:#6fa7df!important;font-size:9px!important}
+.commands-float-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.commands-float-field{display:grid;gap:4px;min-width:0}
+.commands-float-field label{color:#a8bbd0;font-size:9px}
+.commands-float-field input,.commands-float-field select{width:100%;min-width:0;height:33px;padding:6px 8px;border:1px solid #344b62;border-radius:7px;background:#0a1420;color:#edf5ff;font:11px inherit}
+.commands-float-run{height:33px;padding:0 12px;border:1px solid #3988f5;border-radius:8px;background:linear-gradient(135deg,#287bd7,#1859a5);color:white;font-size:10px;font-weight:800}
+.commands-float-run:disabled{opacity:.45;cursor:not-allowed}
+.commands-empty{margin:0;padding:15px 10px;border:1px dashed #34485d;border-radius:9px;color:#8fa2b8;text-align:center;font-size:10px;line-height:1.5}
+.commands-history-heading{margin:15px 0 6px;padding-top:11px;border-top:1px solid #293c50}
+.commands-history-heading strong{font-size:10px}
+.commands-history-heading button{height:24px;font-size:9px}
+.commands-float-history{display:grid;gap:5px}
+.commands-history-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;padding:7px 8px;border-radius:8px;background:#0c1724}
+.commands-history-item strong{display:block;font-size:10px;overflow-wrap:anywhere}
+.commands-history-item small{display:block;color:#8fa2b8;font-size:9px;overflow-wrap:anywhere}
+.commands-history-state{align-self:center;padding:3px 6px;border-radius:20px;background:#3b321d;color:#f1d38a;font-size:8px}
+.commands-history-state.executed{background:#15392e;color:#80e6b7}
+.commands-history-state.error{background:#482528;color:#ff9b9b}
+@media(max-width:760px){.commands-float-panel{top:52px;right:8px;width:min(370px,calc(100% - 16px));max-height:min(66vh,570px)}.commands-float-heading{padding:10px 11px}.commands-float-body{padding:10px}}
+@media(max-width:420px){.commands-float-panel{top:46px;right:6px;width:calc(100% - 12px);max-height:62vh}.commands-float-fields{grid-template-columns:1fr 1fr}}
