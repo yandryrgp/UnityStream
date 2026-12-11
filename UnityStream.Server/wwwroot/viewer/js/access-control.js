@@ -115,13 +115,15 @@
         refresh().catch(error => { panel.querySelector("#usMembers").textContent = error.message; });
     };
     const escapeHtml = value => String(value).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
-    const authButton = document.createElement("button");
+    // El botón se declara en index.html para que exista incluso si el reproductor
+    // está oculto o la inicialización del módulo tarda. Se conserva fallback.
+    const authButton = document.getElementById("usAccessLoginButton") || document.createElement("button");
     authButton.id = "usAccessLoginButton";
     authButton.className = "us-access-login-button";
     authButton.type = "button";
-    authButton.textContent = "Iniciar sesión";
+    authButton.textContent ||= "Iniciar sesión";
     authButton.title = "Autenticar cuenta de Streaming Unity";
-    document.body.appendChild(authButton);
+    if (!authButton.isConnected) document.body.appendChild(authButton);
 
     let resolveReady;
     const ready = new Promise(resolve => { resolveReady = resolve; });
