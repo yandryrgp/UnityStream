@@ -903,6 +903,7 @@
     
                     report(`El emisor ${clientName} se desconectó. Esperando reconexión…`);
                 }
+                else if (data.type === "command.denied") report(data.message || "No tienes permiso para realizar esta acción.", "error");
                 else if (data.type === "error") report("Error de señalización: " + (data.message || "desconocido"), "error");
             } catch (error) { report("Error WebRTC: " + error.message, "error"); }
         };
