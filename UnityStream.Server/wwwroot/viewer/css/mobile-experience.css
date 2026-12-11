@@ -508,7 +508,7 @@
 
 /* FIX TABLET: no depender de pointer:coarse, porque algunos navegadores
    de tablet informan pointer:fine al usar el modo escritorio. */
-@media (min-width:761px) and (max-width:1180px) {
+@media (min-width:761px) and (max-width:1366px) {
   .viewer-scene-touch-controls:not([hidden]) {
     display:block!important;
     background:transparent!important;
@@ -530,7 +530,7 @@
 }
 /* En tablet horizontal, la columna táctil queda junto al panel del editor,
    sin tapar la escena ni la cámara principal. */
-@media (min-width:761px) and (max-width:1180px) and (orientation:landscape) {
+@media (min-width:761px) and (max-width:1366px) and (orientation:landscape) {
   .viewer-scene-touch-controls:not([hidden]) {
     position:fixed!important;
     z-index:46!important;
@@ -544,5 +544,40 @@
   }
   .viewer-scene-touch-controls .touch-control-group {
     background:rgba(8,18,30,.22)!important;
+  }
+}
+
+
+/* La clase la determina JavaScript incluso con "Sitio de escritorio" activo. */
+@media (min-width:761px) and (max-width:1366px) {
+  body.viewer-tablet-device .viewer-scene-touch-controls:not([hidden]) {
+    display:block!important;
+    position:fixed!important;
+    z-index:80!important;
+    top:90px!important;
+    right:calc(14px + min(360px,38%) + 12px)!important;
+    left:auto!important;
+    width:190px!important;
+    max-height:calc(100dvh - 120px)!important;
+    margin:0!important;
+    overflow:auto!important;
+    background:rgba(8,18,30,.24)!important;
+    border:1px solid rgba(84,203,180,.42)!important;
+    border-radius:12px!important;
+    backdrop-filter:blur(8px);
+    pointer-events:auto!important;
+  }
+  body.viewer-tablet-device .viewer-scene-touch-controls[hidden],
+  body.viewer-tablet-device .viewer-scene-touch-controls .touch-control-group[hidden] {
+    display:none!important;
+  }
+  body.viewer-tablet-device .viewer-scene-touch-controls summary {
+    display:flex!important;
+    min-height:44px!important;
+    visibility:visible!important;
+  }
+  body.viewer-tablet-device .viewer-scene-touch-controls .touch-control-group {
+    display:block!important;
+    background:rgba(8,18,30,.18)!important;
   }
 }
