@@ -150,3 +150,84 @@ body:has(#remoteVideo) .recording-panel,body:has(#remoteVideo) #recordingPanel{
  body:has(#remoteVideo) .scene-editor{border-color:#414954!important}
 }
 @media(prefers-reduced-motion:reduce){body:has(#remoteVideo) *,body:has(#remoteVideo) *:before,body:has(#remoteVideo) *:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+
+/* PERFIL DE TRANSMISIÓN */
+body:has(#rttChart){
+  background:radial-gradient(ellipse at 12% -20%,#302116 0,transparent 38%),var(--us-bg)!important;
+  color:var(--us-text);
+}
+body:has(#rttChart)>header{
+  padding:15px clamp(14px,2vw,30px)!important;
+  border-color:var(--us-border)!important;
+  background:#0d1119ed!important;
+  box-shadow:0 8px 30px #0004;
+}
+body:has(#rttChart) .mark{
+  background:linear-gradient(145deg,#ffab60,#df711f)!important;
+  color:#24150b!important;
+  box-shadow:0 5px 20px #f28a3240;
+}
+body:has(#rttChart) .brand small{color:#f2a05b!important}
+body:has(#rttChart) main{max-width:1600px;padding:clamp(14px,2vw,30px)!important}
+body:has(#rttChart) .eyebrow{color:var(--us-orange-2)!important}
+body:has(#rttChart) .intro h1{letter-spacing:-.045em}
+body:has(#rttChart) .intro p,body:has(#rttChart) .updated{color:var(--us-muted)!important}
+body:has(#rttChart) .grid{gap:12px!important}
+body:has(#rttChart) .metric{
+  position:relative;overflow:hidden;min-height:112px;padding:17px!important;
+  border:1px solid var(--us-border)!important;border-radius:15px!important;
+  background:linear-gradient(145deg,#171e28,#10151d)!important;
+  box-shadow:0 10px 28px #0003;
+}
+body:has(#rttChart) .metric:before{
+  content:"";position:absolute;inset:0 auto 0 0;width:3px;
+  background:linear-gradient(180deg,var(--us-orange),transparent);
+}
+body:has(#rttChart) .metric label{color:#98a5b5!important;font-weight:700}
+body:has(#rttChart) .metric strong{color:#fff!important;font-size:clamp(22px,2vw,29px)}
+body:has(#rttChart) .metric small{color:#778597!important}
+body:has(#rttChart) .section{
+  margin-top:16px;padding:18px!important;border:1px solid var(--us-border)!important;
+  border-radius:16px!important;background:#111720e8!important;box-shadow:0 12px 32px #0002;
+}
+body:has(#rttChart) .section h2{font-size:14px;color:#f1f4f8}
+body:has(#rttChart) .section-head small{color:#8793a3!important}
+body:has(#rttChart) .chart-wrap{
+  border:1px solid #2c3541!important;border-radius:12px!important;
+  background:linear-gradient(145deg,#151c26,#0e141c)!important;
+}
+body:has(#rttChart) .chart-title{color:#c5ced9!important}
+body:has(#rttChart) table{border-collapse:separate;border-spacing:0;font-size:11px}
+body:has(#rttChart) th{padding:13px 11px;border-color:#303946!important;color:#8995a5!important}
+body:has(#rttChart) td{padding:13px 11px;border-color:#252e39!important;color:#cbd3dd!important}
+body:has(#rttChart) tbody tr:hover{background:#1b222c!important}
+body:has(#rttChart) .name{color:#f1f4f8!important}
+body:has(#rttChart) .pill{border:1px solid #39424e;background:#1a222d;color:#cbd5e1}
+body:has(#rttChart) .pill.ok{border-color:#285b49;background:#173327;color:#8ce0b7}
+body:has(#rttChart) .pill.warn{border-color:#66502b;background:#352a19;color:#f0c37a}
+body:has(#rttChart) .pill.bad{border-color:#693a40;background:#3b2028;color:#f19aa5}
+body:has(#rttChart) .open-stream{
+  border:1px solid #b96c32;border-radius:8px;background:#382719;color:#ffb16e;
+}
+body:has(#rttChart) .open-stream:hover{background:#4a2c18}
+body:has(#rttChart) .note{color:#788596!important}
+body:has(#rttChart) button{
+  min-height:36px;border:1px solid #3a424e;border-radius:10px;
+  background:linear-gradient(180deg,#202833,#151b24);color:#e5eaf0;
+  transition:all .16s ease;
+}
+body:has(#rttChart) button:hover{border-color:#a86130;background:#302319;color:#ffb16e}
+@media(max-width:720px){
+  body:has(#rttChart) main{padding:14px 10px!important}
+  body:has(#rttChart) .section{padding:13px!important}
+  body:has(#rttChart) .metric{min-height:90px;padding:12px!important}
+  body:has(#rttChart) .metric strong{font-size:21px}
+}
+@media(prefers-reduced-motion:reduce){
+  body:has(#rttChart) *,body:has(#rttChart) *:before,body:has(#rttChart) *:after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+}
+
+/* Componentes compartidos de formularios, diálogos y paneles. */
+:where(.us-card,.settings-card,.profile-card){border:1px solid var(--us-border);border-radius:var(--us-radius);background:var(--us-surface);box-shadow:0 10px 28px #0003}
+:where(input,select,textarea){accent-color:var(--us-orange)}
