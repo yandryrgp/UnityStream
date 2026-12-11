@@ -145,6 +145,8 @@ namespace UnityStream.Client
         private readonly Dictionary<EntityId, RuntimeObject> _objectsByInstance = new Dictionary<EntityId, RuntimeObject>();
         private readonly Dictionary<string, string> _selectedByViewer = new Dictionary<string, string>();
         private readonly Dictionary<string, bool> _activeTopViewByViewer = new Dictionary<string, bool>();
+        private readonly Dictionary<string, bool> _topViewWorkspaceByViewer = new Dictionary<string, bool>();
+        private readonly Dictionary<string, float> _savedTopViewZoomByViewer = new Dictionary<string, float>();
         private readonly Dictionary<string, bool> _topViewFollowByViewer = new Dictionary<string, bool>();
         private int _nextObjectId;
         [SerializeField, Range(5f, 30f)] private float overlayUpdatesPerSecond = 15f;
@@ -627,13 +629,22 @@ namespace UnityStream.Client
             if (command == null || string.IsNullOrWhiteSpace(command.type))
                 return;
 
-            var requiresExpandedTopView =
-                command.type.StartsWith("object.", StringComparison.Ordinal) ||
-                (command.type.StartsWith("topView.", StringComparison.Ordinal) && command.type != "topView.follow");
-            if (requiresExpandedTopView &&
-                (!_activeTopViewByViewer.TryGetValue(viewerId, out var editViewActive) || !editViewActive))
+            var requiresEditorView = command.type.StartsWith("object.", StringComparison.Ordinal);
+            var requiresTopViewWorkspace =
+                command.type.StartsWith("topView.", StringComparison.Ordinal) &&
+                command.type != "topView.follow" &&
+                command.type != "topView.workspace";
+
+            var editorViewActive = _activeTopViewByViewer.TryGetValue(viewerId, out var editViewActive) && editViewActive;
+            var topViewWorkspaceActive = _topViewWorkspaceByViewer.TryGetValue(viewerId, out var workspaceActive) && workspaceActive;
+
+            if ((requiresEditorView && !editorViewActive) ||
+                (requiresTopViewWorkspace && !topViewWorkspaceActive))
             {
-                SendResult(viewerId, "editor.denied", false, "La edición sólo está disponible en la vista en planta ampliada.");
+                SendResult(viewerId, "editor.denied", false,
+                    requiresEditorView
+                        ? "La edición sólo está disponible dentro del editor."
+                        : "La vista de mapa no está activa.");
                 return;
             }
 
@@ -648,6 +659,16 @@ namespace UnityStream.Client
                     break;
                 case "topView.follow":
                     _topViewFollowByViewer[viewerId] = command.enabled;
+                    break;
+                case "topView.workspace":
+                    _topViewWorkspaceByViewer[viewerId] = command.enabled;
+                    break;
+                case "topView.zoom.save":
+                    if (_topViewCamera != null)
+                        _savedTopViewZoomByViewer[viewerId] = _topViewCamera.orthographicSize;
+                    break;
+                case "topView.zoom.restore":
+                    RestoreTopViewZoom(viewerId);
                     break;
                 case "object.place":
                     PlaceObject(viewerId, command);
@@ -721,6 +742,17 @@ namespace UnityStream.Client
                     1f - Mathf.Exp(-8f * Time.unscaledDeltaTime));
                 _topViewCamera.transform.position = next;
             }
+        }
+
+        private void RestoreTopViewZoom(string viewerId)
+        {
+            if (_topViewCamera == null ||
+                !_savedTopViewZoomByViewer.TryGetValue(viewerId, out var savedZoom))
+                return;
+
+            _topViewCamera.orthographicSize = Mathf.Clamp(savedZoom, 2f, 500f);
+            _savedTopViewZoomByViewer.Remove(viewerId);
+            SendTopViewResult(viewerId, "Se restauró el zoom anterior del mapa.");
         }
 
         private void AdjustTopViewZoom(string viewerId, float factor)
