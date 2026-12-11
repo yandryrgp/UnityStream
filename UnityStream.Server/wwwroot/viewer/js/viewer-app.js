@@ -298,7 +298,7 @@
     document.getElementById("topViewZoomIn").addEventListener("click",()=>sendTopViewZoom(1/1.2));
     document.getElementById("topViewZoomOut").addEventListener("click",()=>sendTopViewZoom(1.2));
     document.getElementById("topViewZoomReset").addEventListener("click",()=>{if(topViewVisible&&topViewPanel.classList.contains("expanded")&&sceneControl?.readyState==="open")sendEditor({type:"topView.reset"});});
-    document.getElementById("topViewPanButton").addEventListener("click",()=>{if(!topViewVisible||!topViewPanel.classList.contains("expanded"))return;topViewView.panMode=!topViewView.panMode;topViewPanel.classList.toggle("pan-mode",topViewView.panMode||document.body.classList.contains("viewer-map-active"));document.getElementById("topViewPanButton").classList.toggle("active",topViewView.panMode);});
+    document.getElementById("topViewPanButton").addEventListener("click",()=>{if(document.body.classList.contains("viewer-map-active")||!topViewVisible||!topViewPanel.classList.contains("expanded"))return;topViewView.panMode=!topViewView.panMode;topViewPanel.classList.toggle("pan-mode",topViewView.panMode||document.body.classList.contains("viewer-map-active"));document.getElementById("topViewPanButton").classList.toggle("active",topViewView.panMode);});
     document.getElementById("topViewFullscreen").addEventListener("click",()=>{if(topViewVisible)activateMapWorkspace();});
     topViewToolbar.addEventListener("pointerdown",e=>{if(e.target.closest("button")||topViewPanel.classList.contains("expanded"))return;const r=topViewPanel.getBoundingClientRect();topViewView.panelDrag={x:e.clientX,y:e.clientY,left:r.left,top:r.top};topViewToolbar.setPointerCapture(e.pointerId);});
     topViewToolbar.addEventListener("pointermove",e=>{if(!topViewView.panelDrag)return;const d=topViewView.panelDrag,left=Math.max(0,Math.min(innerWidth-topViewPanel.offsetWidth,d.left+e.clientX-d.x)),top=Math.max(0,Math.min(innerHeight-topViewPanel.offsetHeight,d.top+e.clientY-d.y));topViewPanel.style.left=left+"px";topViewPanel.style.top=top+"px";topViewPanel.style.right="auto";topViewPanel.style.bottom="auto";});
@@ -312,7 +312,7 @@
         if(e.target.closest("button, .object-actions, .viewer-scene-touch-controls"))return;
         if(!topViewVisible||!topViewPanel.classList.contains("expanded")||sceneControl?.readyState!=="open")return;
         const mapOnly=document.body.classList.contains("viewer-map-active");
-        if(e.pointerType==="touch"||topViewView.panMode||mapOnly){
+        if(e.pointerType==="touch"||(!mapOnly&&topViewView.panMode)){
             if(topViewView.panMode)e.preventDefault();
             topViewPointers.set(e.pointerId,{x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,pointerType:e.pointerType});
             try{topViewViewport.setPointerCapture(e.pointerId);}catch{}
@@ -321,7 +321,7 @@
                 const points=[...topViewPointers.values()],g=getTopViewGesture(points[0],points[1]);
                 topViewGesture={distance:g.distance,midX:g.midX,midY:g.midY};
                 topViewView.drag=null;
-            }else if(topViewPointers.size===1&&(topViewView.panMode||mapOnly)){
+            }else if(topViewPointers.size===1&&!mapOnly&&topViewView.panMode){
                 const r=topViewViewport.getBoundingClientRect();
                 topViewView.drag={x:e.clientX,y:e.clientY,width:r.width,height:r.height};
             }
@@ -337,13 +337,15 @@
                 const rect=topViewViewport.getBoundingClientRect();
                 const zoomFactor=Math.max(.85,Math.min(1.18,previous.distance/g.distance));
                 if(Math.abs(zoomFactor-1)>.003)sendTopViewZoom(zoomFactor);
-                const dx=(g.midX-previous.midX)/rect.width,dy=(g.midY-previous.midY)/rect.height;
-                if(Math.abs(dx)+Math.abs(dy)>.001)sendEditor({type:"topView.pan",x:dx,y:dy});
+                if(!document.body.classList.contains("viewer-map-active")){
+                    const dx=(g.midX-previous.midX)/rect.width,dy=(g.midY-previous.midY)/rect.height;
+                    if(Math.abs(dx)+Math.abs(dy)>.001)sendEditor({type:"topView.pan",x:dx,y:dy});
+                }
             }
             topViewGesture={distance:g.distance,midX:g.midX,midY:g.midY};
             return;
         }
-        if((topViewView.panMode||document.body.classList.contains("viewer-map-active"))&&topViewView.drag){
+        if(!document.body.classList.contains("viewer-map-active")&&topViewView.panMode&&topViewView.drag){
             const d=topViewView.drag,rect=topViewViewport.getBoundingClientRect(),dx=(e.clientX-d.x)/rect.width,dy=(e.clientY-d.y)/rect.height;
             d.x=e.clientX;d.y=e.clientY;
             if(Math.abs(dx)+Math.abs(dy)>.0001)sendEditor({type:"topView.pan",x:dx,y:dy});
@@ -352,7 +354,7 @@
     const stopTopGesture=e=>{
         const tracked=topViewPointers.get(e.pointerId);
         if(e.target.closest("button, .object-actions, .viewer-scene-touch-controls")){topViewPointers.delete(e.pointerId);if(topViewPointers.size<2)topViewGesture=null;return;}
-        if(tracked&&tracked.pointerType==="touch"&&topViewPointers.size===1&&!topViewView.panMode&&Math.hypot(e.clientX-tracked.startX,e.clientY-tracked.startY)<12){
+        if(tracked&&tracked.pointerType==="touch"&&!document.body.classList.contains("viewer-map-active")&&topViewPointers.size===1&&!topViewView.panMode&&Math.hypot(e.clientX-tracked.startX,e.clientY-tracked.startY)<12){
             suppressTouchClickUntil=Date.now()+700;
             handleEditorSurfaceClick(e,topViewVideo,true);
         }
@@ -672,7 +674,8 @@
         if(!topViewAvailable||!topViewVideo.srcObject)return;
         closeEditorWorkspace();
         topViewVisible=true;
-        topViewPanel.classList.add("visible","expanded","pan-mode");
+        topViewPanel.classList.add("visible","expanded");
+        topViewPanel.classList.remove("pan-mode");
         topViewView.panMode=false;
         document.getElementById("topViewPanButton").classList.remove("active");
         document.body.classList.add("viewer-map-active");
@@ -681,7 +684,7 @@
         navTopView.classList.add("active");navTopView.setAttribute("aria-pressed","true");
         setMainVideoReceiving(false);
         setTopViewReceiving(true);
-        sendEditor({type:"topView.follow",enabled:false});
+        sendEditor({type:"topView.follow",enabled:true});
         const navEditor=document.getElementById("navEditor");
         navEditor.classList.remove("active");navEditor.setAttribute("aria-pressed","false");
     };
