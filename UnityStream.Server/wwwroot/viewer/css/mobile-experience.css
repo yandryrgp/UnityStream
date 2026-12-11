@@ -609,3 +609,38 @@
     backdrop-filter:none!important;
   }
 }
+
+
+/* FIX: mantener visibles los controles fuera del recorte del panel Editor. */
+@media (min-width:761px) and (max-width:1366px) {
+  body.viewer-tablet-device .scene-editor {
+    left:8px!important;
+    right:auto!important;
+    width:min(360px,calc(100vw - 150px))!important;
+    transform:none!important;
+    overflow:visible!important;
+  }
+  body.viewer-tablet-device #sceneTouchControls:not([hidden]) {
+    display:block!important;
+    visibility:visible!important;
+    position:fixed!important;
+    z-index:120!important;
+    top:70px!important;
+    left:calc(8px + min(360px,calc(100vw - 150px)) + 10px)!important;
+    right:auto!important;
+    bottom:calc(58px + env(safe-area-inset-bottom,0px) + 12px)!important;
+    width:190px!important;
+    height:auto!important;
+    max-height:none!important;
+    margin:0!important;
+    overflow-y:auto!important;
+    overflow-x:hidden!important;
+    background:transparent!important;
+    border:0!important;
+    box-shadow:none!important;
+    backdrop-filter:none!important;
+  }
+  body.viewer-tablet-device #sceneTouchControls[hidden] {
+    display:none!important;
+  }
+}
