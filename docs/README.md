@@ -1,6 +1,6 @@
 # UnityStream · Documentación técnica
 
-Documentación de la rama \`feature/remote-scene-placement\`, versión de referencia 0.12.0.
+Documentación de la rama `feature/remote-scene-placement`, versión de referencia 0.12.0.
 
 ## Guía de arquitectura y estado
 
@@ -23,17 +23,17 @@ Documentación de la rama \`feature/remote-scene-placement\`, versión de refere
 
 ## Alcance y exclusiones
 
-Esta documentación cubre \`UnityStream.Server\`, \`UnityStream.Client\`, \`UnityStream.WinForms\` y el contenido web asociado.
+Esta documentación cubre `UnityStream.Server`, `UnityStream.Client`, `UnityStream.WinForms` y el contenido web asociado.
 
-Se excluyen expresamente \`UnityStream.Desktop\`, \`UnityStream.Example.WinForms\` y \`UnityStream.Shared\`.
+Se excluyen expresamente `UnityStream.Desktop`, `UnityStream.Example.WinForms` y `UnityStream.Shared`.
 
 ## Fuente de referencia
 
-- Rama auditada: \`feature/remote-scene-placement\`
-- Commit auditado: \`e6ac4088bbe014137cd11daa8157b5b90fbe0969\`
-- Versión de referencia: \`0.12.0\`
+- Rama auditada: `feature/remote-scene-placement`
+- Commit auditado: `e6ac4088bbe014137cd11daa8157b5b90fbe0969`
+- Versión de referencia: `0.12.0`
 
-La rama auditada estaba 248 commits por delante de \`master\` en el momento de la inspección. No asumas que todas las funciones documentadas aquí están incluidas en \`master\` o \`v1.0-stable\`.
+La rama auditada estaba 248 commits por delante de `master` en el momento de la inspección. No asumas que todas las funciones documentadas aquí están incluidas en `master` o `v1.0-stable`.
 
 ## Criterios de mantenimiento
 
