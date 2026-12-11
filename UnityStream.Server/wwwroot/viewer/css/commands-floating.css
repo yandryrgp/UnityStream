@@ -37,3 +37,54 @@
 .commands-history-state.error{background:#482528;color:#ff9b9b}
 @media(max-width:760px){.commands-float-panel{top:52px;right:8px;width:min(370px,calc(100% - 16px));max-height:min(66vh,570px)}.commands-float-heading{padding:10px 11px}.commands-float-body{padding:10px}}
 @media(max-width:420px){.commands-float-panel{top:46px;right:6px;width:calc(100% - 12px);max-height:62vh}.commands-float-fields{grid-template-columns:1fr 1fr}}
+
+
+/* Comandos flotantes — misma identidad visual que el visor. */
+.commands-float-panel {
+    border-color: #4a3a2c;
+    border-radius: 16px;
+    background: rgba(14, 18, 25, .97);
+    box-shadow: 0 24px 80px #000c, 0 0 0 1px #f28a3210;
+    backdrop-filter: blur(18px);
+}
+.commands-float-heading {
+    border-color: #39332e;
+    background: linear-gradient(135deg, #211a15, #151a22);
+}
+.commands-float-kicker { color: #f5a35d; }
+.commands-float-heading-actions button,
+.commands-history-heading button {
+    border-color: #4a4037;
+    background: #211e1b;
+    border-radius: 9px;
+}
+.commands-float-heading-actions button:hover,
+.commands-history-heading button:hover {
+    border-color: #b76c30;
+    background: #382719;
+}
+.commands-float-card {
+    border-color: #343b47;
+    border-radius: 12px;
+    background: #151b24;
+}
+.commands-float-target { color: #f2a15b !important; }
+.commands-float-field input,
+.commands-float-field select {
+    border-color: #3a424e;
+    border-radius: 9px;
+    background: #0c1118;
+}
+.commands-float-field input:focus,
+.commands-float-field select:focus {
+    outline: 2px solid #f28a32;
+    outline-offset: 1px;
+}
+.commands-float-run {
+    border-color: #f28a32;
+    border-radius: 9px;
+    background: linear-gradient(135deg, #f49a4a, #dc711e);
+    color: #1b120b;
+}
+.commands-empty { border-color: #45404a; }
+.commands-history-item { background: #0d131b; }
