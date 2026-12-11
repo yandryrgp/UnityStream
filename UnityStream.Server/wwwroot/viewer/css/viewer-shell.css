@@ -289,3 +289,56 @@ button.primary:hover:not(:disabled) { background: linear-gradient(135deg, #ffad6
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
+
+
+/* BLUE HYBRID — navegación en columna real, nunca superpuesta al vídeo. */
+:root{--viewer-nav-expanded:224px;--viewer-nav-collapsed:76px}
+html,body{width:100%;height:100%;height:100dvh;overflow:hidden}
+body{display:flex;flex-direction:row;align-items:stretch}
+.viewer-navigation{
+  position:relative!important;inset:auto!important;z-index:20;flex:0 0 var(--viewer-nav-expanded);
+  width:var(--viewer-nav-expanded)!important;height:100%;min-height:0;
+  transition:flex-basis .22s ease,width .22s ease,padding .22s ease;
+  padding:16px 12px;box-shadow:8px 0 28px #0003;
+}
+.viewer-brand{justify-content:flex-start;padding:0 8px}
+.viewer-brand-name{font-size:11px}
+.viewer-nav-item{min-height:52px;flex-direction:row;justify-content:flex-start;gap:13px;padding:10px 13px}
+.viewer-nav-label{font-size:11px}
+.viewer-nav-item.active{box-shadow:inset 3px 0 #3988f5}
+.viewer-nav-collapse{
+  display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:38px;
+  margin-top:8px;border:1px solid #2c4665;border-radius:9px;background:#132238;color:#a9c9ef;
+  cursor:pointer;font-size:11px;font-weight:700
+}
+.viewer-nav-collapse:hover{background:#1c3553}
+.viewer-nav-collapse-icon{font-size:17px;line-height:1}
+.player{
+  position:relative;flex:1 1 0;width:auto!important;height:100%;min-width:0;
+  margin:0!important;overflow:hidden
+}
+body.viewer-nav-collapsed .viewer-navigation{
+  flex-basis:var(--viewer-nav-collapsed);width:var(--viewer-nav-collapsed)!important;padding-inline:8px
+}
+body.viewer-nav-collapsed .viewer-brand{justify-content:center;padding:0}
+body.viewer-nav-collapsed .viewer-brand-name,
+body.viewer-nav-collapsed .viewer-nav-label,
+body.viewer-nav-collapsed .viewer-nav-footer,
+body.viewer-nav-collapsed .viewer-nav-collapse-label{display:none}
+body.viewer-nav-collapsed .viewer-nav-item{justify-content:center;padding:9px 4px}
+body.viewer-nav-collapsed .viewer-nav-item.active{box-shadow:inset 3px 0 #3988f5}
+@media(max-width:760px){
+  body{display:flex;flex-direction:column}
+  .viewer-navigation{
+    position:relative!important;inset:auto!important;order:2;flex:0 0 58px;
+    width:100%!important;height:58px!important;min-height:58px;padding:5px 10px!important;
+    flex-direction:row;align-items:stretch;justify-content:center;gap:7px;
+    border-right:0;border-top:1px solid var(--shell-border)
+  }
+  .viewer-brand,.viewer-nav-spacer,.viewer-nav-footer,.viewer-nav-collapse{display:none!important}
+  .viewer-nav-item{min-width:0;min-height:45px;flex:1 1 0;flex-direction:row;justify-content:center;padding:5px 8px}
+  .viewer-nav-label{display:inline!important;font-size:10px}
+  .player{order:1;flex:1 1 0;width:100%!important;height:auto!important;min-height:0;margin:0!important}
+  body.viewer-nav-collapsed .viewer-navigation{flex-basis:58px;width:100%!important}
+}
+@media(prefers-reduced-motion:reduce){.viewer-navigation{transition:none!important}}
