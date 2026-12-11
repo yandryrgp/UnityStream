@@ -2,49 +2,38 @@
 
 ## Roles
 
-- `Administrator`: full Dashboard and viewer controls, including camera/quality, statistics, commands and remote scene editor.
-- `Viewer`: Dashboard grid and video only. The server rejects command, camera, quality and editor signaling messages from this role.
-- `Publisher`: Unity client connection authenticated with a shared private key. It is not a browser login role.
+- `Administrator`: acceso completo al Dashboard y a los controles del visor, incluidas cámaras, calidad, estadísticas, comandos y editor remoto de escena.
+- `Viewer`: acceso a la visualización y al vídeo, sin controles administrativos.
+- `Publisher`: conexión del cliente Unity emisor. No necesita una cuenta ni una clave adicional.
 
 ## Initial accounts
 
-The sample `appsettings.json` contains:
+El archivo `appsettings.json` incluye estas cuentas de ejemplo:
 
 - `admin / admin123` (Administrator)
 - `viewer / ver123` (Viewer)
 
-Change both passwords before exposing the service outside a trusted development network. They are sample credentials stored in configuration, not a production user store.
+Puedes cambiar los nombres y contraseñas directamente en `Authentication:Users` dentro de `appsettings.json`.
 
-## Publisher key
+## Simple connection model
 
-The `Security:PublisherKey` setting is intentionally empty in the repository. Configure a unique random value on the server, preferably through an environment variable:
+Unity registra el dispositivo, envía los heartbeats y abre la señalización WebSocket sin configurar claves adicionales. El cliente Unity solo necesita la URL del servidor.
 
-PowerShell (abre la consola como Administrador para usar el ámbito Machine):
+El acceso al Dashboard sí requiere iniciar sesión. El servidor utiliza una cookie HttpOnly para identificar al usuario y aplica el rol desde la sesión; el parámetro de rol de la URL del visor solo determina la presentación inicial y no concede permisos.
 
-```powershell
-$bytes = New-Object byte[] 32
-$rng = [Security.Cryptography.RandomNumberGenerator]::Create()
-$rng.GetBytes($bytes)
-$key = [Convert]::ToBase64String($bytes)
-[Environment]::SetEnvironmentVariable("Security__PublisherKey", $key, "Machine")
-Write-Host "Publisher Key para copiar al Inspector de Unity: $key"
-```
-
-Restart the server after setting the environment variable. Copy the same value into the **Publisher Key** field on every UnityStreamClient component in Unity. The client sends it in the `X-UnityStream-Publisher-Key` header for device registration, heartbeat and WebSocket signaling.
-
-Do not commit a real publisher key or production passwords to Git.
+Esta configuración prioriza la sencillez de uso en una red de confianza. El emisor Unity no tiene una credencial propia: cualquier equipo que pueda alcanzar el servidor puede intentar registrar un emisor.
 
 ## Protected routes
 
 - `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/logout`
-- `GET /api/devices`: authenticated users
-- `GET /api/profile/metrics` and `DELETE /api/devices/{id}`: Administrator
-- `/ws/signaling?role=viewer&deviceId=...`: authenticated cookie; role is read from the signed-in server identity.
-- `/ws/signaling?role=publisher&deviceId=...`: requires the publisher key header.
-- Device registration and heartbeat also require the publisher key.
+- `POST /api/devices/register` y `POST /api/devices/{id}/heartbeat`: registro y presencia del emisor Unity.
+- `GET /api/devices`: usuarios autenticados.
+- `GET /api/profile/metrics` y `DELETE /api/devices/{id}`: solo Administrator.
+- `/ws/signaling?role=publisher&deviceId=...`: conexión Unity sin clave adicional.
+- `/ws/signaling?role=viewer&deviceId=...`: requiere cookie de sesión; el rol procede de la identidad autenticada del servidor.
 
-The browser uses an HttpOnly, SameSite=Strict authentication cookie. The role query parameter passed to the iframe only helps select its initial presentation; the server-side cookie claim is authoritative.
+La cookie de sesión tiene una duración de ocho horas y se renueva mientras se utiliza.
 
 ## Deployment
 
-Use HTTPS/WSS in production. Configure a persistent ASP.NET Core Data Protection key ring when running multiple server instances or containers so authentication cookies remain valid across restarts and instances. Store passwords and the publisher key in environment variables or a secret store for production.
+Para una red local de confianza, esta configuración permite conectar Unity sin pasos de configuración adicionales. Si el servidor se expone a Internet, utiliza HTTPS/WSS y cambia las contraseñas de ejemplo.
