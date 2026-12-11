@@ -533,6 +533,18 @@
         touchRotateGroup.hidden = !showRotateControls;
         touchControls.hidden = !showMoveControls && !showRotateControls;
     };
+    const deselectCurrentObject = () => {
+        const hadSelectedObject = !!selectedObjectScreen;
+        selectedObjectScreen = null;
+        updateTouchControlsVisibility();
+        transformGizmo.hidden = true;
+        selectionHighlight.hidden = true;
+        setPreviewReceiving(false);
+        if (hadSelectedObject && sceneControl?.readyState === "open") {
+            sendEditor({ type: "object.deselect" });
+        }
+        if (editorReady) setEditorMode("select");
+    };
     const setEditorMode = mode => {
         editorMode = mode;
         updateTouchControlsVisibility(); editorButtons.forEach(b => b.classList.toggle("active", b.id === "editor" + mode[0].toUpperCase() + mode.slice(1))); document.getElementById("player").className = "player editor-" + mode + "-mode"; document.getElementById("editorModeTitle").textContent = "Modo " + (mode === "place" ? "colocar" : mode === "select" ? "seleccionar" : mode === "rotate" ? "rotar" : "mover"); modeHint.textContent = mode === "place" ? (editorIsTouch ? "Selecciona un prefab y toca una superficie en la imagen." : "Selecciona un prefab y haz clic en una superficie.") : mode === "select" ? (editorIsTouch ? "Toca un objeto creado por el editor para seleccionarlo." : "Haz clic en un objeto creado por el editor para seleccionarlo.") : mode === "rotate" ? (editorIsTouch ? "Usa las acciones del objeto para cambiar la rotación." : "Usa Q/E, R/F o T/G para rotar el objeto.") : (editorIsTouch ? "Usa las acciones del objeto o la vista superior para ajustarlo." : "Usa las flechas y RePág/AvPág para mover el objeto."); setEditorStatus(mode === "place" ? "Elige un prefab y haz clic en el terreno." : mode === "select" ? "Haz clic sobre un objeto editable para seleccionarlo." : mode === "rotate" ? "Rotación por teclado: Q/E (Y), R/F (X), T/G (Z)." : "Movimiento por teclado: flechas X/Z y RePág/AvPág Y."); if(selectedObjectScreen) placeGizmo(selectedObjectScreen.x,selectedObjectScreen.y); };
@@ -571,7 +583,22 @@
     const editorLibrary = document.querySelector(".editor-library"), prefabToggle = document.getElementById("prefabToggle"), prefabCount = document.getElementById("prefabCount");
     prefabToggle.addEventListener("click", () => { const collapsed = editorLibrary.classList.toggle("collapsed"); prefabToggle.setAttribute("aria-expanded", String(!collapsed)); });
     const hideEditorOverlays = () => { transformGizmo.hidden = true; selectionHighlight.hidden = true; };
-    const setEditorPanelVisible = open => { const visible=!!open&&viewerCanEdit&&editorReady&&topViewVisible&&topViewPanel.classList.contains("expanded"); editorPanel.classList.toggle("visible",visible); if(editorReady){sendEditor({type:"editor.view",topView:visible});sendEditor({type:"topView.follow",enabled:topViewVisible&&!topViewPanel.classList.contains("expanded")});} if(visible){setEditorMode(editorMode);setPreviewReceiving(!!selectedObjectScreen);}else{hideEditorOverlays();setPreviewReceiving(false);} };
+    const setEditorPanelVisible = open => {
+        const visible = !!open && viewerCanEdit && editorReady && topViewVisible && topViewPanel.classList.contains("expanded");
+        editorPanel.classList.toggle("visible", visible);
+        if (editorReady) {
+            sendEditor({ type: "editor.view", topView: visible });
+            sendEditor({ type: "topView.follow", enabled: topViewVisible && !topViewPanel.classList.contains("expanded") });
+        }
+        if (visible) {
+            setEditorMode(editorMode);
+            setPreviewReceiving(!!selectedObjectScreen);
+        } else {
+            deselectCurrentObject();
+            hideEditorOverlays();
+            setPreviewReceiving(false);
+        }
+    };
     // ── Controles independientes de recepción y pausa por pista de vídeo ─
     let mainVideoPausedForTopView = false;
     let mainVideoPauseSignalSent = false;
@@ -644,7 +671,17 @@
     document.getElementById("navTopView").addEventListener("click",toggleTopView);
     document.getElementById("navEditor").addEventListener("click",()=>{if(!viewerCanEdit||!topViewAvailable||!topViewVideo.srcObject)return;document.body.classList.remove("mobile-controls-open");mobileControlsToggle.setAttribute("aria-expanded","false");mobileControlsToggle.querySelector("span").textContent="Controles";if(!topViewVisible){topViewVisible=true;topViewPanel.classList.add("visible","expanded");}else{topViewPanel.classList.add("visible","expanded");}document.getElementById("topViewFullscreen").textContent="⤢";const navTopView=document.getElementById("navTopView");navTopView.classList.add("active");navTopView.setAttribute("aria-pressed","true");document.getElementById("navEditor").classList.add("active");document.getElementById("navEditor").setAttribute("aria-pressed","true");setMainVideoReceiving(false);setTopViewReceiving(true);setEditorPanelVisible(true);setEditorMode("place");setPreviewReceiving(!!selectedObjectScreen);});
     document.getElementById("editorToggle").addEventListener("click", () => setEditorPanelVisible(!editorPanel.classList.contains("visible")));
-    const editorCollapseButton=document.getElementById("editorClose");editorCollapseButton.textContent="−";editorCollapseButton.setAttribute("aria-label","Contraer editor");editorCollapseButton.setAttribute("aria-expanded","true");editorCollapseButton.addEventListener("click",()=>{const collapsed=editorPanel.classList.toggle("collapsed");editorCollapseButton.textContent=collapsed?"+":"−";editorCollapseButton.setAttribute("aria-label",collapsed?"Expandir editor":"Contraer editor");editorCollapseButton.setAttribute("aria-expanded",String(!collapsed));});
+    const editorCollapseButton = document.getElementById("editorClose");
+    editorCollapseButton.textContent = "−";
+    editorCollapseButton.setAttribute("aria-label", "Contraer editor");
+    editorCollapseButton.setAttribute("aria-expanded", "true");
+    editorCollapseButton.addEventListener("click", () => {
+        const collapsed = editorPanel.classList.toggle("collapsed");
+        if (collapsed) deselectCurrentObject();
+        editorCollapseButton.textContent = collapsed ? "+" : "−";
+        editorCollapseButton.setAttribute("aria-label", collapsed ? "Expandir editor" : "Contraer editor");
+        editorCollapseButton.setAttribute("aria-expanded", String(!collapsed));
+    });
     // ── Entrada de ratón y teclado para editar la escena remotamente ─────
     const videoPoint = (event,target=video) => { const content=getVideoContentRect(target); if(!content)return null; const x=(event.clientX-content.left)/content.width,y=1-(event.clientY-content.top)/content.height; return x<0||x>1||y<0||y>1?null:{x,y}; };
     const handleEditorSurfaceClick = (event,target,topView) => { if(!topView||!topViewVisible||!topViewPanel.classList.contains("expanded")||topViewView.panMode||!sceneControl||sceneControl.readyState!=="open"||!editorPanel.classList.contains("visible"))return; setGizmoView(true); const p=videoPoint(event,target); if(!p){setEditorStatus("Pulsa dentro de la imagen.","error");return;} if(editorMode==="place"){if(!selectedPrefabId){setEditorStatus("Selecciona un prefab de la biblioteca antes de colocarlo.", "error");return;}sendEditor({type:"object.place",prefabId:selectedPrefabId,x:p.x,y:p.y,topView});}else if(editorMode==="select")sendEditor({type:"object.select",x:p.x,y:p.y,topView});else if(topView&&editorMode==="move")sendEditor({type:"object.move",x:p.x,y:p.y,topView:true}); };
