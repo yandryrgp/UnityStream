@@ -764,3 +764,59 @@
   place-items:center!important;
   margin-left:8px!important;
 }
+
+/* Vista múltiple del Dashboard: el acceso para ampliar permanece fijo en cada mosaico. */
+body.viewer-multi-grid .bottom{
+  left:auto!important;
+  right:8px!important;
+  bottom:8px!important;
+  width:auto!important;
+  max-width:none!important;
+  justify-content:flex-end!important;
+  align-items:flex-end!important;
+  pointer-events:none!important;
+}
+body.viewer-multi-grid .bottom .stats{
+  display:none!important;
+}
+body.viewer-multi-grid .bottom .actions{
+  display:flex!important;
+  position:relative!important;
+  left:auto!important;
+  right:auto!important;
+  bottom:auto!important;
+  width:auto!important;
+  max-width:none!important;
+  margin:0!important;
+  padding:0!important;
+  flex:0 0 auto!important;
+  flex-wrap:nowrap!important;
+  justify-content:flex-end!important;
+  gap:0!important;
+  pointer-events:auto!important;
+}
+body.viewer-multi-grid .bottom .actions > :not(#fullscreenButton){
+  display:none!important;
+}
+body.viewer-multi-grid #fullscreenButton{
+  display:grid!important;
+  width:34px!important;
+  min-width:34px!important;
+  height:34px!important;
+  min-height:34px!important;
+  padding:0!important;
+  place-items:center!important;
+  border:1px solid rgba(111,170,235,.75)!important;
+  border-radius:9px!important;
+  background:rgba(8,20,36,.9)!important;
+  box-shadow:0 3px 12px rgba(0,0,0,.45)!important;
+  color:#e9f3ff!important;
+}
+body.viewer-multi-grid #fullscreenButton:hover{
+  background:#174d89!important;
+  border-color:#75b5ff!important;
+}
+body.viewer-multi-grid #fullscreenButton .action-icon{
+  width:17px!important;
+  height:17px!important;
+}
