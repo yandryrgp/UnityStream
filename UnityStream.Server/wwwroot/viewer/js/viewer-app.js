@@ -764,6 +764,16 @@
         if (!publisherId) return;
         send({ type: "set_quality", targetId: publisherId, quality: qualitySelect.value });
     });
+    const sendRemoteCommand = commandName => {
+        if (!publisherId) { report("No hay un emisor conectado para recibir comandos.", "waiting"); return; }
+        const commandId = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : ("cmd-" + Date.now() + "-" + Math.random().toString(16).slice(2));
+        send({ type: "command", targetId: publisherId, commandId, commandName });
+        report("Comando " + commandName + " enviado. Esperando respuesta…", "waiting");
+    };
+    document.getElementById("commandStatus").addEventListener("click", () => sendRemoteCommand("get_status"));
+    document.getElementById("commandPause").addEventListener("click", () => sendRemoteCommand("pause_stream"));
+    document.getElementById("commandResume").addEventListener("click", () => sendRemoteCommand("resume_stream"));
+    document.getElementById("commandReconnect").addEventListener("click", () => sendRemoteCommand("reconnect"));
     document.getElementById("statsButton").addEventListener("click", () => statsPanel.classList.toggle("visible"));
     // ── Controles adaptables y navegación en dispositivos móviles ───────
     const mobileControlsToggle=document.getElementById("mobileControlsToggle");
@@ -886,6 +896,15 @@
                 } else if (data.type === "quality_updated") {
                     if (data.quality) qualitySelect.value = data.quality;
                     report("Calidad de transmisión aplicada: " + (data.quality || qualitySelect.value) + ".", "connected");
+                } else if (data.type === "command_result") {
+                    const label = data.commandName || "comando";
+                    if (data.status === "executed") {
+                        let detail = data.result || "Comando ejecutado.";
+                        try { if (typeof detail === "string" && detail.startsWith("{")) detail = JSON.stringify(JSON.parse(detail), null, 2); } catch { }
+                        report("Comando " + label + " completado: " + detail, "connected");
+                    } else {
+                        report("Error en " + label + ": " + (data.error || "No se pudo ejecutar el comando."), "error");
+                    }
                 } else if (data.type === "viewer_rejected") {
                     qualitySelect.disabled = true; cameraSelect.disabled = true; publisherId = null; closePeer(); report(data.message || "El emisor no admite más espectadores.", "error");
                 } else if (data.type === "viewer_error") {
