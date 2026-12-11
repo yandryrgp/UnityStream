@@ -8,6 +8,7 @@
     const pendingAuxiliaryTracks=new Map();
     let topViewTrackMid=-1,previewTrackMid=-1;
     let topViewVisible = false;
+    let editorReturnMapMode = "compact";
     let previewAvailable = false;
     let previewVisible = false;
     const message = document.getElementById("message"), video = document.getElementById("remoteVideo"), topViewVideo = document.getElementById("topViewVideo"), previewVideo = document.getElementById("previewVideo"), previewPanel = document.getElementById("objectPerspectivePreview"), previewStatus = document.getElementById("previewStatus"), topViewPanel = document.getElementById("topViewPanel"), playButton = document.getElementById("playButton");
@@ -718,15 +719,17 @@
     };
     const activateEditorWorkspace = () => {
         if(!viewerCanEdit||!editorReady||!topViewAvailable||!topViewVideo.srcObject)return;
-        if(!document.body.classList.contains("viewer-editor-active"))
+        if(!document.body.classList.contains("viewer-editor-active")) {
+            editorReturnMapMode = document.body.classList.contains("viewer-map-active") || (topViewVisible && topViewPanel.classList.contains("expanded") && !document.body.classList.contains("viewer-map-compact")) ? "expanded" : "compact";
             sendEditor({type:"topView.zoom.save"});
+        }
         sendEditor({type:"topView.workspace",enabled:true});
         topViewVisible=true;
         topViewPanel.classList.add("visible","expanded");
         topViewPanel.classList.remove("pan-mode");
         topViewView.panMode=false;
         document.body.classList.add("viewer-editor-active");
-        document.body.classList.remove("viewer-map-active");
+        document.body.classList.remove("viewer-map-active","viewer-map-compact");
         document.getElementById("topViewPanButton").classList.remove("active");
         const navTopView=document.getElementById("navTopView");
         navTopView.classList.remove("active");navTopView.setAttribute("aria-pressed","false");
@@ -742,7 +745,7 @@
     // Navegación lateral: contraer/expandir y sincronizar accesibilidad.
     // El colapso del menú se gestiona una sola vez desde viewer/index.html.
     document.getElementById("navTransmission").addEventListener("click",()=>{closeEditorWorkspace();sendEditor({type:"topView.workspace",enabled:false});topViewVisible=false;topViewPanel.classList.remove("visible","expanded","pan-mode");topViewView.panMode=false;document.body.classList.remove("viewer-map-active","viewer-editor-active","viewer-map-compact");document.getElementById("navTopView").classList.remove("active");document.getElementById("navTopView").setAttribute("aria-pressed","false");setTopViewReceiving(false);setMainVideoReceiving(true);});
-    document.getElementById("navTopView").addEventListener("click",()=>{if(document.body.classList.contains("viewer-map-compact"))activateMapWorkspace();else activateMapCompactWorkspace();});
+    document.getElementById("navTopView").addEventListener("click",()=>{if(document.body.classList.contains("viewer-editor-active")){if(editorReturnMapMode==="expanded")activateMapWorkspace();else activateMapCompactWorkspace();}else if(document.body.classList.contains("viewer-map-compact"))activateMapWorkspace();else activateMapCompactWorkspace();});
     document.getElementById("navEditor").addEventListener("click",()=>{document.body.classList.remove("mobile-controls-open");mobileControlsToggle.setAttribute("aria-expanded","false");mobileControlsToggle.querySelector("span").textContent="Controles";activateEditorWorkspace();});
     document.getElementById("editorToggle").addEventListener("click", () => setEditorPanelVisible(!editorPanel.classList.contains("visible")));
     const editorCollapseButton = document.getElementById("editorClose");
@@ -771,7 +774,7 @@
     window.addEventListener("keydown",e=>{
         if(e.target instanceof HTMLElement&&(e.target.isContentEditable||["INPUT","TEXTAREA","SELECT"].includes(e.target.tagName)))return;
         if(e.key==="F7"){e.preventDefault();if(viewerCanEdit&&editorReady)setEditorPanelVisible(!editorPanel.classList.contains("visible"));return;}
-        if(e.key==="F8"){e.preventDefault();if(document.body.classList.contains("viewer-map-active"))document.getElementById("navTransmission").click();else activateMapWorkspace();return;}
+        if(e.key==="F8"){e.preventDefault();if(document.body.classList.contains("viewer-map-active"))document.getElementById("navTransmission").click();else if(document.body.classList.contains("viewer-editor-active")){if(editorReturnMapMode==="expanded")activateMapWorkspace();else activateMapCompactWorkspace();}else activateMapWorkspace();return;}
         if (e.key === "Escape") {
             if (selectedPrefabId || selectedObjectScreen || previewVisible) {
                 e.preventDefault();
