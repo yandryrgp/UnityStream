@@ -5,7 +5,8 @@
  if(!toggle||!panel)return;
  const deviceId=new URLSearchParams(location.search).get("deviceId");
  const list=$("commandsList"),historyBox=$("commandsHistory"),state=$("commandsConnectionState");
- let socket=null,publisherId=null,catalog=[],history=[],connecting=false;
+ let publisherId=null,catalog=[],history=[];
+ const channel=()=>window.UnityStreamViewerChannel;
  const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const setState=(value,online=false)=>{state.textContent=value;state.style.color=online?"#7de2b3":"#91a5bc"};
  const renderHistory=()=>{
@@ -39,44 +40,42 @@
   }
  };
  const execute=(command,inputs,button)=>{
-  if(!socket||socket.readyState!==WebSocket.OPEN||!publisherId){setState("Emisor no conectado");return}
+  if(!channel()?.isOpen()||!publisherId){setState("Canal del visor desconectado");return}
   const missing=inputs.find(input=>input.required&&!input.value.trim());if(missing){missing.focus();return}
   const values=inputs.map(input=>input.value);
   while(values.length&&values[values.length-1].trim()===""&&!inputs[values.length-1].required)values.pop();
   const id=crypto.randomUUID?crypto.randomUUID():"cmd-"+Date.now()+"-"+Math.random().toString(16).slice(2);
   const item={id,name:command.name,status:"pending",detail:"Esperando respuesta de Unity…"};history.unshift(item);renderHistory();
-  try{socket.send(JSON.stringify({type:"command",targetId:publisherId,commandId:id,commandName:command.name,commandArguments:JSON.stringify({values})}));button.disabled=true;setTimeout(()=>{button.disabled=!publisherId},450)}
+  try{channel().send({type:"command",targetId:publisherId,commandId:id,commandName:command.name,commandArguments:JSON.stringify({values})});button.disabled=true;setTimeout(()=>{button.disabled=!publisherId},450)}
   catch(error){item.status="error";item.detail=error.message;renderHistory()}
  };
- const connect=()=>{
-  if(!deviceId){setState("Falta el identificador del dispositivo");return}
-  if(socket&&(socket.readyState===WebSocket.OPEN||socket.readyState===WebSocket.CONNECTING))return;
-  connecting=true;setState("Conectando con Unity…");
-  const scheme=location.protocol==="https:"?"wss:":"ws:";
-  socket=new WebSocket(scheme+"//"+location.host+"/ws/signaling?role=controller&deviceId="+encodeURIComponent(deviceId));
-  socket.onopen=()=>{connecting=false;setState("Canal de control conectado",true)};
-  socket.onclose=()=>{connecting=false;publisherId=null;catalog=[];renderCatalog();setState("Canal desconectado");};
-  socket.onerror=()=>setState("Error en el canal de comandos");
-  socket.onmessage=event=>{
-   let data;try{data=JSON.parse(event.data)}catch{return}
-   if(data.type==="publisher_connected"){publisherId=data.publisherId;setState("Unity conectado",true);renderCatalog()}
-   else if(data.type==="publisher_disconnected"){publisherId=null;catalog=[];renderCatalog();setState("Emisor desconectado")}
-   else if(data.type==="command_catalog"){try{const parsed=JSON.parse(data.commandCatalog||"{}");catalog=Array.isArray(parsed.commands)?parsed.commands:[];renderCatalog();setState(catalog.length?"Catálogo recibido":"Unity conectado · sin comandos",true)}catch{setState("Catálogo no válido")}}
-   else if(data.type==="command_result"){const item=history.find(entry=>entry.id===data.commandId);if(item){item.status=data.status==="executed"?"executed":"error";item.detail=item.status==="executed"?(data.result||"Ejecutado correctamente"):(data.error||"Error al ejecutar");renderHistory();renderCatalog()}}
-   else if(data.type==="error")setState(data.message||"Error de señalización");
-  };
+ const syncChannel=()=>{
+  const api=channel();
+  if(!api?.isOpen()){publisherId=null;catalog=[];renderCatalog();setState("Esperando señalización del visor…");return}
+  publisherId=api.getPublisherId()||null;
+  if(publisherId){setState("Unity conectado · canal compartido",true);channel().send({type:"refresh_command_catalog",targetId:publisherId})}
+  else setState("Esperando al emisor Unity…");
+  renderCatalog();
  };
+ window.addEventListener("unitystream:signaling-message",event=>{
+  const data=event.detail||{};
+  if(data.type==="publisher_connected"){publisherId=data.publisherId;setState("Unity conectado · canal compartido",true);renderCatalog();channel()?.send({type:"refresh_command_catalog",targetId:publisherId})}
+  else if(data.type==="publisher_disconnected"){publisherId=null;catalog=[];renderCatalog();setState("Emisor desconectado")}
+  else if(data.type==="command_catalog"){try{const parsed=JSON.parse(data.commandCatalog||"{}");catalog=Array.isArray(parsed.commands)?parsed.commands:[];renderCatalog();setState(catalog.length?"Catálogo recibido":"Unity conectado · sin comandos",true)}catch{setState("Catálogo no válido")}}
+  else if(data.type==="command_result"){const item=history.find(entry=>entry.id===data.commandId);if(item){item.status=data.status==="executed"?"executed":"error";item.detail=item.status==="executed"?(data.result||"Ejecutado correctamente"):(data.error||"Error al ejecutar");renderHistory();renderCatalog()}}
+  else if(data.type==="error")setState(data.message||"Error de señalización");
+ });
+ const connect=()=>syncChannel();
  const open=()=>{panel.hidden=false;toggle.setAttribute("aria-expanded","true");connect()};
  const close=()=>{panel.hidden=true;toggle.setAttribute("aria-expanded","false")};
  toggle.addEventListener("click",()=>panel.hidden?open():close());
  $("commandsClose").addEventListener("click",close);
  $("commandsRefresh").addEventListener("click",()=>{
-  if(socket&&socket.readyState===WebSocket.OPEN&&publisherId){
+  if(channel()?.isOpen()&&publisherId){
    catalog=[];renderCatalog();setState("Solicitando catálogo a Unity…");
-   socket.send(JSON.stringify({type:"refresh_command_catalog",targetId:publisherId}));
+   channel().send({type:"refresh_command_catalog",targetId:publisherId});
    return;
   }
-  if(socket&&(socket.readyState===WebSocket.OPEN||socket.readyState===WebSocket.CONNECTING))return;
   connect();
  });
  $("commandsClearHistory").addEventListener("click",()=>{history=[];renderHistory()});
@@ -87,4 +86,6 @@
  handle.addEventListener("pointermove",event=>{if(!drag)return;const parent=panel.offsetParent.getBoundingClientRect();const left=Math.max(0,Math.min(parent.width-panel.offsetWidth,event.clientX-parent.left-drag.x));const top=Math.max(0,Math.min(parent.height-panel.offsetHeight,event.clientY-parent.top-drag.y));panel.style.left=left+"px";panel.style.top=top+"px";panel.style.right="auto"});
  const endDrag=()=>{drag=null};handle.addEventListener("pointerup",endDrag);handle.addEventListener("pointercancel",endDrag);
  renderCatalog();renderHistory();
+ window.addEventListener("load",syncChannel,{once:true});
+ setTimeout(syncChannel,0);
 })();
