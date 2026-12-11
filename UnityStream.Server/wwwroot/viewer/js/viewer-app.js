@@ -13,7 +13,7 @@
     const message = document.getElementById("message"), video = document.getElementById("remoteVideo"), topViewVideo = document.getElementById("topViewVideo"), previewVideo = document.getElementById("previewVideo"), previewPanel = document.getElementById("objectPerspectivePreview"), previewStatus = document.getElementById("previewStatus"), topViewPanel = document.getElementById("topViewPanel"), playButton = document.getElementById("playButton");
     const connection = document.getElementById("connection"), connectionText = document.getElementById("connectionText");
     const statsPanel = document.getElementById("stats"), cameraSelect = document.getElementById("cameraSelect"), qualitySelect = document.getElementById("qualitySelect"), fullscreenButton = document.getElementById("fullscreenButton");
-    let socket = null, peer = null, publisherId = null, sceneControl = null, editorCheckTimer = null, editorReady = false, viewerCanEdit = false, pendingIce = [], statsTimer = null, lastStats = null, fitMode = "contain", lastNetworkReport = 0, lastNetworkLost = null, lastNetworkReceived = null, streamActive = true, receivedVideoTracks = 0;
+    let socket = null, peer = null, publisherId = null, sceneControl = null, editorCheckTimer = null, editorReady = false, viewerCanEdit = false, pendingIce = [], statsTimer = null, lastStats = null, fitMode = "contain", lastNetworkReport = 0, lastNetworkLost = null, lastNetworkReceived = null, streamActive = true, receivedVideoTracks = 0, parentClientCount = 1, parentFocused = false;
     // Grabación aislada: captura la salida del elemento de vídeo, no las pistas WebRTC.
     // Así MediaRecorder no clona, detiene, pausa ni sustituye la transmisión original.
     const recordToggle=document.getElementById("recordToggle"),
@@ -798,6 +798,22 @@
     document.getElementById("statsButton").addEventListener("click", () => statsPanel.classList.toggle("visible"));
     // ── Controles adaptables y navegación en dispositivos móviles ───────
     const mobileControlsToggle=document.getElementById("mobileControlsToggle");
+    const applyDashboardDisplayMode = () => {
+        const multiGrid = window.parent !== window && parentClientCount > 1 && !parentFocused;
+        document.body.classList.toggle("viewer-multi-grid", multiGrid);
+        if (multiGrid) {
+            document.body.classList.remove("mobile-controls-open");
+            mobileControlsToggle.setAttribute("aria-expanded", "false");
+            mobileControlsToggle.querySelector("span").textContent = "Controles";
+            setEditorPanelVisible(false);
+            if (topViewVisible) {
+                topViewVisible = false;
+                topViewPanel.classList.remove("visible", "expanded", "pan-mode");
+                setTopViewReceiving(false);
+                setMainVideoReceiving(true);
+            }
+        }
+    };
     mobileControlsToggle.addEventListener("click",()=>{const opened=document.body.classList.toggle("mobile-controls-open");mobileControlsToggle.setAttribute("aria-expanded",String(opened));mobileControlsToggle.querySelector("span").textContent=opened?"Cerrar":"Controles";});
     document.getElementById("navTransmission").addEventListener("click",()=>{document.body.classList.remove("mobile-controls-open");mobileControlsToggle.setAttribute("aria-expanded","false");mobileControlsToggle.querySelector("span").textContent="Controles";});
     document.getElementById("navEditor").addEventListener("click",()=>{document.body.classList.remove("mobile-controls-open");mobileControlsToggle.setAttribute("aria-expanded","false");mobileControlsToggle.querySelector("span").textContent="Controles";});
@@ -821,13 +837,14 @@
         }
         if (event.data?.type === "unitystream:client-count") {
             parentClientCount = Number(event.data.count);
+            applyDashboardDisplayMode();
             fullscreenButton.disabled = false;
             fullscreenButton.title = "Ampliar / restaurar";
         }
     });
     window.addEventListener("message", event => {
         if (window.parent === window || event.origin !== location.origin || event.source !== window.parent) return;
-        if (event.data?.type === "unitystream:focus-state") { fullscreenButton.title = event.data.focused ? "Restaurar" : "Ampliar"; fullscreenButton.setAttribute("aria-label", fullscreenButton.title); }
+        if (event.data?.type === "unitystream:focus-state") { parentFocused = event.data.focused === true; applyDashboardDisplayMode(); fullscreenButton.title = parentFocused ? "Restaurar" : "Ampliar"; fullscreenButton.setAttribute("aria-label", fullscreenButton.title); }
         if (event.data?.type === "unitystream:client-info") {
             document.getElementById("clientInfo").textContent = event.data.name || "UNITYSTREAM · CLIENTE";
         }
