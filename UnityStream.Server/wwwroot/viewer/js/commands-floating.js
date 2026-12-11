@@ -46,20 +46,24 @@
   while(values.length&&values[values.length-1].trim()===""&&!inputs[values.length-1].required)values.pop();
   const id=crypto.randomUUID?crypto.randomUUID():"cmd-"+Date.now()+"-"+Math.random().toString(16).slice(2);
   const item={id,name:command.name,status:"pending",detail:"Esperando respuesta de Unity…"};history.unshift(item);renderHistory();
-  try{channel().send({type:"command",targetId:publisherId,commandId:id,commandName:command.name,commandArguments:JSON.stringify({values})});button.disabled=true;setTimeout(()=>{button.disabled=!publisherId},450)}
-  catch(error){item.status="error";item.detail=error.message;renderHistory()}
+  try{
+   if(!channel().send({type:"command",targetId:publisherId,commandId:id,commandName:command.name,commandArguments:JSON.stringify({values})})){
+    item.status="error";item.detail="No se pudo enviar: señalización desconectada.";renderHistory();return;
+   }
+   button.disabled=true;setTimeout(()=>{button.disabled=!publisherId},450)
+  }catch(error){item.status="error";item.detail=error.message;renderHistory()}
  };
  const syncChannel=()=>{
   const api=channel();
   if(!api?.isOpen()){publisherId=null;catalog=[];renderCatalog();setState("Esperando señalización del visor…");return}
   publisherId=api.getPublisherId()||null;
-  if(publisherId){setState("Unity conectado · canal compartido",true);channel().send({type:"refresh_command_catalog",targetId:publisherId})}
+  if(publisherId)setState("Unity conectado · canal compartido",true);
   else setState("Esperando al emisor Unity…");
   renderCatalog();
  };
  window.addEventListener("unitystream:signaling-message",event=>{
   const data=event.detail||{};
-  if(data.type==="publisher_connected"){publisherId=data.publisherId;setState("Unity conectado · canal compartido",true);renderCatalog();channel()?.send({type:"refresh_command_catalog",targetId:publisherId})}
+  if(data.type==="publisher_connected"){publisherId=data.publisherId||null;setState("Unity conectado · canal compartido",true);renderCatalog()}
   else if(data.type==="publisher_disconnected"){publisherId=null;catalog=[];renderCatalog();setState("Emisor desconectado")}
   else if(data.type==="command_catalog"){try{const parsed=JSON.parse(data.commandCatalog||"{}");catalog=Array.isArray(parsed.commands)?parsed.commands:[];renderCatalog();setState(catalog.length?"Catálogo recibido":"Unity conectado · sin comandos",true)}catch{setState("Catálogo no válido")}}
   else if(data.type==="command_result"){const item=history.find(entry=>entry.id===data.commandId);if(item){item.status=data.status==="executed"?"executed":"error";item.detail=item.status==="executed"?(data.result||"Ejecutado correctamente"):(data.error||"Error al ejecutar");renderHistory();renderCatalog()}}
@@ -73,7 +77,11 @@
  $("commandsRefresh").addEventListener("click",()=>{
   if(channel()?.isOpen()&&publisherId){
    catalog=[];renderCatalog();setState("Solicitando catálogo a Unity…");
-   channel().send({type:"refresh_command_catalog",targetId:publisherId});
+   if(!channel().send({type:"refresh_command_catalog",targetId:publisherId})){
+    setState("No se pudo enviar la solicitud. Comprueba la señalización.");
+    return;
+   }
+   setState("Solicitud enviada a Unity…");
    return;
   }
   connect();
