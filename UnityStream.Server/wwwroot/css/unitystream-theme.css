@@ -655,3 +655,21 @@ body:has(#grid){
 }
 body:has(#grid)>header{grid-column:1!important;grid-row:1!important;min-width:0!important}
 body:has(#grid)>main{grid-column:1!important;grid-row:2!important;min-width:0!important;min-height:0!important}
+
+
+/* FIX: al contraer el menú del visor, ocultar etiquetas también en escritorio.
+   La regla de layout expandido usa un selector más específico y las reactivaba. */
+@media (min-width:761px){
+  body.viewer-nav-collapsed:has(> #viewerNavigation) > #viewerNavigation .viewer-nav-label,
+  body.viewer-nav-collapsed:has(> #viewerNavigation) > #viewerNavigation .viewer-nav-collapse-label{
+    display:none!important;
+    visibility:hidden!important;
+    width:0!important;
+    max-width:0!important;
+    overflow:hidden!important;
+  }
+  body.viewer-nav-collapsed:has(> #viewerNavigation) > #viewerNavigation .viewer-nav-item{
+    justify-content:center!important;
+    gap:0!important;
+  }
+}
