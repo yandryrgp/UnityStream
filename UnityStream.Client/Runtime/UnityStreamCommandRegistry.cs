@@ -42,6 +42,7 @@ namespace UnityStream.Client
             var entries = new List<Entry>();
             var usedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var behaviours = UnityEngine.Object.FindObjectsOfType<MonoBehaviour>(true);
+            Debug.Log("[UnityStream][COMMANDS] Explorando " + behaviours.Length + " componentes MonoBehaviour de la escena.");
             foreach (var behaviour in behaviours)
             {
                 if (behaviour == null) continue;
@@ -70,8 +71,10 @@ namespace UnityStream.Client
                     }
 
                     entries.Add(new Entry { Target = behaviour, Method = method, Attribute = attribute, Parameters = parameters });
+                    Debug.Log("[UnityStream][COMMANDS] Registrado: " + name + " -> " + behaviour.gameObject.name + "/" + behaviour.GetType().Name + "." + method.Name);
                 }
             }
+            Debug.Log("[UnityStream][COMMANDS] Descubrimiento finalizado. Comandos disponibles: " + entries.Count + ".");
             return entries;
         }
 
