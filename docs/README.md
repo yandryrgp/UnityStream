@@ -11,6 +11,7 @@ Este directorio contiene la documentación técnica y operativa del repositorio 
 | [Páginas web](web-pages.md) | Diferencias entre Dashboard, Perfil y Visor; rutas y recursos estáticos. |
 | [Guía del visor](viewer-guide.md) | Uso de la transmisión, multicámara, grabación, reproducción y editor remoto. |
 | [Auditoría del estado](audit-status.md) | Hallazgos, límites conocidos y validaciones pendientes. |
+| [Línea base estable](stable-baseline.md) | Alcance del punto de referencia estable, archivos incluidos y validaciones realizadas o pendientes. |
 
 ## Alcance
 

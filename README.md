@@ -100,7 +100,9 @@ El servidor no recibe ni retransmite el contenido multimedia.
 
 ## Estado y limitaciones
 
-La solución contiene componentes funcionales, pero no todas las combinaciones de Unity, dispositivos, navegadores y redes han sido validadas en esta rama. Consulta [auditoría y estado](docs/audit-status.md) antes de distribuir.
+El repositorio conserva un punto de referencia estable en la rama `stable`, con la documentación y las mejoras de organización descritas en [línea base estable](docs/stable-baseline.md). El desarrollo continúa en ramas de trabajo; los cambios posteriores no forman parte de esa referencia hasta que se validen y se promuevan explícitamente.
+
+La solución contiene componentes funcionales, pero no todas las combinaciones de Unity, dispositivos, navegadores y redes han sido validadas. Consulta [auditoría y estado](docs/audit-status.md) antes de distribuir.
 
 **Seguridad:** la configuración actual está pensada para una LAN privada de confianza. Antes de exponer el servicio a redes no confiables se requiere autenticación, autorización, HTTPS/WSS, configuración ICE/STUN/TURN y controles de acceso adecuados.
 
