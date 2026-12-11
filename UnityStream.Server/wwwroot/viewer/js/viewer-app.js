@@ -434,11 +434,12 @@
         setDisplay(document.getElementById("navEditor"),isAdministrator);
         setDisplay(document.getElementById("mobileControlsToggle"),isAdministrator);
         setDisplay(document.getElementById("topViewPanel"),isAdministrator);
-        if(!isAdministrator){const commands=document.getElementById("commandsPanel"),recordings=document.getElementById("recordingPanel");if(commands)commands.hidden=true;if(recordings)recordings.hidden=true;}
+        if(!isAdministrator){const commands=document.getElementById("commandsPanel"),recordings=document.getElementById("recordingPanel");if(commands){commands.hidden=true;commands.style.setProperty("display","none","important");}if(recordings){recordings.hidden=true;recordings.style.setProperty("display","none","important");}}
         const actionBar=document.getElementById("mobileActions");
         if(actionBar){[...actionBar.children].forEach(element=>{const keep=["fitButton","fullscreenButton"].includes(element.id);setDisplay(element,isAdministrator||keep);if(!isAdministrator&&!keep)element.disabled=true;});}
     };
     const setViewerPermissions = canEdit => { viewerCanEdit=!!canEdit; applyRoleVisibility(viewerCanEdit); const navEditor=document.getElementById("navEditor"),navTopView=document.getElementById("navTopView"); navEditor.hidden=!viewerCanEdit;navEditor.disabled=!viewerCanEdit||!editorReady;navTopView.hidden=!viewerCanEdit;if(!viewerCanEdit){if(editorReady)sendEditor({type:"editor.view",topView:false});if(publisherId)send({type:"preview_pause",targetId:publisherId});editorPanel.classList.remove("visible");navEditor.classList.remove("active");navEditor.setAttribute("aria-pressed","false");setEditorEnabled(false);previewAvailable=false;previewVisible=false;previewPanel.classList.remove("visible");previewVideo.srcObject=null;}};
+    setViewerPermissions(false);
     const setEditorStatus = (text, state = "") => { if (!editorStatus) return; editorStatus.textContent = text; editorStatus.className = "scene-editor-status" + (state ? " " + state : ""); };
     const renderCreatedObjects = items => {
         createdObjectsList.replaceChildren();
