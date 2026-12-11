@@ -191,7 +191,27 @@ public sealed class SignalingBroker
 
             if (target is null)
             {
-                await SendAsync(sender, new { type = "error", message = "Invalid signaling target or message direction." }, cancellationToken);
+                var registeredPublisher = _publishers.TryGetValue(sender.DeviceId, out var currentPublisher)
+                    ? currentPublisher.Id
+                    : "(ninguno)";
+                Console.WriteLine(
+                    "[UnityStream][SIGNALING][REJECTED] " +
+                    "role=" + sender.Role +
+                    " type=" + type +
+                    " senderId=" + sender.Id +
+                    " deviceId=" + sender.DeviceId +
+                    " targetId=" + targetId +
+                    " registeredPublisherId=" + registeredPublisher +
+                    " socketState=" + sender.Socket.State);
+
+                await SendAsync(sender, new
+                {
+                    type = "error",
+                    message = "Invalid signaling target or message direction.",
+                    rejectedType = type,
+                    rejectedTargetId = targetId,
+                    registeredPublisherId = registeredPublisher
+                }, cancellationToken);
                 continue;
             }
 
