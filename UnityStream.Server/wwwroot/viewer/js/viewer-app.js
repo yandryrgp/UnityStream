@@ -624,18 +624,7 @@
         document.getElementById("navEditor").setAttribute("aria-pressed","false");
     };
     // Navegación lateral: contraer/expandir y sincronizar accesibilidad.
-    const viewerNavCollapse=document.getElementById("viewerNavCollapse");
-    if(viewerNavCollapse){
-        viewerNavCollapse.addEventListener("click",()=>{
-            const collapsed=document.body.classList.toggle("viewer-nav-collapsed");
-            viewerNavCollapse.setAttribute("aria-expanded",String(!collapsed));
-            viewerNavCollapse.setAttribute("aria-label",collapsed?"Expandir menú":"Contraer menú");
-            const collapseIcon=viewerNavCollapse.querySelector(".viewer-nav-collapse-icon");
-            if(collapseIcon)collapseIcon.textContent=collapsed?"›":"‹";
-            const collapseLabel=viewerNavCollapse.querySelector(".viewer-nav-collapse-label");
-            if(collapseLabel)collapseLabel.textContent=collapsed?"Expandir menú":"Contraer menú";
-        });
-    }
+    // El colapso del menú se gestiona una sola vez desde viewer/index.html.
     document.getElementById("navTransmission").addEventListener("click",()=>{if(topViewVisible){topViewVisible=false;topViewPanel.classList.remove("visible","expanded","pan-mode");document.getElementById("navTopView").classList.remove("active");document.getElementById("navTopView").setAttribute("aria-pressed","false");setTopViewReceiving(false);}document.getElementById("navEditor").classList.remove("active");document.getElementById("navEditor").setAttribute("aria-pressed","false");setMainVideoReceiving(true);setEditorPanelVisible(false);});
     document.getElementById("navTopView").addEventListener("click",toggleTopView);
     document.getElementById("navEditor").addEventListener("click",()=>{if(!viewerCanEdit||!topViewAvailable||!topViewVideo.srcObject)return;document.body.classList.remove("mobile-controls-open");mobileControlsToggle.setAttribute("aria-expanded","false");mobileControlsToggle.querySelector("span").textContent="Controles";if(!topViewVisible){topViewVisible=true;topViewPanel.classList.add("visible","expanded");}else{topViewPanel.classList.add("visible","expanded");}document.getElementById("topViewFullscreen").textContent="⤢";const navTopView=document.getElementById("navTopView");navTopView.classList.add("active");navTopView.setAttribute("aria-pressed","true");document.getElementById("navEditor").classList.add("active");document.getElementById("navEditor").setAttribute("aria-pressed","true");setMainVideoReceiving(false);setTopViewReceiving(true);setEditorPanelVisible(true);setEditorMode("place");setPreviewReceiving(!!selectedObjectScreen);});
