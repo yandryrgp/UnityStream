@@ -704,3 +704,63 @@
 .viewer-scene-touch-controls .touch-pad [data-axis="y"][data-value="-1"] { grid-column:2!important; grid-row:2!important; }
 .viewer-scene-touch-controls .touch-pad [data-axis="z"][data-value="1"]  { grid-column:3!important; grid-row:1!important; }
 .viewer-scene-touch-controls .touch-pad [data-axis="z"][data-value="-1"] { grid-column:3!important; grid-row:2!important; }
+
+/* Editor de escena contraído: conservar únicamente la barra del título y el botón de expandir. */
+#sceneEditor.collapsed{
+  display:flex!important;
+  flex-direction:column!important;
+  justify-content:flex-start!important;
+  align-items:stretch!important;
+  box-sizing:border-box!important;
+  width:min(280px,calc(100% - 20px))!important;
+  min-height:48px!important;
+  height:48px!important;
+  max-height:48px!important;
+  padding:6px 10px!important;
+  gap:0!important;
+  overflow:hidden!important;
+}
+#sceneEditor.collapsed > :not(.editor-heading){
+  display:none!important;
+  visibility:hidden!important;
+  pointer-events:none!important;
+}
+#sceneEditor.collapsed .editor-heading{
+  display:flex!important;
+  flex:0 0 100%!important;
+  width:100%!important;
+  min-height:34px!important;
+  height:34px!important;
+  margin:0!important;
+  padding:0!important;
+  border:0!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+}
+#sceneEditor.collapsed .editor-title-group{
+  display:flex!important;
+  flex-direction:row!important;
+  align-items:center!important;
+  gap:0!important;
+  min-width:0!important;
+}
+#sceneEditor.collapsed .editor-kicker,
+#sceneEditor.collapsed .editor-ready{
+  display:none!important;
+}
+#sceneEditor.collapsed .editor-heading h3{
+  display:block!important;
+  margin:0!important;
+  font-size:12px!important;
+  line-height:1.2!important;
+}
+#sceneEditor.collapsed .editor-close{
+  display:grid!important;
+  flex:0 0 28px!important;
+  width:28px!important;
+  height:28px!important;
+  min-height:28px!important;
+  padding:0!important;
+  place-items:center!important;
+  margin-left:8px!important;
+}
