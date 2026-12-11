@@ -713,6 +713,10 @@ namespace UnityStream.Client
                     }
                     break;
 
+                case "command":
+                    HandleRemoteCommand(message);
+                    break;
+
                 case "network_quality":
                     if (!string.IsNullOrWhiteSpace(message.from) && _peers.TryGetValue(message.from, out var networkPeer))
                     {
@@ -1675,6 +1679,85 @@ namespace UnityStream.Client
         private bool IsCurrentPeer(string viewerId, PeerSession session) =>
             _peers.TryGetValue(viewerId, out var current) && ReferenceEquals(current, session);
 
+        private void HandleRemoteCommand(SignalMessage message)
+        {
+            if (string.IsNullOrWhiteSpace(message.from) || string.IsNullOrWhiteSpace(message.commandId))
+                return;
+
+            var hasViewer = _peers.TryGetValue(message.from, out var viewer);
+            var status = "executed";
+            var result = "Comando ejecutado.";
+            var error = string.Empty;
+
+            switch ((message.commandName ?? string.Empty).Trim().ToLowerInvariant())
+            {
+                case "get_status":
+                    result = "{\"deviceId\":\"" + _deviceId +
+                        "\",\"connectionState\":\"" + ConnectionState +
+                        "\",\"connectedViewers\":" + _peers.Count +
+                        ",\"activeCameras\":" + _cameraCaptures.Count + "}";
+                    break;
+
+                case "pause_stream":
+                    if (!hasViewer) { status = "error"; error = "El espectador ya no está conectado."; }
+                    else PauseViewerStream(viewer);
+                    break;
+
+                case "resume_stream":
+                    if (!hasViewer) { status = "error"; error = "El espectador ya no está conectado."; }
+                    else ResumeViewerStream(viewer);
+                    break;
+
+                case "select_camera":
+                    if (!hasViewer || string.IsNullOrWhiteSpace(message.cameraId))
+                    { status = "error"; error = "Es necesario indicar una cámara y mantener el visor conectado."; }
+                    else SelectCameraForViewer(viewer, message.cameraId);
+                    break;
+
+                case "set_quality":
+                    if (!hasViewer || !Enum.TryParse(message.quality, true, out StreamingProfile requestedQuality))
+                    { status = "error"; error = "Perfil de calidad no válido o visor desconectado."; }
+                    else
+                    {
+                        viewer.Quality = requestedQuality;
+                        ApplyStreamingProfile(viewer.Sender, viewer.ViewerId, requestedQuality);
+                    }
+                    break;
+
+                case "reconnect":
+                    SendCommandResult(message, "executed", "Se ha solicitado la reconexión del emisor.", string.Empty);
+                    StartCoroutine(ReconnectAfterCommand());
+                    return;
+
+                default:
+                    status = "error";
+                    error = "Comando no reconocido: " + (message.commandName ?? "(vacío)");
+                    break;
+            }
+
+            SendCommandResult(message, status, result, error);
+        }
+
+        private void SendCommandResult(SignalMessage request, string status, string result, string error)
+        {
+            SendSignal(new SignalMessage
+            {
+                type = "command_result",
+                targetId = request.from,
+                commandId = request.commandId,
+                commandName = request.commandName,
+                status = status,
+                result = result,
+                error = error
+            });
+        }
+
+        private IEnumerator ReconnectAfterCommand()
+        {
+            yield return new WaitForSecondsRealtime(0.5f);
+            Reconnect();
+        }
+
         // ── Procesamiento SDP/ICE y cierre de conexiones entre pares ────────────
         private IEnumerator ApplyAnswer(PeerSession session, string sdp)
         {
@@ -1965,6 +2048,11 @@ namespace UnityStream.Client
             public string message;
             public string cameraId;
             public string quality;
+            public string commandId;
+            public string commandName;
+            public string status;
+            public string result;
+            public string error;
             public bool canEdit;
             public float rttMs;
             public float lossPercent;
