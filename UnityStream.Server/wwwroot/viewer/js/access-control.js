@@ -121,7 +121,7 @@
     authButton.type = "button";
     authButton.textContent = "Iniciar sesión";
     authButton.title = "Autenticar cuenta de Streaming Unity";
-    document.querySelector(".topbar")?.appendChild(authButton);
+    document.body.appendChild(authButton);
 
     let resolveReady;
     const ready = new Promise(resolve => { resolveReady = resolve; });
@@ -129,7 +129,6 @@
     let authCompleted = false;
 
     const completeAuthentication = async () => {
-        if (!deviceId) throw new Error("Falta el identificador del dispositivo.");
         const status = await api("/api/auth/bootstrap/status");
         if (status.required) await bootstrap();
         let me;
@@ -139,14 +138,16 @@
             await login();
             me = await api("/api/auth/me");
         }
-        let session;
-        try { session = await api("/api/sessions/by-device/" + encodeURIComponent(deviceId)); }
-        catch (error) {
-            if (error.status !== 404) throw error;
-            await createSession();
-            session = await api("/api/sessions/by-device/" + encodeURIComponent(deviceId));
+        if (deviceId) {
+            let session;
+            try { session = await api("/api/sessions/by-device/" + encodeURIComponent(deviceId)); }
+            catch (error) {
+                if (error.status !== 404) throw error;
+                await createSession();
+                session = await api("/api/sessions/by-device/" + encodeURIComponent(deviceId));
+            }
+            await finish();
         }
-        await finish();
         authCompleted = true;
         authButton.textContent = me.displayName || me.username || "Mi cuenta";
         authButton.title = "Sesión autenticada";
@@ -181,15 +182,16 @@
     // Si no hay autenticación, la vista normal permanece abierta hasta pulsar el botón.
     (async () => {
         try {
-            if (!deviceId) return;
             const status = await api("/api/auth/bootstrap/status");
             if (status.required) return;
             const me = await api("/api/auth/me");
-            const session = await api("/api/sessions/by-device/" + encodeURIComponent(deviceId));
-            const access = await api("/api/sessions/by-device/" + encodeURIComponent(deviceId) + "/access");
-            if (!access.canViewStream) return;
+            if (deviceId) {
+                const session = await api("/api/sessions/by-device/" + encodeURIComponent(deviceId));
+                const access = await api("/api/sessions/by-device/" + encodeURIComponent(deviceId) + "/access");
+                if (!access.canViewStream) return;
+                if (access.isOwner) installAdmin(session.sessionId);
+            }
             gate.hidden = true;
-            if (access.isOwner) installAdmin(session.sessionId);
             authCompleted = true;
             authButton.textContent = me.displayName || me.username || "Mi cuenta";
             authButton.title = "Sesión autenticada";
