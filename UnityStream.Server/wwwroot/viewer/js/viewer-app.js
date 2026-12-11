@@ -293,24 +293,26 @@
     });
     // ── Gestos, zoom y desplazamiento del panel de vista en planta ────────
     const topViewViewport=document.getElementById("topViewViewport"),topViewToolbar=document.getElementById("topViewToolbar"),topViewView={panMode:false,drag:null,panelDrag:null};
-    const sendTopViewZoom=factor=>{if(viewerCanEdit&&topViewVisible&&topViewPanel.classList.contains("expanded")&&sceneControl?.readyState==="open")sendEditor({type:"topView.zoom",value:factor});};
+    const isTopViewWorkspace=()=>document.body.classList.contains("viewer-map-active")||document.body.classList.contains("viewer-editor-active");
+    const sendTopViewZoom=factor=>{if(topViewVisible&&topViewPanel.classList.contains("expanded")&&sceneControl?.readyState==="open")sendEditor({type:"topView.zoom",value:factor});};
     document.getElementById("topViewZoomIn").addEventListener("click",()=>sendTopViewZoom(1/1.2));
     document.getElementById("topViewZoomOut").addEventListener("click",()=>sendTopViewZoom(1.2));
-    document.getElementById("topViewZoomReset").addEventListener("click",()=>{if(viewerCanEdit&&topViewVisible&&topViewPanel.classList.contains("expanded")&&sceneControl?.readyState==="open")sendEditor({type:"topView.reset"});});
-    document.getElementById("topViewPanButton").addEventListener("click",()=>{if(!topViewVisible||!topViewPanel.classList.contains("expanded"))return;topViewView.panMode=!topViewView.panMode;topViewPanel.classList.toggle("pan-mode",topViewView.panMode);document.getElementById("topViewPanButton").classList.toggle("active",topViewView.panMode);});
-    document.getElementById("topViewFullscreen").addEventListener("click",()=>{const expanded=topViewPanel.classList.toggle("expanded");document.getElementById("topViewFullscreen").textContent=expanded?"⤢":"⛶";setMainVideoReceiving(!(expanded&&topViewVisible));if(expanded&&topViewVisible)setEditorPanelVisible(true);else setEditorPanelVisible(false);});
+    document.getElementById("topViewZoomReset").addEventListener("click",()=>{if(topViewVisible&&topViewPanel.classList.contains("expanded")&&sceneControl?.readyState==="open")sendEditor({type:"topView.reset"});});
+    document.getElementById("topViewPanButton").addEventListener("click",()=>{if(!topViewVisible||!topViewPanel.classList.contains("expanded"))return;topViewView.panMode=!topViewView.panMode;topViewPanel.classList.toggle("pan-mode",topViewView.panMode||document.body.classList.contains("viewer-map-active"));document.getElementById("topViewPanButton").classList.toggle("active",topViewView.panMode);});
+    document.getElementById("topViewFullscreen").addEventListener("click",()=>{if(topViewVisible)activateMapWorkspace();});
     topViewToolbar.addEventListener("pointerdown",e=>{if(e.target.closest("button")||topViewPanel.classList.contains("expanded"))return;const r=topViewPanel.getBoundingClientRect();topViewView.panelDrag={x:e.clientX,y:e.clientY,left:r.left,top:r.top};topViewToolbar.setPointerCapture(e.pointerId);});
     topViewToolbar.addEventListener("pointermove",e=>{if(!topViewView.panelDrag)return;const d=topViewView.panelDrag,left=Math.max(0,Math.min(innerWidth-topViewPanel.offsetWidth,d.left+e.clientX-d.x)),top=Math.max(0,Math.min(innerHeight-topViewPanel.offsetHeight,d.top+e.clientY-d.y));topViewPanel.style.left=left+"px";topViewPanel.style.top=top+"px";topViewPanel.style.right="auto";topViewPanel.style.bottom="auto";});
     const stopTopPanelDrag=()=>topViewView.panelDrag=null;topViewToolbar.addEventListener("pointerup",stopTopPanelDrag);topViewToolbar.addEventListener("pointercancel",stopTopPanelDrag);
-    topViewViewport.addEventListener("wheel",e=>{if(!viewerCanEdit||!topViewVisible||!topViewPanel.classList.contains("expanded"))return;e.preventDefault();sendTopViewZoom(e.deltaY<0?1/1.12:1.12);},{passive:false});
+    topViewViewport.addEventListener("wheel",e=>{if(!topViewVisible||!topViewPanel.classList.contains("expanded"))return;e.preventDefault();sendTopViewZoom(e.deltaY<0?1/1.12:1.12);},{passive:false});
     const topViewPointers=new Map();
     let topViewGesture=null, suppressTouchClickUntil=0;
     const getTopViewGesture=(a,b)=>{const dx=b.x-a.x,dy=b.y-a.y;return{distance:Math.max(1,Math.hypot(dx,dy)),midX:(a.x+b.x)/2,midY:(a.y+b.y)/2};};
     topViewViewport.addEventListener("pointerdown",e=>{
         // Los botones flotantes de acciones no deben iniciar un gesto sobre la escena.
         if(e.target.closest("button, .object-actions, .viewer-scene-touch-controls"))return;
-        if(!viewerCanEdit||!topViewVisible||!topViewPanel.classList.contains("expanded")||sceneControl?.readyState!=="open")return;
-        if(e.pointerType==="touch"||topViewView.panMode){
+        if(!topViewVisible||!topViewPanel.classList.contains("expanded")||sceneControl?.readyState!=="open")return;
+        const mapOnly=document.body.classList.contains("viewer-map-active");
+        if(e.pointerType==="touch"||topViewView.panMode||mapOnly){
             if(topViewView.panMode)e.preventDefault();
             topViewPointers.set(e.pointerId,{x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,pointerType:e.pointerType});
             try{topViewViewport.setPointerCapture(e.pointerId);}catch{}
@@ -319,7 +321,7 @@
                 const points=[...topViewPointers.values()],g=getTopViewGesture(points[0],points[1]);
                 topViewGesture={distance:g.distance,midX:g.midX,midY:g.midY};
                 topViewView.drag=null;
-            }else if(topViewPointers.size===1&&topViewView.panMode){
+            }else if(topViewPointers.size===1&&(topViewView.panMode||mapOnly)){
                 const r=topViewViewport.getBoundingClientRect();
                 topViewView.drag={x:e.clientX,y:e.clientY,width:r.width,height:r.height};
             }
@@ -341,7 +343,7 @@
             topViewGesture={distance:g.distance,midX:g.midX,midY:g.midY};
             return;
         }
-        if(topViewView.panMode&&topViewView.drag){
+        if((topViewView.panMode||document.body.classList.contains("viewer-map-active"))&&topViewView.drag){
             const d=topViewView.drag,rect=topViewViewport.getBoundingClientRect(),dx=(e.clientX-d.x)/rect.width,dy=(e.clientY-d.y)/rect.height;
             d.x=e.clientX;d.y=e.clientY;
             if(Math.abs(dx)+Math.abs(dy)>.0001)sendEditor({type:"topView.pan",x:dx,y:dy});
@@ -430,15 +432,15 @@
         adminOnlyIds.forEach(id=>{const element=document.getElementById(id);if(element){setDisplay(element,isAdministrator);if(!isAdministrator)element.disabled=true;else if(!["qualitySelect","cameraSelect","editorToggle"].includes(id))element.disabled=false;}});
         ["qualitySelect","cameraSelect"].forEach(id=>{const element=document.getElementById(id);if(element)setDisplay(element.parentElement,isAdministrator);});
         setDisplay(document.getElementById("stats"),isAdministrator);
-        setDisplay(document.getElementById("navTopView"),isAdministrator);
+        setDisplay(document.getElementById("navTopView"),true);
         setDisplay(document.getElementById("navEditor"),isAdministrator);
         setDisplay(document.getElementById("mobileControlsToggle"),isAdministrator);
-        setDisplay(document.getElementById("topViewPanel"),isAdministrator);
+        setDisplay(document.getElementById("topViewPanel"),true);
         const commands=document.getElementById("commandsPanel"),recordings=document.getElementById("recordingPanel");if(commands){setDisplay(commands,isAdministrator);if(!isAdministrator)commands.hidden=true;}if(recordings){setDisplay(recordings,isAdministrator);if(!isAdministrator)recordings.hidden=true;}
         const actionBar=document.getElementById("mobileActions");
         if(actionBar){[...actionBar.children].forEach(element=>{const keep=["fitButton","fullscreenButton"].includes(element.id);setDisplay(element,isAdministrator||keep);if(!isAdministrator&&!keep)element.disabled=true;});}
     };
-    const setViewerPermissions = canEdit => { viewerCanEdit=!!canEdit; applyRoleVisibility(viewerCanEdit); const navEditor=document.getElementById("navEditor"),navTopView=document.getElementById("navTopView"); navEditor.hidden=!viewerCanEdit;navEditor.disabled=!viewerCanEdit||!editorReady;navTopView.hidden=!viewerCanEdit;if(!viewerCanEdit){editorPanel.classList.remove("visible");navEditor.classList.remove("active");navEditor.setAttribute("aria-pressed","false");setEditorEnabled(false);previewAvailable=false;previewVisible=false;previewPanel.classList.remove("visible");previewVideo.srcObject=null;}};
+    const setViewerPermissions = canEdit => { viewerCanEdit=!!canEdit; applyRoleVisibility(viewerCanEdit); const navEditor=document.getElementById("navEditor"),navTopView=document.getElementById("navTopView"); navEditor.hidden=!viewerCanEdit;navEditor.disabled=!viewerCanEdit||!editorReady;navTopView.hidden=false;if(!viewerCanEdit){editorPanel.classList.remove("visible");document.body.classList.remove("viewer-editor-active");navEditor.classList.remove("active");navEditor.setAttribute("aria-pressed","false");setEditorEnabled(false);previewAvailable=false;previewVisible=false;previewPanel.classList.remove("visible");previewVideo.srcObject=null;}};
     applyRoleVisibility(false);
     const setEditorStatus = (text, state = "") => { if (!editorStatus) return; editorStatus.textContent = text; editorStatus.className = "scene-editor-status" + (state ? " " + state : ""); };
     const renderCreatedObjects = items => {
@@ -584,7 +586,7 @@
     prefabToggle.addEventListener("click", () => { const collapsed = editorLibrary.classList.toggle("collapsed"); prefabToggle.setAttribute("aria-expanded", String(!collapsed)); });
     const hideEditorOverlays = () => { transformGizmo.hidden = true; selectionHighlight.hidden = true; };
     const setEditorPanelVisible = open => {
-        const visible = !!open && viewerCanEdit && editorReady && topViewVisible && topViewPanel.classList.contains("expanded");
+        const visible = !!open && viewerCanEdit && editorReady && topViewVisible && topViewPanel.classList.contains("expanded") && document.body.classList.contains("viewer-editor-active");
         editorPanel.classList.toggle("visible", visible);
         if (editorReady) {
             sendEditor({ type: "editor.view", topView: visible });
@@ -643,33 +645,69 @@
         if(shouldShow&&streamActive)previewVideo.play().catch(()=>{});
         else previewVideo.pause();
     };
-    const toggleTopView = () => {
-        if(!topViewAvailable||!topViewVideo.srcObject)return;
-        if(!topViewVisible){
-            topViewVisible=true;
-            topViewPanel.classList.add("visible","expanded");
-        }else if(!topViewPanel.classList.contains("expanded")){
-            topViewPanel.classList.add("visible","expanded");
-        }else{
-            topViewVisible=false;
-            topViewPanel.classList.remove("visible","expanded","pan-mode");
-            topViewView.panMode=false;
-            document.getElementById("topViewPanButton").classList.remove("active");
-        }
-        document.getElementById("topViewFullscreen").textContent=topViewPanel.classList.contains("expanded")?"⤢":"⛶";
-        const navTopView=document.getElementById("navTopView");navTopView.classList.toggle("active",topViewVisible);navTopView.setAttribute("aria-pressed",String(topViewVisible));
-        setMainVideoReceiving(!(topViewVisible&&topViewPanel.classList.contains("expanded")));
-        setTopViewReceiving(topViewVisible);
+    const closeEditorWorkspace = () => {
         setEditorPanelVisible(false);
-        if (!viewerCanEdit) setEditorEnabled(false);
-        document.getElementById("navEditor").classList.remove("active");
-        document.getElementById("navEditor").setAttribute("aria-pressed","false");
+        editorPanel.classList.remove("collapsed","visible");
+        document.querySelector(".editor-library")?.classList.remove("collapsed");
+        const touchControls=document.getElementById("sceneTouchControls");
+        if(touchControls)touchControls.open=false;
+        document.getElementById("touchMoveGroup").hidden=true;
+        document.getElementById("touchRotateGroup").hidden=true;
+        previewPanel.classList.remove("visible");
+        setPreviewReceiving(false);
+        hideEditorOverlays();
+        selectedObjectScreen=null;
+        updateTouchControlsVisibility();
+        const closeButton=document.getElementById("editorClose");
+        closeButton.textContent="−";
+        closeButton.setAttribute("aria-expanded","true");
+        closeButton.setAttribute("aria-label","Contraer editor");
+        const navEditor=document.getElementById("navEditor");
+        navEditor.classList.remove("active");
+        navEditor.setAttribute("aria-pressed","false");
+    };
+    const activateMapWorkspace = () => {
+        if(!topViewAvailable||!topViewVideo.srcObject)return;
+        closeEditorWorkspace();
+        topViewVisible=true;
+        topViewPanel.classList.add("visible","expanded","pan-mode");
+        topViewView.panMode=false;
+        document.getElementById("topViewPanButton").classList.remove("active");
+        document.body.classList.add("viewer-map-active");
+        document.body.classList.remove("viewer-editor-active");
+        const navTopView=document.getElementById("navTopView");
+        navTopView.classList.add("active");navTopView.setAttribute("aria-pressed","true");
+        setMainVideoReceiving(false);
+        setTopViewReceiving(true);
+        sendEditor({type:"topView.follow",enabled:false});
+        const navEditor=document.getElementById("navEditor");
+        navEditor.classList.remove("active");navEditor.setAttribute("aria-pressed","false");
+    };
+    const activateEditorWorkspace = () => {
+        if(!viewerCanEdit||!editorReady||!topViewAvailable||!topViewVideo.srcObject)return;
+        topViewVisible=true;
+        topViewPanel.classList.add("visible","expanded");
+        topViewPanel.classList.remove("pan-mode");
+        topViewView.panMode=false;
+        document.body.classList.add("viewer-editor-active");
+        document.body.classList.remove("viewer-map-active");
+        document.getElementById("topViewPanButton").classList.remove("active");
+        const navTopView=document.getElementById("navTopView");
+        navTopView.classList.remove("active");navTopView.setAttribute("aria-pressed","false");
+        const navEditor=document.getElementById("navEditor");
+        navEditor.classList.add("active");navEditor.setAttribute("aria-pressed","true");
+        setMainVideoReceiving(false);
+        setTopViewReceiving(true);
+        setEditorPanelVisible(true);
+        setEditorMode("place");
+        setPreviewReceiving(!!selectedObjectScreen);
+        sendEditor({type:"topView.follow",enabled:false});
     };
     // Navegación lateral: contraer/expandir y sincronizar accesibilidad.
     // El colapso del menú se gestiona una sola vez desde viewer/index.html.
-    document.getElementById("navTransmission").addEventListener("click",()=>{if(topViewVisible){topViewVisible=false;topViewPanel.classList.remove("visible","expanded","pan-mode");document.getElementById("navTopView").classList.remove("active");document.getElementById("navTopView").setAttribute("aria-pressed","false");setTopViewReceiving(false);}document.getElementById("navEditor").classList.remove("active");document.getElementById("navEditor").setAttribute("aria-pressed","false");setMainVideoReceiving(true);setEditorPanelVisible(false);});
-    document.getElementById("navTopView").addEventListener("click",toggleTopView);
-    document.getElementById("navEditor").addEventListener("click",()=>{if(!viewerCanEdit||!topViewAvailable||!topViewVideo.srcObject)return;document.body.classList.remove("mobile-controls-open");mobileControlsToggle.setAttribute("aria-expanded","false");mobileControlsToggle.querySelector("span").textContent="Controles";if(!topViewVisible){topViewVisible=true;topViewPanel.classList.add("visible","expanded");}else{topViewPanel.classList.add("visible","expanded");}document.getElementById("topViewFullscreen").textContent="⤢";const navTopView=document.getElementById("navTopView");navTopView.classList.add("active");navTopView.setAttribute("aria-pressed","true");document.getElementById("navEditor").classList.add("active");document.getElementById("navEditor").setAttribute("aria-pressed","true");setMainVideoReceiving(false);setTopViewReceiving(true);setEditorPanelVisible(true);setEditorMode("place");setPreviewReceiving(!!selectedObjectScreen);});
+    document.getElementById("navTransmission").addEventListener("click",()=>{closeEditorWorkspace();topViewVisible=false;topViewPanel.classList.remove("visible","expanded","pan-mode");topViewView.panMode=false;document.body.classList.remove("viewer-map-active","viewer-editor-active");document.getElementById("navTopView").classList.remove("active");document.getElementById("navTopView").setAttribute("aria-pressed","false");setTopViewReceiving(false);setMainVideoReceiving(true);});
+    document.getElementById("navTopView").addEventListener("click",activateMapWorkspace);
+    document.getElementById("navEditor").addEventListener("click",()=>{document.body.classList.remove("mobile-controls-open");mobileControlsToggle.setAttribute("aria-expanded","false");mobileControlsToggle.querySelector("span").textContent="Controles";activateEditorWorkspace();});
     document.getElementById("editorToggle").addEventListener("click", () => setEditorPanelVisible(!editorPanel.classList.contains("visible")));
     const editorCollapseButton = document.getElementById("editorClose");
     editorCollapseButton.textContent = "−";
