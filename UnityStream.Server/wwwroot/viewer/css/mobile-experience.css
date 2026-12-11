@@ -970,10 +970,10 @@ body.viewer-editor-active #sceneEditor.visible{
   display:block!important;
 }
 body.viewer-map-active #topViewVideo{
-  cursor:grab!important;
+  cursor:default!important;
 }
-body.viewer-map-active #topViewPanel.pan-mode #topViewVideo{
-  cursor:grab!important;
+body.viewer-map-active #topViewPanButton{
+  display:none!important;
 }
 body.viewer-editor-active #topViewPanel{
   border:0!important;
