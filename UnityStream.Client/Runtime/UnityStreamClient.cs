@@ -77,9 +77,7 @@ namespace UnityStream.Client
         [Header("01 · SERVER CONNECTION")]
         [Tooltip("Base URL del UnityStream.Server. Usa la IP LAN si el servidor está en otro equipo.")]
         [SerializeField] private string serverBaseUrl = "http://localhost:5080";
-        [Tooltip("Clave privada del emisor. Debe coincidir con Security:PublisherKey del servidor.")]
-        [SerializeField] private string publisherKey = "";
-        [Tooltip("Nombre opcional que aparecerá en las consolas WPF y Windows Forms.")]
+[Tooltip("Nombre opcional que aparecerá en las consolas WPF y Windows Forms.")]
         [SerializeField] private string deviceNameOverride = "";
         [Tooltip("Intervalo para renovar la presencia del dispositivo. El servidor lo marca Offline después de 15 segundos.")]
         [SerializeField, Min(3f)] private float heartbeatIntervalSeconds = 5f;
@@ -442,16 +440,7 @@ namespace UnityStream.Client
                 _connectionLoopRunning = false;
                 yield break;
             }
-
-            if (string.IsNullOrWhiteSpace(publisherKey))
-            {
-                Debug.LogError("[UnityStream] Falta configurar Publisher Key. Copia la clave Security:PublisherKey del servidor al campo Publisher Key de este componente.");
-                SetConnectionState(UnityStreamConnectionState.Error);
-                _connectionLoopRunning = false;
-                yield break;
-            }
-
-            var delay = Mathf.Max(1f, reconnectInitialDelaySeconds);
+var delay = Mathf.Max(1f, reconnectInitialDelaySeconds);
             var hadConnected = false;
             var builder = new UriBuilder(serverUri)
             {
@@ -475,7 +464,6 @@ namespace UnityStream.Client
                     request.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(JsonUtility.ToJson(register)));
                     request.downloadHandler = new DownloadHandlerBuffer();
                     request.SetRequestHeader("Content-Type", "application/json");
-                    request.SetRequestHeader("X-UnityStream-Publisher-Key", publisherKey.Trim());
                     request.timeout = 8;
                     yield return request.SendWebRequest();
                     if (request.result != UnityWebRequest.Result.Success)
@@ -496,7 +484,6 @@ namespace UnityStream.Client
                 }
 
                 var socket = new ClientWebSocket();
-                socket.Options.SetRequestHeader("X-UnityStream-Publisher-Key", publisherKey.Trim());
                 var connectTask = socket.ConnectAsync(builder.Uri, _cancellation.Token);
                 while (!connectTask.IsCompleted && !_cancellation.IsCancellationRequested) yield return null;
 
@@ -554,7 +541,6 @@ namespace UnityStream.Client
                     serverBaseUrl + "/api/devices/" + Uri.EscapeDataString(_deviceId) + "/heartbeat", "POST"))
                 {
                     request.downloadHandler = new DownloadHandlerBuffer();
-                    request.SetRequestHeader("X-UnityStream-Publisher-Key", publisherKey.Trim());
                     request.timeout = 5;
                     yield return request.SendWebRequest();
 
