@@ -77,6 +77,8 @@ namespace UnityStream.Client
         [Header("01 · SERVER CONNECTION")]
         [Tooltip("Base URL del UnityStream.Server. Usa la IP LAN si el servidor está en otro equipo.")]
         [SerializeField] private string serverBaseUrl = "http://localhost:5080";
+        [Tooltip("Clave privada del emisor. Debe coincidir con Security:PublisherKey del servidor.")]
+        [SerializeField] private string publisherKey = "";
         [Tooltip("Nombre opcional que aparecerá en las consolas WPF y Windows Forms.")]
         [SerializeField] private string deviceNameOverride = "";
         [Tooltip("Intervalo para renovar la presencia del dispositivo. El servidor lo marca Offline después de 15 segundos.")]
@@ -484,7 +486,14 @@ namespace UnityStream.Client
                     StartCoroutine(HeartbeatLoop());
                 }
 
+                if (string.IsNullOrWhiteSpace(publisherKey))
+                {
+                    Debug.LogError("[UnityStream] Falta configurar Publisher Key. Copia la clave Security:PublisherKey del servidor al campo Publisher Key de este componente.");
+                    yield break;
+                }
+
                 var socket = new ClientWebSocket();
+                socket.Options.SetRequestHeader("X-UnityStream-Publisher-Key", publisherKey.Trim());
                 var connectTask = socket.ConnectAsync(builder.Uri, _cancellation.Token);
                 while (!connectTask.IsCompleted && !_cancellation.IsCancellationRequested) yield return null;
 
