@@ -18,7 +18,7 @@ La aplicación no implementa un transporte multimedia propio. Cada vista WebView
 - Acceso de red al servidor UnityStream.
 - Servidor y emisores accesibles mediante HTTP y WebRTC/ICE.
 
-El proyecto declara \`net8.0-windows\`, \`UseWindowsForms=true\` y el paquete \`Microsoft.Web.WebView2 1.0.4370.26\`.
+El proyecto declara `net8.0-windows`, `UseWindowsForms=true` y el paquete `Microsoft.Web.WebView2 1.0.4370.26`.
 
 ## 3. Pantalla principal
 
@@ -26,7 +26,7 @@ La ventana **Centro de supervisión** permite:
 
 1. Introducir la URL base del servidor.
 2. Pulsar **Conectar**.
-3. Consultar el inventario de dispositivos mediante \`GET /api/devices/\`.
+3. Consultar el inventario de dispositivos mediante `GET /api/devices/`.
 4. Actualizar el listado manualmente.
 5. Ver el total de emisores, emisores Online y Offline.
 6. Seleccionar una o varias filas.
@@ -75,9 +75,9 @@ Los navegadores WebView2 se inicializan de forma asíncrona. Al cerrar la ventan
 
 | Archivo | Responsabilidad |
 |---|---|
-| \`Program.cs\` | Punto de entrada de Windows Forms. |
-| \`MainForm.cs\` | Conexión HTTP, inventario y apertura de visores. |
-| \`ViewerForm.cs\` | Visor individual WebView2. |
-| \`MultiStreamForm.cs\` | Cuadrícula multistream y apertura de vistas ampliadas. |
-| \`DeviceInfo.cs\` | Modelo local de datos del dispositivo. |
-| \`UnityStream.WinForms.csproj\` | Configuración de compilación y dependencias. |
+| `Program.cs` | Punto de entrada de Windows Forms. |
+| `MainForm.cs` | Conexión HTTP, inventario y apertura de visores. |
+| `ViewerForm.cs` | Visor individual WebView2. |
+| `MultiStreamForm.cs` | Cuadrícula multistream y apertura de vistas ampliadas. |
+| `DeviceInfo.cs` | Modelo local de datos del dispositivo. |
+| `UnityStream.WinForms.csproj` | Configuración de compilación y dependencias. |
