@@ -299,7 +299,7 @@
     document.getElementById("topViewZoomOut").addEventListener("click",()=>sendTopViewZoom(1.2));
     document.getElementById("topViewZoomReset").addEventListener("click",()=>{if(topViewVisible&&topViewPanel.classList.contains("expanded")&&sceneControl?.readyState==="open")sendEditor({type:"topView.reset"});});
     document.getElementById("topViewPanButton").addEventListener("click",()=>{if(document.body.classList.contains("viewer-map-active")||!topViewVisible||!topViewPanel.classList.contains("expanded"))return;topViewView.panMode=!topViewView.panMode;topViewPanel.classList.toggle("pan-mode",topViewView.panMode||document.body.classList.contains("viewer-map-active"));document.getElementById("topViewPanButton").classList.toggle("active",topViewView.panMode);});
-    document.getElementById("topViewFullscreen").addEventListener("click",()=>{if(topViewVisible)activateMapWorkspace();});
+    document.getElementById("topViewFullscreen").addEventListener("click",()=>{if(!topViewVisible)return;if(document.body.classList.contains("viewer-map-active"))activateMapCompactWorkspace();else activateMapWorkspace();});
     topViewToolbar.addEventListener("pointerdown",e=>{if(e.target.closest("button")||topViewPanel.classList.contains("expanded"))return;const r=topViewPanel.getBoundingClientRect();topViewView.panelDrag={x:e.clientX,y:e.clientY,left:r.left,top:r.top};topViewToolbar.setPointerCapture(e.pointerId);});
     topViewToolbar.addEventListener("pointermove",e=>{if(!topViewView.panelDrag)return;const d=topViewView.panelDrag,left=Math.max(0,Math.min(innerWidth-topViewPanel.offsetWidth,d.left+e.clientX-d.x)),top=Math.max(0,Math.min(innerHeight-topViewPanel.offsetHeight,d.top+e.clientY-d.y));topViewPanel.style.left=left+"px";topViewPanel.style.top=top+"px";topViewPanel.style.right="auto";topViewPanel.style.bottom="auto";});
     const stopTopPanelDrag=()=>topViewView.panelDrag=null;topViewToolbar.addEventListener("pointerup",stopTopPanelDrag);topViewToolbar.addEventListener("pointercancel",stopTopPanelDrag);
@@ -672,6 +672,28 @@
         navEditor.classList.remove("active");
         navEditor.setAttribute("aria-pressed","false");
     };
+    const activateMapCompactWorkspace = () => {
+        if(!topViewAvailable||!topViewVideo.srcObject)return;
+        closeEditorWorkspace();
+        sendEditor({type:"topView.workspace",enabled:true});
+        topViewVisible=true;
+        topViewPanel.classList.add("visible");
+        topViewPanel.classList.remove("expanded","pan-mode");
+        topViewView.panMode=false;
+        document.getElementById("topViewPanButton").classList.remove("active");
+        document.body.classList.remove("viewer-map-active","viewer-editor-active");
+        document.body.classList.add("viewer-map-compact");
+        const navTopView=document.getElementById("navTopView");
+        navTopView.classList.add("active");navTopView.setAttribute("aria-pressed","true");
+        document.getElementById("navTransmission").classList.add("active");
+        document.getElementById("navTransmission").setAttribute("aria-current","page");
+        navTopView.removeAttribute("aria-current");
+        setMainVideoReceiving(true);
+        setTopViewReceiving(true);
+        sendEditor({type:"topView.follow",enabled:true});
+        const navEditor=document.getElementById("navEditor");
+        navEditor.classList.remove("active");navEditor.setAttribute("aria-pressed","false");
+    };
     const activateMapWorkspace = () => {
         if(!topViewAvailable||!topViewVideo.srcObject)return;
         closeEditorWorkspace();
@@ -682,7 +704,7 @@
         topViewView.panMode=false;
         document.getElementById("topViewPanButton").classList.remove("active");
         document.body.classList.add("viewer-map-active");
-        document.body.classList.remove("viewer-editor-active");
+        document.body.classList.remove("viewer-editor-active","viewer-map-compact");
         const navTopView=document.getElementById("navTopView");
         navTopView.classList.add("active");navTopView.setAttribute("aria-pressed","true");
         setMainVideoReceiving(false);
@@ -716,8 +738,8 @@
     };
     // Navegación lateral: contraer/expandir y sincronizar accesibilidad.
     // El colapso del menú se gestiona una sola vez desde viewer/index.html.
-    document.getElementById("navTransmission").addEventListener("click",()=>{closeEditorWorkspace();sendEditor({type:"topView.workspace",enabled:false});topViewVisible=false;topViewPanel.classList.remove("visible","expanded","pan-mode");topViewView.panMode=false;document.body.classList.remove("viewer-map-active","viewer-editor-active");document.getElementById("navTopView").classList.remove("active");document.getElementById("navTopView").setAttribute("aria-pressed","false");setTopViewReceiving(false);setMainVideoReceiving(true);});
-    document.getElementById("navTopView").addEventListener("click",activateMapWorkspace);
+    document.getElementById("navTransmission").addEventListener("click",()=>{closeEditorWorkspace();sendEditor({type:"topView.workspace",enabled:false});topViewVisible=false;topViewPanel.classList.remove("visible","expanded","pan-mode");topViewView.panMode=false;document.body.classList.remove("viewer-map-active","viewer-editor-active","viewer-map-compact");document.getElementById("navTopView").classList.remove("active");document.getElementById("navTopView").setAttribute("aria-pressed","false");setTopViewReceiving(false);setMainVideoReceiving(true);});
+    document.getElementById("navTopView").addEventListener("click",()=>{if(document.body.classList.contains("viewer-map-compact"))activateMapWorkspace();else activateMapCompactWorkspace();});
     document.getElementById("navEditor").addEventListener("click",()=>{document.body.classList.remove("mobile-controls-open");mobileControlsToggle.setAttribute("aria-expanded","false");mobileControlsToggle.querySelector("span").textContent="Controles";activateEditorWorkspace();});
     document.getElementById("editorToggle").addEventListener("click", () => setEditorPanelVisible(!editorPanel.classList.contains("visible")));
     const editorCollapseButton = document.getElementById("editorClose");
