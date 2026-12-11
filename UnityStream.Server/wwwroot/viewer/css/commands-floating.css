@@ -144,3 +144,17 @@
 .commands-history-item{padding:5px 7px}
 @media(max-width:760px){.commands-float-panel{top:50px;right:8px;width:min(540px,calc(100% - 16px));max-height:64vh}.commands-table{min-width:0}.commands-table th:nth-child(1){width:35%}.commands-table th:nth-child(2){width:45%}.commands-table th:nth-child(3){width:20%}}
 @media(max-width:420px){.commands-float-panel{top:44px;right:6px;width:calc(100% - 12px);max-height:60vh}.commands-table td{padding:6px 5px}.commands-table th{padding:8px 5px}.commands-table-expand{padding:0 5px}}
+
+/* Configuración de parámetros en ventana modal. */
+.commands-config-overlay{position:fixed;inset:0;z-index:120;display:grid;place-items:center;padding:18px;background:#000a;backdrop-filter:blur(5px)}
+.commands-config-overlay[hidden]{display:none!important}
+.commands-config-dialog{width:min(440px,100%);max-height:min(78vh,620px);overflow:auto;border:1px solid #59432f;border-radius:15px;background:#141a22;box-shadow:0 25px 90px #000d;color:#edf2f8}
+.commands-config-header{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 15px;border-bottom:1px solid #343b47;background:#1b2028}
+.commands-config-header strong{font-size:13px;overflow-wrap:anywhere}
+.commands-config-close{width:30px;height:30px;border:1px solid #4a4037;border-radius:8px;background:#29231e;color:#f2a15b;font-size:20px}
+.commands-config-dialog .commands-table-parameters{padding:15px}
+.commands-config-dialog .commands-table-parameters>strong{display:none}
+.commands-config-dialog .commands-float-fields{grid-template-columns:1fr}
+.commands-config-dialog .commands-table-actions{padding-top:5px}
+.commands-table-expand{min-height:26px;padding:0 7px;border:1px solid #6a482e;border-radius:7px;background:#2b2018;color:#ffc18a;font-size:9px;font-weight:700}
+@media(max-width:480px){.commands-config-overlay{padding:10px}.commands-config-dialog{max-height:84vh}}
