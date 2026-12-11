@@ -94,7 +94,7 @@ Iniciar o detener la grabación no debe detener la reproducción en vivo ni soli
 La grabación actual captura las pistas multimedia del vídeo principal, sin incorporar la interfaz del editor.
 
 
-## 6. Editor de escena y vistas auxiliares
+## 5. Editor de escena y vistas auxiliares
 
 Cuando el servidor concede permiso de edición, el visor habilita el editor remoto y las vistas auxiliares negociadas por WebRTC.
 
@@ -106,7 +106,7 @@ Cuando el servidor concede permiso de edición, el visor habilita el editor remo
 
 El detalle de configuración, permisos, comandos y limitaciones está en [remote-scene-editor.md](remote-scene-editor.md).
 
-## 7. Diseño adaptativo
+## 5. Diseño adaptativo
 
 El visor incluye una hoja de estilos principal y una hoja de estilos de experiencia móvil.
 
@@ -121,13 +121,13 @@ La interfaz contempla:
 
 La orientación horizontal es una disposición recomendada para aprovechar el área de vídeo, pero el CSS también contempla orientación vertical.
 
-## 8. PWA y funcionamiento sin conexión
+## 5. PWA y funcionamiento sin conexión
 
 El servidor publica un manifiesto web en `/manifest.webmanifest` y el dashboard lo referencia. El árbol de la rama auditada no contiene un service worker.
 
 Por tanto, existe configuración de manifiesto y diseño adaptable, pero no debe afirmarse que la aplicación ofrece caché offline o funcionamiento completo sin conexión. La disponibilidad de instalación depende también del navegador y del contexto seguro utilizado.
 
-## 9. Requisitos y limitaciones
+## 5. Requisitos y limitaciones
 
 - Navegador con soporte WebRTC.
 - Acceso HTTP/WebSocket al servidor y conectividad UDP/ICE entre emisor y espectador.
