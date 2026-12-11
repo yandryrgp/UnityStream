@@ -1,6 +1,6 @@
 {
   "name": "com.yandryrgp.unitystream-client",
-  "version": "0.12.0",
+  "version": "3.0.0",
   "displayName": "UnityStream Client",
   "description": "Cliente LAN Unity WebRTC con editor remoto de escena, vista en planta, cámara de perspectiva del objeto, cámaras aisladas, calidad adaptativa y pausa por espectador.",
   "unity": "6000.0",
