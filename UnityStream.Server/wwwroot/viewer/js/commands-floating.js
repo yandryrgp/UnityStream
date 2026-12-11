@@ -3,21 +3,16 @@
  const $=id=>document.getElementById(id);
  const toggle=$("commandsToggle"),panel=$("commandsPanel");
  if(!toggle||!panel)return;
- const list=$("commandsList"),historyBox=$("commandsHistory"),state=$("commandsConnectionState");
+ const list=$("commandsList"),state=$("commandsConnectionState");
  const search=$("commandsSearch");
  const pageInfo=$("commandsPageInfo"),prev=$("commandsPrev"),next=$("commandsNext"),pageSize=$("commandsPageSize");
- let publisherId=null,catalog=[],history=[],page=0,expanded=new Set(),filtered=[];
+ let publisherId=null,catalog=[],page=0,filtered=[];
  const PAGE_DEFAULT=25;
  const channel=()=>window.UnityStreamViewerChannel;
  const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const setState=(value,online=false)=>{state.textContent=value;state.style.color=online?"#7de2b3":"#91a5bc"};
  const normalize=value=>String(value??"").toLocaleLowerCase("es");
  const commandKey=command=>String(command.name||"")+"::"+String(command.target||"");
- const renderHistory=()=>{
-  historyBox.replaceChildren();
-  if(!history.length){const p=document.createElement("p");p.className="commands-empty";p.textContent="Todavía no hay ejecuciones.";historyBox.append(p);return}
-  for(const item of history.slice(0,8)){const row=document.createElement("div");row.className="commands-history-item";const info=document.createElement("div");const strong=document.createElement("strong");strong.textContent=item.name;const small=document.createElement("small");small.textContent=item.detail;info.append(strong,small);const badge=document.createElement("span");badge.className="commands-history-state "+item.status;badge.textContent=item.status==="executed"?"Correcto":item.status==="error"?"Error":"Enviando";row.append(info,badge);historyBox.append(row)}
- };
  const buildFiltered=()=>{
   const query=normalize(search.value);
   filtered=catalog.map((command,index)=>({command,index})).filter(({command})=>{
@@ -29,7 +24,7 @@
   page=Math.min(page,maxPage);
  };
  const makeParameterForm=(command,index)=>{
-  const form=document.createElement("div");form.className="commands-table-parameters";
+  const form=document.createElement("form");form.className="commands-table-parameters";form.addEventListener("submit",event=>{event.preventDefault();const run=form.querySelector("[data-run]");if(run)execute(command,index,run)});
   const title=document.createElement("strong");title.textContent="Parámetros del comando";form.append(title);
   const fields=document.createElement("div");fields.className="commands-float-fields";
   for(const parameter of command.parameters||[]){
@@ -43,10 +38,21 @@
   }
   form.append(fields);
   const actions=document.createElement("div");actions.className="commands-table-actions";
-  const run=document.createElement("button");run.className="commands-float-run";run.type="button";run.textContent="Ejecutar comando";run.disabled=!publisherId;run.dataset.run=String(index);
+  const run=document.createElement("button");run.className="commands-float-run";run.type="submit";run.textContent="Ejecutar comando";run.disabled=!publisherId;run.dataset.run=String(index);
   actions.append(run);form.append(actions);
   return form;
  };
+
+ const configOverlay=document.createElement("div");configOverlay.className="commands-config-overlay";configOverlay.hidden=true;
+ const configDialog=document.createElement("section");configDialog.className="commands-config-dialog";configDialog.setAttribute("role","dialog");configDialog.setAttribute("aria-modal","true");configDialog.setAttribute("aria-labelledby","commandsConfigTitle");
+ const configHeader=document.createElement("header");configHeader.className="commands-config-header";
+ const configTitle=document.createElement("strong");configTitle.id="commandsConfigTitle";configTitle.textContent="Configurar comando";
+ const configClose=document.createElement("button");configClose.type="button";configClose.className="commands-config-close";configClose.textContent="×";configClose.setAttribute("aria-label","Cerrar");
+ configHeader.append(configTitle,configClose);configDialog.append(configHeader);configOverlay.append(configDialog);document.body.append(configOverlay);
+ const closeConfig=()=>{configOverlay.hidden=true;configDialog.querySelector(".commands-table-parameters")?.remove()};
+ const openConfig=(command,index)=>{configTitle.textContent=command.name||"Configurar comando";configDialog.querySelector(".commands-table-parameters")?.remove();configDialog.append(makeParameterForm(command,index));configOverlay.hidden=false;configDialog.querySelector("input,select")?.focus()};
+ configClose.addEventListener("click",closeConfig);configOverlay.addEventListener("click",event=>{if(event.target===configOverlay)closeConfig()});
+
  const renderCatalog=()=>{
   $("commandsCount").textContent=catalog.length.toLocaleString("es")+" comando"+(catalog.length===1?"":"s");
   buildFiltered();list.replaceChildren();
@@ -59,12 +65,12 @@
   thead.append(headRow);table.append(thead);
   const tbody=document.createElement("tbody");
   for(const {command,index} of filtered.slice(start,end)){
-   const key=commandKey(command),isExpanded=expanded.has(key),row=document.createElement("tr");row.className="commands-table-row";
+   const hasParameters=(command.parameters||[]).length>0,row=document.createElement("tr");row.className="commands-table-row";
 const nameCell=document.createElement("td");nameCell.className="commands-table-name";const nameText=document.createElement("strong");nameText.textContent=command.name||"Comando sin nombre";nameCell.append(nameText);
    const description=document.createElement("td");description.textContent=command.description||"Sin descripción";
-   const action=document.createElement("td");const expand=document.createElement("button");expand.type="button";expand.className="commands-table-expand";expand.dataset.expand=key;expand.textContent=isExpanded?"Cerrar":"Configurar";action.append(expand);
+   const action=document.createElement("td");const actionButton=document.createElement("button");actionButton.type="button";actionButton.className=hasParameters?"commands-table-expand":"commands-float-run";actionButton.dataset[hasParameters?"configure":"run"]=String(index);actionButton.textContent=hasParameters?"Configurar":"Ejecutar";actionButton.disabled=!publisherId;action.append(actionButton);
    row.append(nameCell,description,action);tbody.append(row);
-   if(isExpanded){const detailRow=document.createElement("tr");detailRow.className="commands-table-detail";const cell=document.createElement("td");cell.colSpan=3;cell.append(makeParameterForm(command,index));detailRow.append(cell);tbody.append(detailRow)}
+
   }
   table.append(tbody);list.append(table);
   pageInfo.textContent=(start+1).toLocaleString("es")+"–"+end.toLocaleString("es")+" de "+filtered.length.toLocaleString("es")+" comandos";
@@ -72,30 +78,29 @@ const nameCell=document.createElement("td");nameCell.className="commands-table-n
  };
  const execute=(command,index,button)=>{
   if(!channel()?.isOpen()||!publisherId){setState("Canal del visor desconectado");return}
-  const detail=button.closest(".commands-table-parameters");
+  const detail=button.closest(".commands-config-dialog")?.querySelector(".commands-table-parameters")||button.closest(".commands-table-parameters");
   const inputs=[...detail.querySelectorAll("[data-parameter]")];
   const missing=inputs.find(input=>input.required&&!input.value.trim());if(missing){missing.focus();return}
   const values=inputs.map(input=>input.value);
   while(values.length&&values[values.length-1].trim()===""&&!inputs[values.length-1].required)values.pop();
   const id=crypto.randomUUID?crypto.randomUUID():"cmd-"+Date.now()+"-"+Math.random().toString(16).slice(2);
-  const item={id,name:command.name,status:"pending",detail:"Esperando respuesta de Unity…"};history.unshift(item);renderHistory();
+
   try{
    if(!channel().send({type:"command",targetId:publisherId,commandId:id,commandName:command.name,commandArguments:JSON.stringify({values})})){
-    item.status="error";item.detail="No se pudo enviar: señalización desconectada.";renderHistory();return;
+    setState("No se pudo enviar: señalización desconectada.");return;
    }
-   button.disabled=true;button.textContent="Enviado";
-   setTimeout(()=>{if(button.isConnected){button.disabled=!publisherId;button.textContent="Ejecutar comando"}},700);
-  }catch(error){item.status="error";item.detail=error.message;renderHistory()}
+   button.disabled=true;button.textContent="Enviado";setState("Comando enviado a Unity",true);closeConfig();
+  }catch(error){setState("Error al enviar: "+error.message)}
  };
  list.addEventListener("click",event=>{
-  const expand=event.target.closest("[data-expand]");
-  if(expand){const key=expand.dataset.expand;expanded.has(key)?expanded.delete(key):expanded.add(key);renderCatalog();return}
+  const configure=event.target.closest("[data-configure]");
+  if(configure){const index=Number(configure.dataset.configure),command=catalog[index];if(command)openConfig(command,index);return}
   const run=event.target.closest("[data-run]");
   if(run){const index=Number(run.dataset.run),command=catalog[index];if(command)execute(command,index,run)}
  });
  const syncChannel=()=>{
   const api=channel();
-  if(!api?.isOpen()){publisherId=null;catalog=[];expanded.clear();renderCatalog();setState("Esperando señalización del visor…");return}
+  if(!api?.isOpen()){publisherId=null;catalog=[];renderCatalog();setState("Esperando señalización del visor…");return}
   publisherId=api.getPublisherId()||null;
   if(publisherId)setState("Unity conectado · canal compartido",true);else setState("Esperando al emisor Unity…");
   renderCatalog();
@@ -103,9 +108,9 @@ const nameCell=document.createElement("td");nameCell.className="commands-table-n
  window.addEventListener("unitystream:signaling-message",event=>{
   const data=event.detail||{};
   if(data.type==="publisher_connected"){publisherId=data.publisherId||null;setState("Unity conectado · canal compartido",true);renderCatalog()}
-  else if(data.type==="publisher_disconnected"){publisherId=null;catalog=[];expanded.clear();renderCatalog();setState("Emisor desconectado")}
-  else if(data.type==="command_catalog"){try{const parsed=JSON.parse(data.commandCatalog||"{}");catalog=Array.isArray(parsed.commands)?parsed.commands:[];expanded.clear();page=0;renderCatalog();setState(catalog.length?"Catálogo recibido":"Unity conectado · sin comandos",true)}catch{setState("Catálogo no válido")}}
-  else if(data.type==="command_result"){const item=history.find(entry=>entry.id===data.commandId);if(item){item.status=data.status==="executed"?"executed":"error";item.detail=item.status==="executed"?(data.result||"Ejecutado correctamente"):(data.error||"Error al ejecutar");renderHistory()}}
+  else if(data.type==="publisher_disconnected"){publisherId=null;catalog=[];renderCatalog();setState("Emisor desconectado")}
+  else if(data.type==="command_catalog"){try{const parsed=JSON.parse(data.commandCatalog||"{}");catalog=Array.isArray(parsed.commands)?parsed.commands:[];page=0;renderCatalog();setState(catalog.length?"Catálogo recibido":"Unity conectado · sin comandos",true)}catch{setState("Catálogo no válido")}}
+  else if(data.type==="command_result"){setState(data.status==="executed"?(data.result||"Comando ejecutado correctamente"):(data.error||"Error al ejecutar el comando"),data.status==="executed")}
   else if(data.type==="error")setState(data.message||"Error de señalización");
  });
  const connect=()=>syncChannel();
@@ -115,7 +120,7 @@ const nameCell=document.createElement("td");nameCell.className="commands-table-n
  $("commandsClose").addEventListener("click",close);
  $("commandsRefresh").addEventListener("click",()=>{
   if(channel()?.isOpen()&&publisherId){
-   catalog=[];expanded.clear();renderCatalog();setState("Solicitando catálogo a Unity…");
+   catalog=[];renderCatalog();setState("Solicitando catálogo a Unity…");
    if(!channel().send({type:"refresh_command_catalog",targetId:publisherId})){setState("No se pudo enviar la solicitud. Comprueba la señalización.");return}
    setState("Solicitud enviada a Unity…");return;
   }
@@ -125,11 +130,10 @@ const nameCell=document.createElement("td");nameCell.className="commands-table-n
  pageSize.addEventListener("change",()=>{page=0;renderCatalog()});
  prev.addEventListener("click",()=>{page=Math.max(0,page-1);renderCatalog()});
  next.addEventListener("click",()=>{page++;renderCatalog()});
- $("commandsClearHistory").addEventListener("click",()=>{history=[];renderHistory()});
- document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!panel.hidden)close()});
+ document.addEventListener("keydown",event=>{if(event.key==="Escape"){closeConfig();if(!panel.hidden)close()}});
  const handle=$("commandsDragHandle");let drag=null;
  handle.addEventListener("pointerdown",event=>{if(event.target.closest("button"))return;const rect=panel.getBoundingClientRect();drag={x:event.clientX-rect.left,y:event.clientY-rect.top};handle.setPointerCapture(event.pointerId)});
  handle.addEventListener("pointermove",event=>{if(!drag)return;const parent=panel.offsetParent.getBoundingClientRect();const left=Math.max(0,Math.min(parent.width-panel.offsetWidth,event.clientX-parent.left-drag.x));const top=Math.max(0,Math.min(parent.height-panel.offsetHeight,event.clientY-parent.top-drag.y));panel.style.left=left+"px";panel.style.top=top+"px";panel.style.right="auto"});
  const endDrag=()=>{drag=null};handle.addEventListener("pointerup",endDrag);handle.addEventListener("pointercancel",endDrag);
- renderCatalog();renderHistory();window.addEventListener("load",syncChannel,{once:true});setTimeout(syncChannel,0);
+ renderCatalog();window.addEventListener("load",syncChannel,{once:true});setTimeout(syncChannel,0);
 })();
