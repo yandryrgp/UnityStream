@@ -254,3 +254,4 @@
     })();
 
     window.UnityStreamAccess = { ready, authenticate };
+})();
