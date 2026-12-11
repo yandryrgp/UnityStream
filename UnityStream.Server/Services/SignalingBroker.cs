@@ -436,7 +436,7 @@ public sealed class SignalingBroker
                     if (_editorOwners.TryGetValue(session.DeviceId, out var ownerId) && ownerId == session.Id)
                     {
                         _editorOwners.Remove(session.DeviceId);
-                        promoted = GetViewers(session.DeviceId).OrderBy(viewer => viewer.ConnectedAt).FirstOrDefault();
+                        promoted = GetViewers(session.DeviceId).Where(viewer => viewer.IsAdministrator).OrderBy(viewer => viewer.ConnectedAt).FirstOrDefault();
                         if (promoted != null)
                         {
                             promoted.CanEdit = true;
