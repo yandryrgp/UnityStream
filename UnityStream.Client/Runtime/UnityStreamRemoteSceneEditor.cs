@@ -149,6 +149,7 @@ namespace UnityStream.Client
         [SerializeField, Range(5f, 30f)] private float overlayUpdatesPerSecond = 15f;
         private float _overlayUpdateElapsed;
 
+        // ── Runtime update and overlay synchronization ─────────────────────
         private void Update()
         {
             UpdatePerspectivePreviewCamera();
@@ -175,6 +176,7 @@ namespace UnityStream.Client
             }
         }
 
+        // ── Auxiliary camera creation and configuration ────────────────────
         private void Awake()
         {
             if (streamClient == null)
@@ -274,6 +276,7 @@ namespace UnityStream.Client
 
             _perspectivePreviewObjectId = selected.id;
         }
+        // ── Component lifecycle and viewer subscriptions ───────────────────
         private void Start()
         {
             if (streamClient == null)
@@ -305,6 +308,7 @@ namespace UnityStream.Client
             streamClient.ViewerDisconnected -= OnViewerDisconnected;
         }
 
+        // ── Viewer lifecycle and editor permissions ────────────────────────
         private void OnViewerConnected(string viewerId)
         {
             if (!string.IsNullOrWhiteSpace(viewerId))
@@ -318,6 +322,7 @@ namespace UnityStream.Client
             _activeTopViewByViewer.Remove(viewerId);
         }
 
+        // ── Allowed prefab catalog and thumbnail generation ────────────────
         private void RebuildPrefabCatalog()
         {
             _prefabs.Clear();
@@ -602,6 +607,7 @@ namespace UnityStream.Client
             }
         }
 
+        // ── Remote editor protocol and command dispatch ────────────────────
         private void OnControlMessage(string viewerId, string json)
         {
             if (!editorEnabled || string.IsNullOrWhiteSpace(json) || json.Length > 4096)
@@ -674,6 +680,7 @@ namespace UnityStream.Client
             }
         }
 
+        // ── Top-view navigation and camera interaction ─────────────────────
         private void ProjectSelectedObject(string viewerId, Command command)
         {
             _activeTopViewByViewer[viewerId] = command.topView;
@@ -761,6 +768,7 @@ namespace UnityStream.Client
                 target.id, target.prefabId, position);
         }
 
+        // ── Scene object inventory and editor responses ────────────────────
         private void SendCreatedObjects(string viewerId)
         {
             if (streamClient == null) return;
@@ -815,6 +823,7 @@ namespace UnityStream.Client
             return true;
         }
 
+        // ── Scene object placement and selection ──────────────────────────
         private void PlaceObject(string viewerId, Command command)
         {
             _activeTopViewByViewer[viewerId] = command.topView;
@@ -884,6 +893,7 @@ namespace UnityStream.Client
             SendResult(viewerId, "object.selected", true, "Objeto seleccionado.", found.id, found.prefabId, found.instance.transform.position);
         }
 
+        // ── Object transformation: move, translate and rotate ──────────────
         private void MoveSelectedObject(string viewerId, Command command)
         {
             if (string.IsNullOrWhiteSpace(command.axis))
@@ -1022,6 +1032,7 @@ namespace UnityStream.Client
                 selected.id, selected.prefabId, selected.instance.transform.position);
         }
 
+        // ── Projection helpers for browser-side object controls ────────────
         private Camera GetActiveCamera(string viewerId)
         {
             return _activeTopViewByViewer.TryGetValue(viewerId, out var useTopView) && useTopView && _topViewCamera != null
