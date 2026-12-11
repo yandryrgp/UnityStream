@@ -15,7 +15,10 @@ namespace UnityStream.Client.Editor
             if (Application.isPlaying) Repaint();
             serializedObject.Update();
             DrawHeader();
+            UnityStreamEditorUI.Section("Configuración general", "Conexión, captura y comportamiento del emisor.");
+            UnityStreamEditorUI.BeginCard();
             DrawPropertiesExcluding(serializedObject, "m_Script", "availableCameras", "defaultCamera", "cameraConfigurations");
+            UnityStreamEditorUI.EndCard();
             DrawCameraManagement();
             serializedObject.ApplyModifiedProperties();
             DrawRuntimeStatus();
@@ -23,11 +26,7 @@ namespace UnityStream.Client.Editor
 
         private static void DrawHeader()
         {
-            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
-            {
-                EditorGUILayout.LabelField("UNITYSTREAM CLIENT", new GUIStyle(EditorStyles.boldLabel) { fontSize = 16 });
-                EditorGUILayout.LabelField("LAN VIDEO PUBLISHER · UNITY 6", EditorStyles.miniLabel);
-            }
+            UnityStreamEditorUI.Header("Emisor de vídeo · Unity 6");
         }
 
         private void DrawCameraManagement()
@@ -38,8 +37,8 @@ namespace UnityStream.Client.Editor
             var topViewCamera = serializedObject.FindProperty("secondaryTopViewCamera").objectReferenceValue as Camera;
             var previewCamera = serializedObject.FindProperty("secondaryPreviewCamera").objectReferenceValue as Camera;
 
-            EditorGUILayout.Space(10);
-            EditorGUILayout.LabelField("CÁMARAS EXCLUSIVAS DE TRANSMISIÓN", EditorStyles.boldLabel);
+            UnityStreamEditorUI.Section("Cámaras de transmisión", "Fuentes dedicadas para emitir vídeo sin interferir con la cámara principal del juego.");
+            UnityStreamEditorUI.BeginCard();
             EditorGUILayout.HelpBox("Usa únicamente cámaras con UnityStreamCaptureCamera. No registres la cámara del jugador ni la MainCamera: UnityStream las mantiene separadas y deshabilita las cámaras de captura cuando no se están transmitiendo.", MessageType.Info);
             EditorGUILayout.PropertyField(defaultCamera, new GUIContent("Cámara predeterminada"));
             showCameraDetails = EditorGUILayout.Foldout(showCameraDetails, "Cámaras disponibles (" + cameras.arraySize + ")", true);
@@ -53,25 +52,25 @@ namespace UnityStream.Client.Editor
 
             using (new EditorGUILayout.HorizontalScope())
             {
-                if (GUILayout.Button("Agregar selección"))
+                if (UnityStreamEditorUI.Button("＋ Agregar selección", true))
                 {
                     var selected = new List<Camera>();
                     foreach (var go in Selection.gameObjects)
                         selected.AddRange(go.GetComponentsInChildren<Camera>(true));
                     AddCameras(cameras, selected, topViewCamera, previewCamera);
                 }
-                if (GUILayout.Button("Detectar escena"))
+                if (UnityStreamEditorUI.Button("⌕ Detectar escena"))
                     AddCameras(cameras, Object.FindObjectsByType<Camera>(FindObjectsInactive.Include, FindObjectsSortMode.None), topViewCamera, previewCamera);
             }
 
             using (new EditorGUILayout.HorizontalScope())
             {
-                if (GUILayout.Button("Crear prefabs"))
+                if (UnityStreamEditorUI.Button("＋ Crear prefabs"))
                     UnityStreamCameraPrefabFactory.CreateStandardPrefabs();
-                if (GUILayout.Button("Abrir panel"))
+                if (UnityStreamEditorUI.Button("▦ Abrir panel"))
                     UnityStreamManagerWindow.Open();
             }
-            if (GUILayout.Button("Limpiar lista"))
+            if (UnityStreamEditorUI.Button("Limpiar lista"))
             {
                 if (EditorUtility.DisplayDialog("UnityStream", "¿Quitar todas las cámaras registradas?", "Quitar", "Cancelar"))
                 {
@@ -80,27 +79,27 @@ namespace UnityStream.Client.Editor
                     defaultCamera.objectReferenceValue = null;
                 }
             }
+            UnityStreamEditorUI.EndCard();
         }
 
         private void DrawRuntimeStatus()
         {
             var client = (UnityStreamClient)target;
-            EditorGUILayout.Space(12);
-            EditorGUILayout.LabelField("ESTADO DEL EMISOR", EditorStyles.boldLabel);
+            UnityStreamEditorUI.Section("Estado del emisor", "Indicadores disponibles durante la ejecución.");
             using (new EditorGUI.DisabledScope(!Application.isPlaying))
             {
                 using (new EditorGUILayout.HorizontalScope())
                 {
-                    EditorGUILayout.LabelField("Conexión", client.ConnectionState.ToString());
-                    EditorGUILayout.LabelField("Espectadores", client.ConnectedViewerCount.ToString());
-                    EditorGUILayout.LabelField("Capturas", client.ActiveCameraCount.ToString());
+                    UnityStreamEditorUI.Stat("Conexión", client.ConnectionState.ToString());
+                    UnityStreamEditorUI.Stat("Espectadores", client.ConnectedViewerCount.ToString());
+                    UnityStreamEditorUI.Stat("Cámaras activas", client.ActiveCameraCount.ToString());
                 }
                 using (new EditorGUILayout.HorizontalScope())
                 {
-                    if (GUILayout.Button("Reconectar")) client.Reconnect();
-                    if (GUILayout.Button("Copiar ID")) EditorGUIUtility.systemCopyBuffer = client.DeviceId ?? string.Empty;
+                    if (UnityStreamEditorUI.Button("↻ Reconectar", true)) client.Reconnect();
+                    if (UnityStreamEditorUI.Button("▣ Copiar ID")) EditorGUIUtility.systemCopyBuffer = client.DeviceId ?? string.Empty;
                 }
-                if (GUILayout.Button("Probar servidor"))
+                if (UnityStreamEditorUI.Button("⌁ Probar servidor"))
                     client.StartCoroutine(client.TestServerConnection((ok, detail) =>
                     {
                         if (ok) Debug.Log("[UnityStream] " + detail, client);
