@@ -103,8 +103,8 @@ name=document.createElement("td");name.className="commands-table-name";const nam
  window.addEventListener("unitystream:signaling-message",event=>{
   const data=event.detail||{};
   if(data.type==="publisher_connected"){publisherId=data.publisherId||null;setState("Unity conectado · canal compartido",true);renderCatalog()}
-  else if(data.type==="publisher_disconnected"){publisherId=null;catalog=[];expanded.clear();updateTargets();renderCatalog();setState("Emisor desconectado")}
-  else if(data.type==="command_catalog"){try{const parsed=JSON.parse(data.commandCatalog||"{}");catalog=Array.isArray(parsed.commands)?parsed.commands:[];expanded.clear();updateTargets();page=0;renderCatalog();setState(catalog.length?"Catálogo recibido":"Unity conectado · sin comandos",true)}catch{setState("Catálogo no válido")}}
+  else if(data.type==="publisher_disconnected"){publisherId=null;catalog=[];expanded.clear();renderCatalog();setState("Emisor desconectado")}
+  else if(data.type==="command_catalog"){try{const parsed=JSON.parse(data.commandCatalog||"{}");catalog=Array.isArray(parsed.commands)?parsed.commands:[];expanded.clear();page=0;renderCatalog();setState(catalog.length?"Catálogo recibido":"Unity conectado · sin comandos",true)}catch{setState("Catálogo no válido")}}
   else if(data.type==="command_result"){const item=history.find(entry=>entry.id===data.commandId);if(item){item.status=data.status==="executed"?"executed":"error";item.detail=item.status==="executed"?(data.result||"Ejecutado correctamente"):(data.error||"Error al ejecutar");renderHistory()}}
   else if(data.type==="error")setState(data.message||"Error de señalización");
  });
@@ -115,7 +115,7 @@ name=document.createElement("td");name.className="commands-table-name";const nam
  $("commandsClose").addEventListener("click",close);
  $("commandsRefresh").addEventListener("click",()=>{
   if(channel()?.isOpen()&&publisherId){
-   catalog=[];expanded.clear();updateTargets();renderCatalog();setState("Solicitando catálogo a Unity…");
+   catalog=[];expanded.clear();renderCatalog();setState("Solicitando catálogo a Unity…");
    if(!channel().send({type:"refresh_command_catalog",targetId:publisherId})){setState("No se pudo enviar la solicitud. Comprueba la señalización.");return}
    setState("Solicitud enviada a Unity…");return;
   }
