@@ -616,8 +616,9 @@ namespace UnityStream.Client
                     break;
 
                 case "controller_connected":
-                    if (!string.IsNullOrWhiteSpace(message.from))
-                        SendCommandCatalog(message.from);
+                    var controllerId = !string.IsNullOrWhiteSpace(message.controllerId) ? message.controllerId : message.from;
+                    if (!string.IsNullOrWhiteSpace(controllerId))
+                        SendCommandCatalog(controllerId);
                     break;
 
                 case "viewer_connected":
@@ -2067,6 +2068,7 @@ namespace UnityStream.Client
             public string commandName;
             public string commandArguments;
             public string commandCatalog;
+            public string controllerId;
             public string status;
             public string result;
             public string error;
