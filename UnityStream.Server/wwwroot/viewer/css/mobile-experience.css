@@ -644,3 +644,54 @@
     display:none!important;
   }
 }
+
+
+/* TABLET — controles flotantes compactos en formato cuadrado, no en lista. */
+@media (min-width:761px) and (max-width:1366px) {
+  body.viewer-tablet-device #sceneTouchControls:not([hidden]) {
+    width:218px!important;
+    max-width:218px!important;
+    height:auto!important;
+    max-height:calc(100dvh - 100px)!important;
+    padding:8px!important;
+    overflow-y:auto!important;
+    overflow-x:hidden!important;
+    border:1px solid rgba(84,203,180,.4)!important;
+    border-radius:14px!important;
+    background:rgba(8,18,30,.34)!important;
+    box-shadow:0 8px 24px rgba(0,0,0,.2)!important;
+    backdrop-filter:blur(7px)!important;
+  }
+  body.viewer-tablet-device #sceneTouchControls summary {
+    display:block!important;
+    padding:5px 4px 8px!important;
+    text-align:center!important;
+    font-size:10px!important;
+  }
+  body.viewer-tablet-device #sceneTouchControls .touch-control-group {
+    padding:6px 2px!important;
+  }
+  body.viewer-tablet-device #sceneTouchControls .touch-control-title {
+    margin:0 0 6px!important;
+    text-align:center!important;
+  }
+  body.viewer-tablet-device #sceneTouchControls .touch-pad {
+    display:grid!important;
+    grid-template-columns:repeat(3,minmax(0,1fr))!important;
+    grid-template-rows:repeat(2,46px)!important;
+    gap:5px!important;
+  }
+  body.viewer-tablet-device #sceneTouchControls .touch-pad button {
+    grid-column:auto!important;
+    grid-row:auto!important;
+    width:100%!important;
+    height:46px!important;
+    min-height:46px!important;
+    padding:3px!important;
+    font-size:12px!important;
+  }
+  body.viewer-tablet-device #sceneTouchControls .touch-control-note {
+    padding:5px 2px 2px!important;
+    text-align:center!important;
+  }
+}
