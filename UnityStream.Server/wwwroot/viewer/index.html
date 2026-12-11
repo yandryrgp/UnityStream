@@ -39,6 +39,9 @@
             <span class="viewer-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 9 9-9 9-9-9zM12 8v8m-4-4h8"/></svg></span><span class="viewer-nav-label">Editor</span>
         </button>
         <div class="viewer-nav-spacer"></div>
+        <button class="viewer-nav-collapse" id="viewerNavCollapse" type="button" aria-label="Contraer menú" aria-expanded="true">
+            <span class="viewer-nav-collapse-icon" aria-hidden="true">‹</span><span class="viewer-nav-collapse-label">Contraer menú</span>
+        </button>
         <span class="viewer-nav-footer">UNITY 6</span>
     </nav>
     <!-- Reusable confirmation dialog for destructive actions. -->
@@ -183,5 +186,29 @@
     <!-- Viewer logic: state, media lifecycle, remote editing and signaling. -->
     <script src="js/viewer-app.js" defer></script>
     <script src="js/commands-floating.js" defer></script>
+
+<script>
+(()=> {
+  const button=document.getElementById('viewerNavCollapse');
+  if(!button)return;
+  const apply=collapsed=>{
+    document.body.classList.toggle('viewer-nav-collapsed',collapsed);
+    button.setAttribute('aria-expanded',String(!collapsed));
+    button.setAttribute('aria-label',collapsed?'Expandir menú':'Contraer menú');
+    const icon=button.querySelector('.viewer-nav-collapse-icon');
+    const label=button.querySelector('.viewer-nav-collapse-label');
+    if(icon)icon.textContent=collapsed?'›':'‹';
+    if(label)label.textContent=collapsed?'Expandir menú':'Contraer menú';
+  };
+  let collapsed=false;
+  try{collapsed=localStorage.getItem('unitystream.viewer.navCollapsed')==='true'}catch{}
+  apply(collapsed);
+  button.addEventListener('click',()=>{
+    collapsed=!document.body.classList.contains('viewer-nav-collapsed');
+    apply(collapsed);
+    try{localStorage.setItem('unitystream.viewer.navCollapsed',String(collapsed))}catch{}
+  });
+})();
+</script>
 </body>
 </html>
