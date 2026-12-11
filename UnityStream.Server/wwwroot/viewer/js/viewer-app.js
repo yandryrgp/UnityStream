@@ -853,8 +853,14 @@
     // ── Controles adaptables y navegación en dispositivos móviles ───────
     const mobileControlsToggle=document.getElementById("mobileControlsToggle");
     const applyDashboardDisplayMode = () => {
-        const multiGrid = window.parent !== window && parentClientCount > 1 && !parentFocused;
+        const embeddedInDashboard = window.parent !== window;
+        const multiGrid = embeddedInDashboard && parentClientCount > 1 && !parentFocused;
         document.body.classList.toggle("viewer-multi-grid", multiGrid);
+        const fullscreenTitle = embeddedInDashboard
+            ? (parentFocused ? "Volver a la cuadrícula" : "Ampliar esta transmisión")
+            : (document.fullscreenElement ? "Salir de pantalla completa" : "Pantalla completa");
+        fullscreenButton.title = fullscreenTitle;
+        fullscreenButton.setAttribute("aria-label", fullscreenTitle);
         if (multiGrid) {
             document.body.classList.remove("mobile-controls-open");
             mobileControlsToggle.setAttribute("aria-expanded", "false");
@@ -893,12 +899,12 @@
             parentClientCount = Number(event.data.count);
             applyDashboardDisplayMode();
             fullscreenButton.disabled = false;
-            fullscreenButton.title = "Ampliar / restaurar";
+            applyDashboardDisplayMode();
         }
     });
     window.addEventListener("message", event => {
         if (window.parent === window || event.origin !== location.origin || event.source !== window.parent) return;
-        if (event.data?.type === "unitystream:focus-state") { parentFocused = event.data.focused === true; applyDashboardDisplayMode(); fullscreenButton.title = parentFocused ? "Restaurar" : "Ampliar"; fullscreenButton.setAttribute("aria-label", fullscreenButton.title); }
+        if (event.data?.type === "unitystream:focus-state") { parentFocused = event.data.focused === true; applyDashboardDisplayMode(); }
         if (event.data?.type === "unitystream:client-info") {
             document.getElementById("clientInfo").textContent = event.data.name || "UNITYSTREAM · CLIENTE";
         }
@@ -909,7 +915,7 @@
             if (!document.fullscreenElement) await document.documentElement.requestFullscreen(); else await document.exitFullscreen();
         } catch (error) { report("El navegador no permitió activar pantalla completa: " + error.message, "error"); }
     });
-    document.addEventListener("fullscreenchange", () => { if (window.parent === window) { fullscreenButton.title = document.fullscreenElement ? "Restaurar" : "Ampliar"; fullscreenButton.setAttribute("aria-label", fullscreenButton.title); } });
+    document.addEventListener("fullscreenchange", () => { if (window.parent === window) applyDashboardDisplayMode(); });
     if (!deviceId) { report("Error: falta el identificador del dispositivo.", "error"); return; }
     // ── Señalización WebSocket, reconexión y distribución de mensajes ────
     const scheme = location.protocol === "https:" ? "wss:" : "ws:";
