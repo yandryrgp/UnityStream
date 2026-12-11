@@ -581,3 +581,31 @@
     background:rgba(8,18,30,.18)!important;
   }
 }
+
+
+/* TABLET — controles inmediatamente a la derecha del panel Editor de escena. */
+@media (min-width:761px) and (max-width:1366px) {
+  body.viewer-tablet-device .scene-editor {
+    left:8px!important;
+    right:auto!important;
+    width:min(360px,calc(100vw - 150px))!important;
+  }
+  body.viewer-tablet-device .scene-editor .viewer-scene-touch-controls:not([hidden]) {
+    position:fixed!important;
+    top:70px!important;
+    left:calc(8px + min(360px,calc(100vw - 150px)) + 10px)!important;
+    right:auto!important;
+    bottom:calc(58px + env(safe-area-inset-bottom,0px) + 12px)!important;
+    width:190px!important;
+    max-height:none!important;
+    height:auto!important;
+    margin:0!important;
+    overflow-x:hidden!important;
+    overflow-y:auto!important;
+    background:transparent!important;
+    border:0!important;
+    border-radius:0!important;
+    box-shadow:none!important;
+    backdrop-filter:none!important;
+  }
+}
