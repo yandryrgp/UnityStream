@@ -79,6 +79,7 @@ app.MapGet("/api/profile/metrics", (DeviceRegistry registry, SignalingBroker bro
 });
 
 app.MapGet("/profile", () => Results.Redirect("/profile/index.html"));
+app.MapGet("/commands", () => Results.Redirect("/commands/index.html"));
 
 // Abre directamente el visor de transmisión del cliente solicitado.
 // ── Acceso al visor y administración de dispositivos ─────────────────────
@@ -109,7 +110,7 @@ app.MapGet("/ws/signaling", async (
     var role = context.Request.Query["role"].ToString().ToLowerInvariant();
     var deviceIdText = context.Request.Query["deviceId"].ToString();
 
-    if (role is not ("publisher" or "viewer") ||
+    if (role is not ("publisher" or "viewer" or "controller") ||
         !Guid.TryParse(deviceIdText, out var deviceId))
     {
         context.Response.StatusCode = StatusCodes.Status400BadRequest;
