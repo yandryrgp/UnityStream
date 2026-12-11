@@ -43,13 +43,16 @@ bool SameOrigin(HttpContext context)
 }
 
 app.MapGet("/api/auth/bootstrap/status", (AccessControlStore store) => Results.Ok(new { required = !store.HasUsers() }));
-app.MapPost("/api/auth/bootstrap", (BootstrapRequest request, HttpContext context, AccessControlStore store) =>
+app.MapPost("/api/auth/bootstrap", (BootstrapRequest? request, HttpContext context, AccessControlStore store) =>
 {
     if (!SameOrigin(context)) return Results.StatusCode(StatusCodes.Status403Forbidden);
+    if (request is null || string.IsNullOrWhiteSpace(request.Username) ||
+        string.IsNullOrWhiteSpace(request.DisplayName) || string.IsNullOrEmpty(request.Password))
+        return Results.BadRequest(new { error = "Completa usuario, nombre visible y contraseña." });
     try
     {
-        var user = store.Bootstrap(request.Username, request.DisplayName, request.Password);
-        var login = store.Login(request.Username, request.Password);
+        var user = store.Bootstrap(request.Username.Trim(), request.DisplayName.Trim(), request.Password);
+        var login = store.Login(request.Username.Trim(), request.Password);
         context.Response.Cookies.Append(AuthCookieName, login.Token, new CookieOptions
         {
             HttpOnly = true, Secure = context.Request.IsHttps, SameSite = SameSiteMode.Strict,
@@ -60,12 +63,14 @@ app.MapPost("/api/auth/bootstrap", (BootstrapRequest request, HttpContext contex
     catch (InvalidOperationException ex) { return Results.Conflict(new { error = ex.Message }); }
     catch (ArgumentException ex) { return Results.BadRequest(new { error = ex.Message }); }
 });
-app.MapPost("/api/auth/login", (LoginRequest request, HttpContext context, AccessControlStore store) =>
+app.MapPost("/api/auth/login", (LoginRequest? request, HttpContext context, AccessControlStore store) =>
 {
     if (!SameOrigin(context)) return Results.StatusCode(StatusCodes.Status403Forbidden);
+    if (request is null || string.IsNullOrWhiteSpace(request.Username) || string.IsNullOrEmpty(request.Password))
+        return Results.BadRequest(new { error = "Escribe tu usuario y contraseña." });
     try
     {
-        var login = store.Login(request.Username, request.Password);
+        var login = store.Login(request.Username.Trim(), request.Password);
         context.Response.Cookies.Append(AuthCookieName, login.Token, new CookieOptions
         {
             HttpOnly = true, Secure = context.Request.IsHttps, SameSite = SameSiteMode.Strict,
@@ -280,7 +285,7 @@ app.MapGet("/ws/signaling", async (
 
 app.Run();
 
-public sealed record BootstrapRequest(string Username, string DisplayName, string Password);
-public sealed record LoginRequest(string Username, string Password);
+public sealed record BootstrapRequest(string? Username, string? DisplayName, string? Password);
+public sealed record LoginRequest(string? Username, string? Password);
 public sealed record CreateSessionRequest(Guid DeviceId, string Name);
 public sealed record GrantMemberRequest(string Username, string DisplayName, string? Password, bool CanViewStream, bool CanViewCommandCatalog, string[]? Permissions, DateTimeOffset? ExpiresAtUtc);

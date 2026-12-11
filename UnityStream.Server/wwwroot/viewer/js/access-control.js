@@ -2,12 +2,29 @@
     const params = new URLSearchParams(location.search);
     const deviceId = params.get("deviceId");
     const api = async (url, options = {}) => {
-        const response = await fetch(url, { credentials: "same-origin", ...options,
-            headers: { "Content-Type": "application/json", ...(options.headers || {}) } });
-        const body = response.status === 204 ? null : await response.json().catch(() => null);
+        const response = await fetch(url, {
+            credentials: "same-origin",
+            cache: "no-store",
+            ...options,
+            headers: { "Accept": "application/json", "Content-Type": "application/json", ...(options.headers || {}) }
+        });
+        const raw = response.status === 204 ? "" : await response.text();
+        let body = null;
+        if (raw) {
+            try { body = JSON.parse(raw); }
+            catch { body = { error: raw.slice(0, 500) }; }
+        }
         if (!response.ok) {
-            const error = new Error(body?.error || body?.message || (response.status === 403 ? "No tienes acceso a esta sesión." : "No se pudo completar la solicitud."));
-            error.status = response.status; throw error;
+            const fallback = response.status === 400
+                ? "El servidor rechazó los datos enviados. Revisa los campos e inténtalo de nuevo."
+                : response.status === 401
+                    ? "Usuario o contraseña incorrectos."
+                    : response.status === 403
+                        ? "No tienes acceso a esta sesión."
+                        : `Error del servidor (HTTP ${response.status}).`;
+            const error = new Error(body?.error || body?.message || fallback);
+            error.status = response.status;
+            throw error;
         }
         return body;
     };
@@ -52,7 +69,10 @@
         await show("Crear propietario", "Esta es la primera cuenta administradora de Streaming Unity. Utiliza una contraseña de al menos 12 caracteres.",
             field("username", "Usuario") + field("displayName", "Nombre visible") + field("password", "Contraseña", "password"),
             "Crear cuenta", async data => {
-                await api("/api/auth/bootstrap", { method: "POST", body: JSON.stringify(Object.fromEntries(data)) });
+                const payload = Object.fromEntries(data);
+                if (payload.password.length < 12 || payload.password.length > 256)
+                    throw new Error("La contraseña debe tener entre 12 y 256 caracteres.");
+                await api("/api/auth/bootstrap", { method: "POST", body: JSON.stringify(payload) });
                 return true;
             });
     };
@@ -115,8 +135,8 @@
         refresh().catch(error => { panel.querySelector("#usMembers").textContent = error.message; });
     };
     const escapeHtml = value => String(value).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
-    // El botón se declara en index.html para que exista incluso si el reproductor
-    // está oculto o la inicialización del módulo tarda. Se conserva fallback.
+    // El botón está declarado en HTML, fuera del reproductor. El fallback cubre
+    // despliegues antiguos o páginas que aún no hayan actualizado el marcado.
     const authButton = document.getElementById("usAccessLoginButton") || document.createElement("button");
     authButton.id = "usAccessLoginButton";
     authButton.className = "us-access-login-button";
@@ -129,31 +149,59 @@
     const ready = new Promise(resolve => { resolveReady = resolve; });
     let authBusy = false;
     let authCompleted = false;
+    let currentUser = null;
+
+    const showAccount = () => {
+        gate.hidden = false;
+        content().innerHTML = '<h1>Cuenta de Streaming Unity</h1><p class="us-access-description"></p><div class="us-access-account-actions"><button class="us-access-submit" id="usAccountLogout" type="button">Cerrar sesión</button><button class="us-access-secondary" id="usAccountClose" type="button">Volver al visor</button></div>';
+        content().querySelector("p").textContent = currentUser
+            ? `Sesión iniciada como ${currentUser.displayName || currentUser.username}.`
+            : "Tu cuenta está autenticada.";
+        content().querySelector("#usAccountClose").addEventListener("click", () => { gate.hidden = true; });
+        content().querySelector("#usAccountLogout").addEventListener("click", async event => {
+            const button = event.currentTarget;
+            button.disabled = true;
+            try {
+                await api("/api/auth/logout", { method: "POST", body: "{}" });
+                location.reload();
+            } catch (error) {
+                content().querySelector("p").textContent = error.message;
+                button.disabled = false;
+            }
+        });
+    };
 
     const completeAuthentication = async () => {
         const status = await api("/api/auth/bootstrap/status");
         if (status.required) await bootstrap();
-        let me;
-        try { me = await api("/api/auth/me"); }
-        catch (error) {
+
+        try {
+            currentUser = await api("/api/auth/me");
+        } catch (error) {
             if (error.status !== 401) throw error;
             await login();
-            me = await api("/api/auth/me");
+            currentUser = await api("/api/auth/me");
         }
+
         if (deviceId) {
             let session;
-            try { session = await api("/api/sessions/by-device/" + encodeURIComponent(deviceId)); }
-            catch (error) {
+            try {
+                session = await api("/api/sessions/by-device/" + encodeURIComponent(deviceId));
+            } catch (error) {
                 if (error.status !== 404) throw error;
                 await createSession();
                 session = await api("/api/sessions/by-device/" + encodeURIComponent(deviceId));
             }
-            await finish();
+            const access = await api("/api/sessions/by-device/" + encodeURIComponent(deviceId) + "/access");
+            if (!access.canViewStream) throw new Error("Tu cuenta no tiene permiso para visualizar esta transmisión.");
+            if (access.isOwner) installAdmin(session.sessionId);
         }
+
         authCompleted = true;
-        authButton.textContent = me.displayName || me.username || "Mi cuenta";
-        authButton.title = "Sesión autenticada";
+        authButton.textContent = currentUser.displayName || currentUser.username || "Mi cuenta";
+        authButton.title = "Cuenta autenticada · Pulsa para ver opciones";
         authButton.classList.add("is-authenticated");
+        gate.hidden = true;
         resolveReady(true);
     };
 
@@ -164,14 +212,16 @@
             host.id = "usAccessContent";
             gate.querySelector(".us-access-card")?.appendChild(host);
         }
-        content().innerHTML = '<h1>Acceso no disponible</h1><p class="us-access-description"></p><button class="us-access-submit" id="usAccessRetry">Reintentar</button>';
+        content().innerHTML = '<h1>No se pudo autenticar</h1><p class="us-access-description"></p><button class="us-access-submit" id="usAccessRetry" type="button">Reintentar</button><button class="us-access-secondary" id="usAccessClose" type="button">Cerrar</button>';
         content().querySelector("p").textContent = error.message || "No se pudo iniciar la autenticación.";
         content().querySelector("#usAccessRetry").addEventListener("click", () => authenticate());
+        content().querySelector("#usAccessClose").addEventListener("click", () => { gate.hidden = true; });
         console.error("[Streaming Unity] Error inicializando acceso:", error);
     };
 
     const authenticate = async () => {
-        if (authBusy || authCompleted) return;
+        if (authBusy) return;
+        if (authCompleted) { showAccount(); return; }
         authBusy = true;
         authButton.disabled = true;
         try { await completeAuthentication(); }
@@ -180,29 +230,27 @@
     };
     authButton.addEventListener("click", authenticate);
 
-    // Si la cookie ya es válida, se recupera la sesión sin interrumpir el visor.
-    // Si no hay autenticación, la vista normal permanece abierta hasta pulsar el botón.
+    // Reutiliza una cookie válida sin bloquear la interfaz ni forzar un inicio de sesión.
     (async () => {
         try {
             const status = await api("/api/auth/bootstrap/status");
             if (status.required) return;
             const me = await api("/api/auth/me");
+            currentUser = me;
             if (deviceId) {
                 const session = await api("/api/sessions/by-device/" + encodeURIComponent(deviceId));
                 const access = await api("/api/sessions/by-device/" + encodeURIComponent(deviceId) + "/access");
                 if (!access.canViewStream) return;
                 if (access.isOwner) installAdmin(session.sessionId);
             }
-            gate.hidden = true;
             authCompleted = true;
             authButton.textContent = me.displayName || me.username || "Mi cuenta";
-            authButton.title = "Sesión autenticada";
+            authButton.title = "Cuenta autenticada · Pulsa para ver opciones";
             authButton.classList.add("is-authenticated");
             resolveReady(true);
         } catch {
-            // El usuario puede iniciar sesión manualmente desde el botón del visor.
+            // Sin cookie o sin autorización: el usuario puede autenticarse manualmente.
         }
     })();
 
     window.UnityStreamAccess = { ready, authenticate };
-})();
