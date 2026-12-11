@@ -51,6 +51,16 @@ main{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;padding:10px 
 #logout{border-color:#61404a;color:#f0b6bd}
 </style><link rel="stylesheet" href="/css/unitystream-theme.css"></head>
 <body>
+<aside class="us-app-sidebar" aria-label="Navegación de Streaming Unity">
+  <div class="us-sidebar-brand"><span class="us-sidebar-mark">▶</span><span><strong>STREAMING</strong><small>UNITY CONTROL</small></span></div>
+  <div class="us-sidebar-caption">ESPACIO DE TRABAJO</div>
+  <a class="us-sidebar-link active" href="/" aria-current="page"><span>▦</span> Monitor en directo</a>
+  <a class="us-sidebar-link" href="/profile/"><span>⌁</span> Perfil técnico</a>
+  <div class="us-sidebar-divider"></div>
+  <div class="us-sidebar-caption">CENTRO DE CONTROL</div>
+  <div class="us-sidebar-note"><span class="us-sidebar-dot"></span><span><strong>Servidor activo</strong><small>Señalización disponible</small></span></div>
+  <div class="us-sidebar-footer">STREAMING UNITY · BLUE EDITION</div>
+</aside>
 <div id="fullscreenPrompt" role="dialog" aria-modal="true" aria-labelledby="fullscreenPromptTitle"><div class="prompt-card"><h2 id="fullscreenPromptTitle">UnityStream a pantalla completa</h2><p>Tu navegador necesita una acción para permitir pantalla completa. Pulsa para continuar.</p><button id="enterFullscreenNow" class="primary" type="button">Entrar a pantalla completa</button></div></div>
 <div id="loginOverlay" hidden><form class="login-card" id="loginForm" autocomplete="on"><div class="login-brand">UNITY<span>STREAM</span></div><h1>Iniciar sesión</h1><p>Accede al centro de monitoreo con tu cuenta de UnityStream.</p><label class="login-field">Usuario<input id="loginUsername" name="username" type="text" autocomplete="username" required maxlength="80"></label><label class="login-field">Contraseña<input id="loginPassword" name="password" type="password" autocomplete="current-password" required maxlength="200"></label><button id="loginSubmit" class="primary" type="submit">Entrar</button><div id="loginError" role="alert" aria-live="polite"></div></form></div>
 <header><div class="brand">UNITY<span>STREAM</span><span class="sub">CENTRO DE MONITOREO · SERVIDOR</span></div>
