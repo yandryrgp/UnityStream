@@ -820,3 +820,58 @@ body.viewer-multi-grid #fullscreenButton .action-icon{
   width:17px!important;
   height:17px!important;
 }
+
+/* Ajuste final: fullscreen anclado a la esquina inferior derecha de cada mosaico. */
+body.viewer-multi-grid .bottom{
+  position:absolute!important;
+  inset:auto 8px 8px auto!important;
+  display:block!important;
+  width:38px!important;
+  height:38px!important;
+  min-width:38px!important;
+  min-height:38px!important;
+  margin:0!important;
+  padding:0!important;
+  transform:none!important;
+  z-index:30!important;
+  pointer-events:none!important;
+}
+body.viewer-multi-grid .bottom .actions{
+  position:absolute!important;
+  inset:0!important;
+  display:block!important;
+  width:38px!important;
+  height:38px!important;
+  min-width:38px!important;
+  max-width:38px!important;
+  margin:0!important;
+  padding:0!important;
+}
+body.viewer-multi-grid #fullscreenButton{
+  position:absolute!important;
+  inset:0!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  box-sizing:border-box!important;
+  width:38px!important;
+  min-width:38px!important;
+  max-width:38px!important;
+  height:38px!important;
+  min-height:38px!important;
+  max-height:38px!important;
+  margin:0!important;
+  padding:0!important;
+  line-height:0!important;
+  text-align:center!important;
+  pointer-events:auto!important;
+}
+body.viewer-multi-grid #fullscreenButton .action-icon{
+  display:block!important;
+  flex:0 0 18px!important;
+  width:18px!important;
+  height:18px!important;
+  margin:0 auto!important;
+  padding:0!important;
+  align-self:center!important;
+}
