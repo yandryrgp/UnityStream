@@ -908,5 +908,6 @@
         };
     };
     window.addEventListener("beforeunload", () => { manualClose = true; clearTimeout(reconnectTimer); closePeer(); socket?.close(); });
-    connectSignaling();
+    if (window.UnityStreamAccess?.ready) window.UnityStreamAccess.ready.then(connectSignaling);
+    else connectSignaling();
 })();

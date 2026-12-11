@@ -12,6 +12,7 @@ Este directorio contiene la documentación técnica y operativa del repositorio 
 | [Guía del visor](viewer-guide.md) | Uso de la transmisión, multicámara, grabación, reproducción y editor remoto. |
 | [Auditoría del estado](audit-status.md) | Hallazgos, límites conocidos y validaciones pendientes. |
 | [Línea base estable](stable-baseline.md) | Alcance del punto de referencia estable, archivos incluidos y validaciones realizadas o pendientes. |
+| [Autenticación y permisos por sesión](architecture/user-permissions.md) | Cuentas, propiedad de sesión, permisos granulares, integración WebRTC y límites de seguridad. |
 
 ## Alcance
 

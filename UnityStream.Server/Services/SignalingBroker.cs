@@ -22,6 +22,30 @@ public sealed class SignalingBroker
     private const int MaxMetricSamples = 5000;
     private const int MaxTraceEvents = 1000;
 
+    public async Task UpdateViewerAuthorizationAsync(Guid deviceId, string userId, ViewerAuthorization? authorization, CancellationToken cancellationToken = default)
+    {
+        foreach (var viewer in GetViewers(deviceId).Where(v => v.Authorization?.UserId == userId))
+        {
+            viewer.Authorization = authorization;
+            viewer.CanEdit = authorization is not null && (authorization.CanViewCommandCatalog || authorization.CanControl);
+            if (_publishers.TryGetValue(deviceId, out var publisher))
+                await TrySendAsync(publisher, new
+                {
+                    type = "viewer_authorization", viewerId = viewer.Id,
+                    canEdit = viewer.CanEdit,
+                    canViewCommandCatalog = authorization?.CanViewCommandCatalog ?? false,
+                    permissions = authorization?.Permissions ?? Array.Empty<string>()
+                });
+            await TrySendAsync(viewer, new
+            {
+                type = "viewer_access", canEdit = viewer.CanEdit,
+                message = viewer.CanEdit ? "Los permisos de control fueron actualizados." : "Se revocaron tus permisos de control."
+            });
+            if (authorization is null || !authorization.CanViewStream)
+                await CloseAsync(viewer.Socket, WebSocketCloseStatus.PolicyViolation, "Session access revoked", cancellationToken);
+        }
+    }
+
     // ── Registro de sesiones y ciclo de vida de las conexiones ────────────────
     private void AddTraceEvent(Guid deviceId, string connectionId, string role, string type, string details)
     {
@@ -33,9 +57,15 @@ public sealed class SignalingBroker
         Guid deviceId,
         string role,
         WebSocket socket,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        ViewerAuthorization? viewerAuthorization = null)
     {
-        var session = new ClientSession(Guid.NewGuid().ToString("N"), deviceId, role, socket);
+        if (role == "viewer" && viewerAuthorization is null)
+        {
+            await CloseAsync(socket, WebSocketCloseStatus.PolicyViolation, "Viewer authorization required", cancellationToken);
+            return;
+        }
+        var session = new ClientSession(Guid.NewGuid().ToString("N"), deviceId, role, socket, viewerAuthorization);
         bool added;
         if (role == "publisher")
         {
@@ -43,15 +73,7 @@ public sealed class SignalingBroker
         }
         else
         {
-            lock (_editorLock)
-            {
-                added = _viewers.TryAdd(session.Id, session);
-                if (added && !_editorOwners.ContainsKey(deviceId))
-                {
-                    _editorOwners[deviceId] = session.Id;
-                    session.CanEdit = true;
-                }
-            }
+            added = _viewers.TryAdd(session.Id, session);
         }
 
         if (!added)
@@ -79,13 +101,13 @@ public sealed class SignalingBroker
                 foreach (var viewer in GetViewers(deviceId))
                 {
                     await SendAsync(viewer, new { type = "publisher_connected", publisherId = session.Id }, cancellationToken);
-                    await SendAsync(session, new { type = "viewer_connected", viewerId = viewer.Id, canEdit = viewer.CanEdit }, cancellationToken);
+                    await SendAsync(session, new { type = "viewer_connected", viewerId = viewer.Id, canEdit = viewer.CanEdit, userId = viewer.Authorization?.UserId, sessionId = viewer.Authorization?.SessionId, permissions = viewer.Authorization?.Permissions ?? Array.Empty<string>(), canViewCommandCatalog = viewer.Authorization?.CanViewCommandCatalog ?? false }, cancellationToken);
                 }
             }
             else if (_publishers.TryGetValue(deviceId, out var publisher))
             {
                 await SendAsync(session, new { type = "publisher_connected", publisherId = publisher.Id }, cancellationToken);
-                await SendAsync(publisher, new { type = "viewer_connected", viewerId = session.Id, canEdit = session.CanEdit }, cancellationToken);
+                await SendAsync(publisher, new { type = "viewer_connected", viewerId = session.Id, canEdit = session.CanEdit, userId = session.Authorization?.UserId, sessionId = session.Authorization?.SessionId, permissions = session.Authorization?.Permissions ?? Array.Empty<string>(), canViewCommandCatalog = session.Authorization?.CanViewCommandCatalog ?? false }, cancellationToken);
             }
             else
             {
@@ -150,6 +172,14 @@ public sealed class SignalingBroker
 
             if (string.IsNullOrWhiteSpace(type) || string.IsNullOrWhiteSpace(targetId))
                 continue;
+
+            if (sender.Role == "viewer" &&
+                ((type == "select_camera" && !HasPermission(sender, "camera.switch")) ||
+                 (type == "set_quality" && !HasPermission(sender, "stream.quality"))))
+            {
+                await SendAsync(sender, new { type = "command.denied", message = "No tienes permiso para realizar esta acción." }, cancellationToken);
+                continue;
+            }
 
             ClientSession? target = null;
             if (sender.Role == "publisher" &&
@@ -364,30 +394,7 @@ public sealed class SignalingBroker
             if (_publishers.TryGetValue(session.DeviceId, out var publisher))
                 await TrySendAsync(publisher, new { type = "viewer_disconnected", viewerId = session.Id });
 
-            if (session.CanEdit)
-            {
-                ClientSession? promoted = null;
-                lock (_editorLock)
-                {
-                    if (_editorOwners.TryGetValue(session.DeviceId, out var ownerId) && ownerId == session.Id)
-                    {
-                        _editorOwners.Remove(session.DeviceId);
-                        promoted = GetViewers(session.DeviceId).OrderBy(viewer => viewer.ConnectedAt).FirstOrDefault();
-                        if (promoted != null)
-                        {
-                            promoted.CanEdit = true;
-                            _editorOwners[session.DeviceId] = promoted.Id;
-                        }
-                    }
-                }
 
-                if (promoted != null)
-                {
-                    await TrySendAsync(promoted, new { type = "viewer_access", canEdit = true, message = "Ahora tienes el control del editor de escena." });
-                    if (_publishers.TryGetValue(session.DeviceId, out publisher))
-                        await TrySendAsync(publisher, new { type = "viewer_promoted", viewerId = promoted.Id, canEdit = true });
-                }
-            }
         }
 
         if (session.Socket.State is WebSocketState.Open or WebSocketState.CloseReceived)
@@ -395,6 +402,10 @@ public sealed class SignalingBroker
 
         // No liberar el semáforo aquí: los envíos concurrentes todavía podrían necesitar liberarlo al finalizar.
     }
+
+    private static bool HasPermission(ClientSession session, string permission) =>
+        session.Authorization?.Permissions.Contains("*", StringComparer.Ordinal) == true ||
+        session.Authorization?.Permissions.Contains(permission, StringComparer.Ordinal) == true;
 
     // ── Búsqueda de sesiones y serialización del protocolo ──────────────────
     private IEnumerable<ClientSession> GetViewers(Guid deviceId) =>
@@ -450,14 +461,15 @@ public sealed class SignalingBroker
     }
 
     // ── Estado interno de cada conexión ─────────────────────────────────────
-    private sealed class ClientSession(string id, Guid deviceId, string role, WebSocket socket)
+    private sealed class ClientSession(string id, Guid deviceId, string role, WebSocket socket, ViewerAuthorization? authorization)
     {
         public string Id { get; } = id;
         public Guid DeviceId { get; } = deviceId;
         public string Role { get; } = role;
         public WebSocket Socket { get; } = socket;
         public DateTimeOffset ConnectedAt { get; } = DateTimeOffset.UtcNow;
-        public bool CanEdit { get; set; }
+        public ViewerAuthorization? Authorization { get; set; } = authorization;
+        public bool CanEdit { get; set; } = authorization is not null && (authorization.CanViewCommandCatalog || authorization.CanControl);
         public object ProfileLock { get; } = new();
         public List<CameraSnapshot> Cameras { get; set; } = [];
         public string? CurrentCameraId { get; set; }

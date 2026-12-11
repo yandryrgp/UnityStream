@@ -344,7 +344,7 @@ namespace UnityStream.Client
 
         private void OnControlChannelOpened(string viewerId)
         {
-            if (!editorEnabled) return;
+            if (!editorEnabled || streamClient == null || !streamClient.CanViewerViewCommandCatalog(viewerId)) return;
             SendPrefabCatalog(viewerId);
         }
 
@@ -618,6 +618,28 @@ namespace UnityStream.Client
             catch { return; }
             if (command == null || string.IsNullOrWhiteSpace(command.type))
                 return;
+
+            var requiredPermission = command.type switch
+            {
+                "editor.list" => "editor.catalog.view",
+                "editor.view" => "editor.view",
+                "topView.follow" => "topView.follow",
+                "object.place" => "object.place",
+                "object.select" or "object.deselect" => "object.select",
+                "object.move" or "object.translate" or "object.project" => "object.move",
+                "object.rotate" => "object.rotate",
+                "object.delete" => "object.delete",
+                "topView.zoom" or "topView.pan" or "topView.reset" or "topView.focus" => "topView.control",
+                _ => null
+            };
+            if (requiredPermission == null ||
+                (requiredPermission == "editor.catalog.view"
+                    ? !streamClient.CanViewerViewCommandCatalog(viewerId)
+                    : !streamClient.HasViewerPermission(viewerId, requiredPermission)))
+            {
+                SendResult(viewerId, "editor.denied", false, "No tienes permiso para ejecutar esta función.");
+                return;
+            }
 
             var requiresExpandedTopView =
                 command.type.StartsWith("object.", StringComparison.Ordinal) ||

@@ -173,6 +173,7 @@ namespace UnityStream.Client
         private readonly ConcurrentQueue<RemoteControlPacket> _remoteControlIncoming = new();
         private readonly SemaphoreSlim _sendLock = new(1, 1);
         private readonly Dictionary<string, PeerSession> _peers = new();
+        private readonly Dictionary<string, ViewerGrant> _viewerGrants = new();
 
         private ClientWebSocket _socket;
         private CancellationTokenSource _cancellation;
@@ -211,6 +212,15 @@ namespace UnityStream.Client
         }
 
         public string[] GetConnectedViewerIds() => new List<string>(_peers.Keys).ToArray();
+
+        public bool HasViewerPermission(string viewerId, string permissionId)
+        {
+            if (!_peers.TryGetValue(viewerId, out var session) || session == null) return false;
+            return session.Permissions.Contains("*") || session.Permissions.Contains(permissionId);
+        }
+
+        public bool CanViewerViewCommandCatalog(string viewerId) =>
+            _peers.TryGetValue(viewerId, out var catalogSession) && catalogSession.CanViewCommandCatalog;
 
         public Camera GetViewerCamera(string viewerId) =>
             _peers.TryGetValue(viewerId, out var session) ? session.CurrentCamera : null;
@@ -618,10 +628,25 @@ namespace UnityStream.Client
                 case "viewer_connected":
                     if (!string.IsNullOrWhiteSpace(message.viewerId) && !_peers.ContainsKey(message.viewerId))
                     {
+                        _viewerGrants[message.viewerId] = new ViewerGrant(message.userId, message.sessionId, message.canViewCommandCatalog, message.permissions);
                         if (_peers.Count >= maxViewers)
                             SendSignal(new SignalMessage { type = "viewer_rejected", targetId = message.viewerId, message = "El emisor alcanzó el límite de " + maxViewers + " espectadores." });
                         else
                             StartCoroutine(CreateOffer(message.viewerId, 0, message.canEdit));
+                    }
+                    break;
+
+                case "viewer_authorization":
+                    if (!string.IsNullOrWhiteSpace(message.viewerId) && _peers.TryGetValue(message.viewerId, out var authorizedPeer))
+                    {
+                        authorizedPeer.CanViewCommandCatalog = message.canViewCommandCatalog;
+                        authorizedPeer.Permissions = new HashSet<string>(message.permissions ?? Array.Empty<string>(), StringComparer.Ordinal);
+                        if (!message.canEdit && authorizedPeer.ControlChannel != null)
+                        {
+                            authorizedPeer.ControlChannel.Close();
+                            authorizedPeer.ControlChannel.Dispose();
+                            authorizedPeer.ControlChannel = null;
+                        }
                     }
                     break;
 
@@ -656,6 +681,7 @@ namespace UnityStream.Client
                     {
                         _pendingViewerOffers.Remove(message.viewerId);
                         RemovePeer(message.viewerId);
+                        _viewerGrants.Remove(message.viewerId);
                     }
                     break;
                 case "main_video_pause":
@@ -1392,6 +1418,11 @@ namespace UnityStream.Client
             }
 
             var session = new PeerSession(viewerId, peer) { CurrentCamera = initialCamera, Quality = streamingProfile, RecoveryAttempts = recoveryAttempts, CanEdit = canEdit };
+            if (_viewerGrants.TryGetValue(viewerId, out var grant))
+            {
+                session.CanViewCommandCatalog = grant.CanViewCommandCatalog;
+                session.Permissions = new HashSet<string>(grant.Permissions);
+            }
             _peers.Add(viewerId, session);
 
             if (canEdit)
@@ -1902,12 +1933,29 @@ namespace UnityStream.Client
             }
         }
 
+        private sealed class ViewerGrant
+        {
+            public string UserId { get; }
+            public string SessionId { get; }
+            public bool CanViewCommandCatalog { get; }
+            public string[] Permissions { get; }
+            public ViewerGrant(string userId, string sessionId, bool canViewCommandCatalog, string[] permissions)
+            {
+                UserId = userId;
+                SessionId = sessionId;
+                CanViewCommandCatalog = canViewCommandCatalog;
+                Permissions = permissions ?? Array.Empty<string>();
+            }
+        }
+
         private sealed class PeerSession
         {
             public string ViewerId { get; }
             public RTCPeerConnection Peer { get; }
             public RTCDataChannel ControlChannel { get; set; }
             public bool CanEdit { get; set; }
+            public bool CanViewCommandCatalog { get; set; }
+            public HashSet<string> Permissions { get; set; } = new HashSet<string>(StringComparer.Ordinal);
             public Queue<SignalMessage> PendingIce { get; } = new();
             public bool RemoteDescriptionSet { get; set; }
             public bool IsPaused { get; set; }
@@ -1966,6 +2014,10 @@ namespace UnityStream.Client
             public string cameraId;
             public string quality;
             public bool canEdit;
+            public bool canViewCommandCatalog;
+            public string userId;
+            public string sessionId;
+            public string[] permissions;
             public float rttMs;
             public float lossPercent;
             public CameraInfo[] cameras;

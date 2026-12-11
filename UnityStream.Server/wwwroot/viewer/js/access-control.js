@@ -1,0 +1,133 @@
+(() => {
+    const params = new URLSearchParams(location.search);
+    const deviceId = params.get("deviceId");
+    const api = async (url, options = {}) => {
+        const response = await fetch(url, { credentials: "same-origin", ...options,
+            headers: { "Content-Type": "application/json", ...(options.headers || {}) } });
+        const body = response.status === 204 ? null : await response.json().catch(() => null);
+        if (!response.ok) {
+            const error = new Error(body?.error || body?.message || (response.status === 403 ? "No tienes acceso a esta sesión." : "No se pudo completar la solicitud."));
+            error.status = response.status; throw error;
+        }
+        return body;
+    };
+    const gate = document.createElement("section");
+    gate.id = "unityStreamAccessGate";
+    gate.className = "us-access-gate";
+    gate.innerHTML = '<div class="us-access-card"><div class="us-access-brand">STREAMING <b>UNITY</b></div><div id="usAccessContent"></div></div>';
+    document.addEventListener("DOMContentLoaded", () => document.body.appendChild(gate));
+    const content = () => gate.querySelector("#usAccessContent");
+    const show = (title, description, fields, submitText, handler, secondary = "") => new Promise(resolve => {
+        gate.hidden = false;
+        content().innerHTML = `<h1>${title}</h1><p class="us-access-description">${description}</p><form id="usAccessForm">${fields}<div class="us-access-error" id="usAccessError" role="alert"></div><button class="us-access-submit" type="submit">${submitText}</button></form>${secondary}`;
+        content().querySelector("form").addEventListener("submit", async event => {
+            event.preventDefault();
+            const button = event.currentTarget.querySelector("button[type=submit]");
+            button.disabled = true;
+            content().querySelector("#usAccessError").textContent = "";
+            try { resolve(await handler(new FormData(event.currentTarget))); }
+            catch (error) { content().querySelector("#usAccessError").textContent = error.message; button.disabled = false; }
+        });
+    });
+    const field = (name, label, type = "text", required = true) =>
+        `<label class="us-access-field"><span>${label}</span><input name="${name}" type="${type}" ${required ? "required" : ""} autocomplete="${type === "password" ? "current-password" : "off"}"></label>`;
+    const finish = async () => {
+        const session = await api("/api/sessions/by-device/" + encodeURIComponent(deviceId));
+        const access = await api("/api/sessions/by-device/" + encodeURIComponent(deviceId) + "/access");
+        if (!access.canViewStream) throw new Error("Tu cuenta no tiene permiso para visualizar esta transmisión.");
+        gate.hidden = true;
+        if (access.isOwner) installAdmin(session.sessionId);
+        return true;
+    };
+    const bootstrap = async () => {
+        await show("Crear propietario", "Esta es la primera cuenta administradora de Streaming Unity. Utiliza una contraseña de al menos 12 caracteres.",
+            field("username", "Usuario") + field("displayName", "Nombre visible") + field("password", "Contraseña", "password"),
+            "Crear cuenta", async data => {
+                await api("/api/auth/bootstrap", { method: "POST", body: JSON.stringify(Object.fromEntries(data)) });
+                return true;
+            });
+    };
+    const login = async () => {
+        await show("Iniciar sesión", "Accede con tu cuenta para entrar a esta transmisión.",
+            field("username", "Usuario") + field("password", "Contraseña", "password"),
+            "Iniciar sesión", async data => {
+                await api("/api/auth/login", { method: "POST", body: JSON.stringify(Object.fromEntries(data)) });
+                return true;
+            });
+    };
+    const createSession = async () => {
+        await show("Registrar sesión", "No existe una sesión para este emisor. Como propietario, puedes crearla.",
+            field("name", "Nombre de la sesión"),
+            "Crear sesión", async data => {
+                await api("/api/sessions", { method: "POST", body: JSON.stringify({ deviceId, name: data.get("name") }) });
+                return true;
+            });
+    };
+    const installAdmin = sessionId => {
+        if (document.getElementById("usAccessAdminButton")) return;
+        const button = document.createElement("button");
+        button.id = "usAccessAdminButton"; button.className = "us-access-admin-button";
+        button.type = "button"; button.textContent = "Usuarios y permisos";
+        document.body.appendChild(button);
+        button.addEventListener("click", () => openAdmin(sessionId));
+    };
+    const openAdmin = async sessionId => {
+        const panel = document.createElement("div"); panel.className = "us-access-admin-backdrop";
+        panel.innerHTML = '<section class="us-access-admin"><header><div><small>ADMINISTRACIÓN DE SESIÓN</small><h2>Usuarios y permisos</h2></div><button type="button" class="us-access-close" aria-label="Cerrar">×</button></header><div class="us-access-members" id="usMembers">Cargando usuarios…</div><form id="usGrantForm"><h3>Autorizar operador</h3>' +
+            field("username","Usuario") + field("displayName","Nombre visible") + field("password","Contraseña inicial (solo cuentas nuevas)","password",false) +
+            '<label class="us-access-check"><input type="checkbox" name="canViewStream" checked> Ver transmisión</label><label class="us-access-check"><input type="checkbox" name="canViewCommandCatalog"> Ver catálogo del editor</label>' +
+            '<div class="us-access-permissions"><label><input type="checkbox" name="permissions" value="editor.view"> Abrir editor remoto</label>' +
+            '<label><input type="checkbox" name="permissions" value="object.place"> Colocar objetos</label><label><input type="checkbox" name="permissions" value="object.select"> Seleccionar objetos</label>' +
+            '<label><input type="checkbox" name="permissions" value="object.move"> Mover objetos</label><label><input type="checkbox" name="permissions" value="object.rotate"> Rotar objetos</label>' +
+            '<label><input type="checkbox" name="permissions" value="object.delete"> Eliminar objetos</label><label><input type="checkbox" name="permissions" value="topView.control"> Controlar vista de planta</label>' +
+            '<label><input type="checkbox" name="permissions" value="topView.follow"> Seguir selección</label><label><input type="checkbox" name="permissions" value="camera.switch"> Cambiar cámara</label><label><input type="checkbox" name="permissions" value="stream.quality"> Cambiar calidad</label></div><div class="us-access-error" id="usGrantError"></div><button class="us-access-submit" type="submit">Guardar permisos</button></form></section>';
+        document.body.appendChild(panel);
+        panel.querySelector(".us-access-close").addEventListener("click", () => panel.remove());
+        const refresh = async () => {
+            const members = await api("/api/sessions/" + encodeURIComponent(sessionId) + "/users");
+            const host = panel.querySelector("#usMembers");
+            host.innerHTML = members.length ? members.map(m => `<article class="us-member"><div><b>${escapeHtml(m.displayName)}</b><small>@${escapeHtml(m.username)} · ${m.revokedAtUtc ? "Revocado" : "Autorizado"}</small><small>${escapeHtml(m.permissions.join(", ") || (m.canViewCommandCatalog ? "Solo catálogo" : "Solo vídeo"))}</small></div>${m.revokedAtUtc ? "" : `<button type="button" data-revoke="${m.userId}">Revocar</button>`}</article>`).join("") : "<p>No hay operadores asignados a esta sesión.</p>";
+            host.querySelectorAll("[data-revoke]").forEach(b => b.addEventListener("click", async () => {
+                if (!confirm("¿Revocar el acceso de este usuario?")) return;
+                await api("/api/sessions/" + encodeURIComponent(sessionId) + "/users/" + encodeURIComponent(b.dataset.revoke), { method: "DELETE" });
+                await refresh();
+            }));
+        };
+        panel.querySelector("#usGrantForm").addEventListener("submit", async event => {
+            event.preventDefault(); const form = event.currentTarget; const data = new FormData(form);
+            const payload = { username:data.get("username"), displayName:data.get("displayName"), password:data.get("password"),
+                canViewStream:data.has("canViewStream"), canViewCommandCatalog:data.has("canViewCommandCatalog"),
+                permissions:data.getAll("permissions") };
+            try {
+                await api("/api/sessions/" + encodeURIComponent(sessionId) + "/users", { method:"POST", body:JSON.stringify(payload) });
+                form.reset(); panel.querySelector("#usGrantError").textContent = ""; await refresh();
+            } catch(error) { panel.querySelector("#usGrantError").textContent = error.message; }
+        });
+        refresh().catch(error => { panel.querySelector("#usMembers").textContent = error.message; });
+    };
+    const escapeHtml = value => String(value).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+    const ready = (async () => {
+        if (!deviceId) throw new Error("Falta el identificador del dispositivo.");
+        const status = await api("/api/auth/bootstrap/status");
+        if (status.required) await bootstrap();
+        let me;
+        try { me = await api("/api/auth/me"); }
+        catch { await login(); me = await api("/api/auth/me"); }
+        let session;
+        try { session = await api("/api/sessions/by-device/" + encodeURIComponent(deviceId)); }
+        catch (error) {
+            if (error.status !== 404) throw error;
+            await createSession();
+            session = await api("/api/sessions/by-device/" + encodeURIComponent(deviceId));
+        }
+        await finish();
+        return true;
+    })().catch(error => {
+        gate.hidden = false;
+        content().innerHTML = '<h1>Acceso no disponible</h1><p class="us-access-description"></p><button class="us-access-submit" id="usAccessRetry">Reintentar</button>';
+        content().querySelector("p").textContent = error.message;
+        content().querySelector("#usAccessRetry").addEventListener("click", () => location.reload());
+        throw error;
+    });
+    window.UnityStreamAccess = { ready };
+})();
