@@ -135,6 +135,7 @@ namespace UnityStream.Client
         private Camera _topViewCamera;
         private Camera _perspectivePreviewCamera;
         private string _perspectivePreviewObjectId;
+        private Vector3 _perspectivePreviewPositionOffset;
         private Vector3 _topViewInitialPosition;
         private float _topViewInitialOrthographicSize;
 
@@ -242,11 +243,16 @@ namespace UnityStream.Client
                 return;
             }
 
-            // Calcular el encuadre solo al cambiar el objeto seleccionado.
-            // Los bounds varian al rotar y no deben mover la camara de perspectiva.
+            // La cámara cercana acompaña la posición del objeto seleccionado,
+            // pero conserva su orientación y su desplazamiento aunque el objeto rote.
             if (_perspectivePreviewObjectId == selected.id)
+            {
+                _perspectivePreviewCamera.transform.position =
+                    selected.instance.transform.position + _perspectivePreviewPositionOffset;
                 return;
+            }
 
+            // Calcular el encuadre inicial únicamente al cambiar la selección.
             var renderers = selected.instance.GetComponentsInChildren<Renderer>();
             Bounds bounds;
             if (renderers != null && renderers.Length > 0)
@@ -270,6 +276,8 @@ namespace UnityStream.Client
             _perspectivePreviewCamera.transform.position = target + direction * distance;
             _perspectivePreviewCamera.transform.rotation =
                 Quaternion.LookRotation(target - _perspectivePreviewCamera.transform.position, Vector3.up);
+            _perspectivePreviewPositionOffset =
+                _perspectivePreviewCamera.transform.position - selected.instance.transform.position;
             _perspectivePreviewCamera.fieldOfView = previewFieldOfView;
             _perspectivePreviewCamera.nearClipPlane = Mathf.Max(0.01f, distance / 1000f);
             _perspectivePreviewCamera.farClipPlane = Mathf.Max(100f, distance * 20f);
