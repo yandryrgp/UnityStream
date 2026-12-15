@@ -160,8 +160,7 @@ namespace UnityStream.Client
                 centerZ = state.center.y,
                 referenceRotation = state.rotation,
                 markers = BuildMarkers(true),
-                sprites = BuildSpriteAssets(),
-                terrains = BuildTerrainAssets()
+                sprites = BuildSpriteAssets()
             };
             var json = JsonUtility.ToJson(message);
             foreach (var viewerId in streamClient.GetConnectedViewerIds())
@@ -187,7 +186,8 @@ namespace UnityStream.Client
                 height = height,
                 updateRate = Mathf.Clamp(updatesPerSecond, 1f, 20f),
                 markers = BuildMarkers(true),
-                sprites = BuildSpriteAssets()
+                sprites = BuildSpriteAssets(),
+                terrains = BuildTerrainAssets()
             };
         }
 
