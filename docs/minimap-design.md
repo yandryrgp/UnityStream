@@ -168,3 +168,16 @@ Los elementos y waypoints ya se registran y se envían; la interfaz web muestra 
 - Probar norte fijo, mapa rotatorio, seguimiento y centro fijo.
 - Confirmar que el minimapa permanece visible en transmisión, pantalla completa y vista de mapa, y que se oculta exclusivamente durante el Editor.
 - Verificar reconexión, múltiples espectadores y desconexión sin recursos residuales.
+
+
+## 11. Corrección de terreno, detección automática y sprites
+
+La primera versión no enviaba un mapa del terreno y no descubría automáticamente objetos sin componente de registro. Esta corrección añade:
+
+- Textura topográfica ligera generada a partir de la altura y las normales de cada componente `Terrain` activo.
+- Límites y centro automáticos a partir del terreno cuando `Use Terrain Bounds` está activado.
+- Descubrimiento periódico de objetos con `Renderer`; los objetos renderizados que no estén registrados reciben automáticamente `UnityStreamMiniMapElement`.
+- Sprites integrados generados por Unity: `player`, `waypoint`, `object`, `target`, `poi`, `destination`, `vehicle`, `building`, `enemy`, `ally`, `camera` y `spawn`.
+- Los sprites integrados no requieren importar PNG, atlas ni habilitar Read/Write. Los sprites personalizados siguen teniendo prioridad.
+
+**Alcance visual:** el terreno se representa mediante un relieve topográfico simplificado, no mediante una copia exacta de sus materiales, caminos o vegetación. Los objetos con Renderer aparecen como marcadores, no como modelos 3D completos.
