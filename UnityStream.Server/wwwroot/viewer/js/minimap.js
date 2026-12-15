@@ -8,7 +8,7 @@
     const ctx = canvas.getContext("2d");
     const state = {
         channel: null, initialized: false, config: null, markers: [],
-        images: new Map(), animation: 0, width: 220, height: 180
+        images: new Map(), terrainImages: new Map(), terrains: [], animation: 0, width: 220, height: 180
     };
 
     const resize = () => {
@@ -35,6 +35,17 @@
         });
     };
 
+    const loadTerrains = terrains => {
+        state.terrains = Array.isArray(terrains) ? terrains : [];
+        state.terrains.forEach(item => {
+            if (!item || !item.id || typeof item.dataUrl !== "string" || !item.dataUrl.startsWith("data:image/")) return;
+            const image = new Image();
+            image.onload = () => { state.terrainImages.set(item.id, image); draw(); };
+            image.onerror = () => console.warn("[MiniMapa] No se pudo cargar el terreno:", item.id);
+            image.src = item.dataUrl;
+        });
+    };
+
     const applyMessage = data => {
         if (!data || data.version !== 1) return;
         if (data.type === "minimap.init") {
@@ -44,6 +55,7 @@
             state.markers = Array.isArray(data.markers) ? data.markers : [];
             state.initialized = true;
             loadSprites(data.sprites);
+            loadTerrains(data.terrains);
             panel.hidden = false;
             resize();
         } else if (data.type === "minimap.update" && state.initialized) {
@@ -69,6 +81,8 @@
             state.initialized = false;
             state.config = null;
             state.markers = [];
+            state.terrainImages.clear();
+            state.terrains = [];
             panel.hidden = true;
             draw();
         };
@@ -87,6 +101,8 @@
         state.config = null;
         state.markers = [];
         state.images.clear();
+        state.terrainImages.clear();
+        state.terrains = [];
         panel.hidden = true;
         draw();
     };
@@ -120,6 +136,24 @@
         ctx.save();
         ctx.beginPath(); ctx.rect(ox, oy, mapW, mapH); ctx.clip();
         ctx.fillStyle = "#0b1b2b"; ctx.fillRect(ox, oy, mapW, mapH);
+        const terrainAngle = c.orientation === "follow" ? (Number(c.referenceRotation) || 0) * Math.PI / 180 : 0;
+        const terrainCos = Math.cos(terrainAngle), terrainSin = Math.sin(terrainAngle);
+        const centerPx = ox + mapW / 2, centerPy = oy + mapH / 2;
+        state.terrains.forEach(terrain => {
+            const image = state.terrainImages.get(terrain.id);
+            if (!image || !image.complete || !image.naturalWidth) return;
+            const terrainWidth = Number(terrain.maxX) - Number(terrain.minX);
+            const terrainDepth = Number(terrain.maxZ) - Number(terrain.minZ);
+            if (!(terrainWidth > 0 && terrainDepth > 0)) return;
+            const sx = scale * terrainWidth / image.naturalWidth;
+            const sz = scale * terrainDepth / image.naturalHeight;
+            const a = sx * terrainCos, b = -sx * terrainSin;
+            const cc = sz * terrainSin, d = sz * terrainCos;
+            const tx = centerPx + (Number(terrain.minX) - centerX) * scale * terrainCos - (Number(terrain.maxZ) - centerZ) * scale * terrainSin;
+            const ty = centerPy - ((Number(terrain.minX) - centerX) * scale * terrainSin + (Number(terrain.maxZ) - centerZ) * scale * terrainCos);
+            ctx.save(); ctx.globalAlpha = 0.96; ctx.transform(a, b, cc, d, tx, ty);
+            ctx.drawImage(image, 0, 0, image.naturalWidth, image.naturalHeight); ctx.restore();
+        });
         ctx.strokeStyle = "#203a52"; ctx.lineWidth = 1;
         const step = Math.max(1, Math.pow(10, Math.floor(Math.log10(Math.max(spanX, spanZ) / 5))));
         for (let x = Math.ceil(left / step) * step; x <= left + spanX; x += step) {
@@ -150,7 +184,7 @@
             if (sprite && sprite.complete && sprite.naturalWidth) {
                 ctx.drawImage(sprite, -size / 2, -size / 2, size, size);
             } else {
-                const glyphs = { player: "▲", waypoint: "●", object: "◆", target: "◎", poi: "★", destination: "⚑" };
+                const glyphs = { player: "▲", waypoint: "●", object: "◆", target: "◎", poi: "★", destination: "⚑", vehicle: "▰", building: "⌂", enemy: "▲", ally: "◆", camera: "◉", spawn: "+" };
                 ctx.font = "bold " + (size + 2) + "px Segoe UI Symbol, sans-serif";
                 ctx.textAlign = "center"; ctx.textBaseline = "middle";
                 ctx.fillStyle = marker.category === "player" ? "#69c5ff" :
