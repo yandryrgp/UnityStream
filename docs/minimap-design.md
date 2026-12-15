@@ -1,0 +1,130 @@
+# MiniMapa — diseño técnico inicial
+
+**Rama:** `MiniMapa`  
+**Base:** `v3.0-stable`  
+**Estado:** diseño aprobado; implementación pendiente.  
+**Objetivo:** añadir un minimapa persistente al visor web sin alterar el mapa de planta ni el editor remoto existentes.
+
+## 1. Requisitos funcionales
+
+- Mostrar el minimapa en la esquina inferior derecha del área de transmisión.
+- Mantenerlo visible durante la transmisión normal y en pantalla completa.
+- Ocultarlo mientras el modo Editor esté activo y restaurarlo al salir.
+- No mostrarlo en el Dashboard ni en el perfil técnico.
+- Reutilizar el sistema de coordenadas y la información de escena de Unity; no duplicar ni incrustar la vista de planta como vídeo.
+- Permitir configurar desde Unity orientación, seguimiento, zoom, tamaño y visibilidad.
+- Admitir sprites asignados por el desarrollador y un conjunto de iconos predefinidos.
+- Representar waypoints, objetos registrados y la posición/dirección de referencia.
+- Mantener intactas las versiones estables y desarrollar únicamente en esta rama.
+
+## 2. Decisiones de arquitectura
+
+### Unity (fuente de verdad)
+
+Añadir componentes independientes dentro de `UnityStream.Client/Runtime/`:
+
+- `UnityStreamMiniMap`: configuración global, límites del mapa, referencia de seguimiento y publicación del estado.
+- `UnityStreamMiniMapElement`: componente opcional para registrar un objeto de escena y su sprite.
+- `UnityStreamMiniMapWaypoint`: componente para definir waypoints con nombre, posición, categoría y sprite.
+- `UnityStreamMiniMapSpriteLibrary`: catálogo de sprites predefinidos y personalizados, con identificadores estables.
+
+La configuración global debe incluir, como mínimo:
+
+- Modo de orientación: norte fijo o rotación según la referencia.
+- Seguimiento: referencia móvil o centro fijo.
+- Referencia seguida: Transform asignado en el Inspector.
+- Zoom/escala y límites X/Z del área representada.
+- Tamaño del minimapa y visibilidad por categoría.
+- Frecuencia de actualización de posiciones.
+
+Los elementos se registrarán y retirarán automáticamente al habilitarse/deshabilitarse o destruirse. La posición se obtiene del mundo Unity usando X/Z; la altura Y no altera la posición 2D del marcador.
+
+### Transporte
+
+Usar un canal de datos dedicado para MiniMapa, separado del canal de edición de escena. El contrato tendrá mensajes versionados para:
+
+- configuración e inicialización del minimapa;
+- catálogo de iconos;
+- alta/baja de elementos;
+- actualización agrupada de posiciones y orientación;
+- cambios de visibilidad/estado.
+
+Las posiciones se enviarán agrupadas y a una frecuencia configurable para evitar un mensaje por objeto en cada frame. Los datos del minimapa no deben modificar el protocolo de comandos del editor ni interrumpir el vídeo principal.
+
+### Visor web
+
+Añadir un componente visual independiente dentro de `UnityStream.Server/wwwroot/viewer/`:
+
+- `minimap.js`: recepción y representación de datos.
+- `minimap.css`: apariencia, posición y adaptación responsive.
+- Un contenedor propio en `viewer/index.html`.
+
+El renderizado será 2D (Canvas o SVG), con los sprites como marcadores. El minimapa tendrá su propio ciclo de actualización y limpieza. No debe depender de la pista de vídeo de la vista de planta.
+
+## 3. Coordenadas y presentación
+
+- Los límites del área se definirán explícitamente desde Unity mediante un rectángulo X/Z o límites equivalentes.
+- La conversión de mundo a minimapa normalizará X/Z respecto a esos límites.
+- En modo norte fijo, el mapa conserva su orientación y el indicador de referencia rota.
+- En modo rotatorio, el indicador de referencia permanece orientado hacia arriba y los marcadores rotan alrededor del centro.
+- En seguimiento, el centro representa la referencia configurada; en modo fijo, representa el centro del área.
+- El zoom cambia la escala visible sin alterar las posiciones reales de los objetos.
+- Los marcadores fuera del área visible se recortan; no se debe inventar una posición para elementos fuera de los límites.
+
+## 4. Catálogo de sprites
+
+Cada categoría podrá seleccionar un sprite personalizado desde el Inspector de Unity. Si no se asigna uno, se utilizará el icono predefinido correspondiente.
+
+Identificadores iniciales propuestos:
+
+- `player`: referencia seguida.
+- `waypoint`: waypoint genérico.
+- `object`: objeto 3D.
+- `target`: objetivo.
+- `poi`: punto de interés.
+- `destination`: destino.
+
+Los recursos personalizados se serializarán y transmitirán una sola vez por sesión, con caché por identificador/hash. Las actualizaciones normales enviarán únicamente identificadores de sprite y transformaciones. La implementación debe validar tamaño/formato de imagen y manejar sprites no disponibles con el icono predefinido.
+
+## 5. Visibilidad e integración con el Editor
+
+El visor será responsable de mostrar/ocultar el contenedor según el estado real del modo Editor:
+
+- transmisión normal: visible;
+- pantalla completa: visible;
+- Editor abierto: oculto;
+- Editor cerrado: visible de nuevo.
+
+La visibilidad no debe depender de que la vista de planta esté activa. El minimapa no se debe mostrar encima del espacio de trabajo del Editor.
+
+**Restricción de mantenimiento:** no modificar `UnityStreamRemoteSceneEditor.cs` para implementar MiniMapa. La integración debe realizarse mediante componentes nuevos y puntos de extensión independientes del editor.
+
+## 6. Rendimiento y ciclo de vida
+
+- Actualizar posiciones a una frecuencia configurable, inicialmente 5–10 Hz.
+- Enviar solo cambios cuando sea posible y agruparlos por lote.
+- Cachear sprites por sesión; no codificar imágenes en cada actualización.
+- Liberar canales, texturas, listeners, temporizadores y referencias al desconectar.
+- Si el canal MiniMapa no está disponible, la transmisión principal y el Editor deben seguir funcionando.
+- Si no existe configuración o límites válidos, mostrar el minimapa en estado no disponible en vez de ubicar marcadores incorrectamente.
+
+## 7. Plan de implementación
+
+1. Auditar los puntos de extensión de `UnityStreamClient` y el ciclo de vida de los canales de datos sin alterar el editor.
+2. Implementar los modelos, configuración y componentes Runtime de Unity.
+3. Implementar el canal dedicado y el contrato versionado.
+4. Implementar el overlay web, el catálogo de sprites y la visibilidad vinculada al Editor.
+5. Añadir documentación de uso en Unity y ejemplos de configuración.
+6. Validar compilación, conexión, múltiples elementos, orientación, seguimiento, zoom, pantalla completa y ocultación/restauración del Editor.
+
+## 8. Criterios de aceptación
+
+- El minimapa aparece abajo a la derecha durante el streaming.
+- Sigue visible al entrar en pantalla completa.
+- Desaparece al entrar al Editor y vuelve al salir.
+- Los waypoints y objetos muestran el sprite configurado o el predefinido.
+- Los modos norte fijo/rotatorio y seguimiento/fijo funcionan de forma independiente.
+- Zoom, límites y tamaño son configurables desde Unity.
+- No se modifica `UnityStreamRemoteSceneEditor.cs`.
+- La desconexión y reconexión no dejan marcadores, listeners ni recursos residuales.
+- Las funciones de transmisión, grabación, mapa y comandos existentes continúan operativas.
