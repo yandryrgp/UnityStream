@@ -188,3 +188,14 @@ La primera versión no enviaba un mapa del terreno y no descubría automáticame
 En cada objeto con `UnityStreamMiniMapElement`, el campo **Predefined Icon** permite elegir un icono integrado desde un desplegable. Opciones: Object, Player, Waypoint, Target, Poi, Destination, Vehicle, Building, Enemy, Ally, Camera y Spawn. El campo **Minimap Sprite** puede sobrescribir el icono con un Sprite propio. Si no se asigna, Unity genera y utiliza el icono predefinido automáticamente.
 
 Para waypoints, `UnityStreamMiniMapWaypoint` usa el icono Waypoint de forma predeterminada y permite sobrescribirlo mediante **Minimap Sprite**.
+
+
+## 13. Configuración después de actualizar la rama
+
+1. Actualizar el repositorio local desde la rama `MiniMapa` y esperar a que Unity termine de importar los scripts.
+2. En la escena que se transmite, mantener activo el GameObject que contiene `UnityStreamMiniMap`.
+3. En el Inspector, dejar **Auto Discover Scene Renderers** y **Use Terrain Bounds** activados.
+4. La escena debe contener un componente Unity `Terrain` activo para generar el fondo topográfico. Si la referencia no está asignada, el centro se calcula desde el terreno; si se asigna, el minimapa sigue ese Transform.
+5. Ejecutar la escena y recargar el visor con `Ctrl+F5` para evitar JavaScript/CSS almacenados en caché.
+
+Los objetos con `MeshRenderer`, `SkinnedMeshRenderer` u otro `Renderer` activo se detectan automáticamente. Los objetos que no tengan Renderer (por ejemplo, objetos con solo Collider o datos lógicos) deben llevar `UnityStreamMiniMapElement` o `UnityStreamMiniMapWaypoint` manualmente. Si la escena usa un terreno construido como malla en vez del componente `Terrain`, se detectará como objeto renderizado, pero no se generará el mapa topográfico de altura.
