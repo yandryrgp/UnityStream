@@ -131,7 +131,8 @@
             ctx.beginPath(); ctx.moveTo(ox, py); ctx.lineTo(ox + mapW, py); ctx.stroke();
         }
 
-        const angle = c.orientation === "follow" ? -(Number(c.referenceRotation) || 0) * Math.PI / 180 : 0;
+        const referenceRotation = (Number(c.referenceRotation) || 0) * Math.PI / 180;
+        const angle = c.orientation === "follow" ? referenceRotation : 0;
         const cos = Math.cos(angle), sin = Math.sin(angle);
         const centerPx = ox + mapW / 2, centerPy = oy + mapH / 2;
         (state.markers || []).forEach(marker => {
@@ -145,7 +146,7 @@
             ctx.save();
             ctx.translate(px, py);
             if (marker.category === "player" || c.orientation === "follow")
-                ctx.rotate((Number(marker.rotation) || 0) * Math.PI / 180 + angle);
+                ctx.rotate(((Number(marker.rotation) || 0) - (c.orientation === "follow" ? referenceRotation * 180 / Math.PI : 0)) * Math.PI / 180);
             if (sprite && sprite.complete && sprite.naturalWidth) {
                 ctx.drawImage(sprite, -size / 2, -size / 2, size, size);
             } else {
