@@ -1,0 +1,42 @@
+/* MiniMapa: overlay compacto del visor, independiente del panel de vista en planta. */
+#miniMapPanel {
+    position: absolute;
+    z-index: 16;
+    right: 18px;
+    bottom: 86px;
+    width: 230px;
+    height: 210px;
+    overflow: hidden;
+    border: 1px solid #36536d;
+    border-radius: 12px;
+    background: #071321ed;
+    box-shadow: 0 12px 34px #0009;
+    backdrop-filter: blur(10px);
+    pointer-events: none;
+}
+#miniMapPanel[hidden] { display: none !important; }
+#miniMapPanel header {
+    display: flex;
+    height: 29px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 9px;
+    border-bottom: 1px solid #263d52;
+    color: #c8d9e9;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: .12em;
+}
+#miniMapPanel header span:last-child { color: #6e9bc3; font-size: 8px; }
+#miniMapCanvas { display: block; width: 100%; height: calc(100% - 30px); }
+body.viewer-editor-active #miniMapPanel,
+body.viewer-map-active #miniMapPanel { display: none !important; }
+@media(max-width:760px) {
+    #miniMapPanel { right: 10px; bottom: 145px; width: 164px; height: 150px; border-radius: 9px; }
+    #miniMapPanel header { height: 24px; padding: 0 6px; font-size: 8px; }
+    #miniMapPanel header span:last-child { font-size: 7px; }
+    #miniMapCanvas { height: calc(100% - 25px); }
+}
+@media(max-width:420px) {
+    #miniMapPanel { right: 7px; bottom: 155px; width: 140px; height: 130px; }
+}
