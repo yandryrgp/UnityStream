@@ -104,7 +104,11 @@
   <!-- Live video, auxiliary views, remote editor and playback controls. -->
   <main class="player" id="player">
     <section id="miniMapPanel" hidden aria-label="Minimapa">
-      <header><span>MINIMAPA</span><span>UNITY 3D</span></header>
+      <header><span>MINIMAPA</span><div class="minimap-tools" aria-label="Controles de zoom">
+        <button id="miniMapZoomOut" type="button" title="Alejar" aria-label="Alejar">−</button>
+        <button id="miniMapZoomReset" type="button" title="Restablecer zoom" aria-label="Restablecer zoom">⌂</button>
+        <button id="miniMapZoomIn" type="button" title="Acercar" aria-label="Acercar">+</button>
+      </div></header>
       <canvas id="miniMapCanvas" aria-label="Posición de waypoints y objetos"></canvas>
     </section>
     <video id="remoteVideo" autoplay playsinline></video>
