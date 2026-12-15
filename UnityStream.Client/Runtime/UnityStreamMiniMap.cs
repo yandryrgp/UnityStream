@@ -65,6 +65,7 @@ namespace UnityStream.Client
             public float centerZ;
             public float referenceRotation;
             public Marker[] markers;
+            public SpriteAsset[] sprites;
         }
 
         [Header("Conexión")]
@@ -131,7 +132,8 @@ namespace UnityStream.Client
                 centerX = state.center.x,
                 centerZ = state.center.y,
                 referenceRotation = state.rotation,
-                markers = BuildMarkers(false)
+                markers = BuildMarkers(true),
+                sprites = BuildSpriteAssets()
             };
             var json = JsonUtility.ToJson(message);
             foreach (var viewerId in streamClient.GetConnectedViewerIds())
