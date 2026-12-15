@@ -9,13 +9,14 @@ namespace UnityStream.Client
         [SerializeField] private string elementId;
         [SerializeField] private string displayName;
         [SerializeField] private string category = "object";
+        [SerializeField] private UnityStreamMiniMapSpriteLibrary.PredefinedIcon predefinedIcon = UnityStreamMiniMapSpriteLibrary.PredefinedIcon.Object;
         [SerializeField] private Sprite minimapSprite;
         [SerializeField] private bool visible = true;
         [SerializeField, HideInInspector] private bool autoDiscovered;
 
         public string ElementId => string.IsNullOrWhiteSpace(elementId) ? gameObject.GetInstanceID().ToString() : elementId;
         public string DisplayName => string.IsNullOrWhiteSpace(displayName) ? gameObject.name : displayName;
-        public string Category => string.IsNullOrWhiteSpace(category) ? "object" : category;
+        public string Category => string.IsNullOrWhiteSpace(category) || category == "object" ? predefinedIcon.ToString().ToLowerInvariant() : category;
         public Sprite MinimapSprite => minimapSprite;
         public bool Visible => visible;
 
