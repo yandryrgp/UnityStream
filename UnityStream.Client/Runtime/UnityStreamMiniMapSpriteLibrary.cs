@@ -8,6 +8,7 @@ namespace UnityStream.Client
     [CreateAssetMenu(fileName = "UnityStreamMiniMapSpriteLibrary", menuName = "UnityStream/MiniMapa/Sprite Library")]
     public sealed class UnityStreamMiniMapSpriteLibrary : ScriptableObject
     {
+        public enum PredefinedIcon { Object, Player, Waypoint, Target, Poi, Destination, Vehicle, Building, Enemy, Ally, Camera, Spawn }
         [Serializable] public sealed class Entry { public string id; public Sprite sprite; }
         [SerializeField] private List<Entry> customSprites = new List<Entry>();
         private static readonly Dictionary<string, Sprite> Cache = new Dictionary<string, Sprite>();
