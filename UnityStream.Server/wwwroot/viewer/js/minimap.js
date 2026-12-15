@@ -138,7 +138,7 @@
         ctx.fillStyle = "#0b1b2b"; ctx.fillRect(ox, oy, mapW, mapH);
         const terrainAngle = c.orientation === "follow" ? (Number(c.referenceRotation) || 0) * Math.PI / 180 : 0;
         const terrainCos = Math.cos(terrainAngle), terrainSin = Math.sin(terrainAngle);
-        const centerPx = ox + mapW / 2, centerPy = oy + mapH / 2;
+        const terrainCenterPx = ox + mapW / 2, terrainCenterPy = oy + mapH / 2;
         state.terrains.forEach(terrain => {
             const image = state.terrainImages.get(terrain.id);
             if (!image || !image.complete || !image.naturalWidth) return;
@@ -149,8 +149,8 @@
             const sz = scale * terrainDepth / image.naturalHeight;
             const a = sx * terrainCos, b = -sx * terrainSin;
             const cc = sz * terrainSin, d = sz * terrainCos;
-            const tx = centerPx + (Number(terrain.minX) - centerX) * scale * terrainCos - (Number(terrain.maxZ) - centerZ) * scale * terrainSin;
-            const ty = centerPy - ((Number(terrain.minX) - centerX) * scale * terrainSin + (Number(terrain.maxZ) - centerZ) * scale * terrainCos);
+            const tx = terrainCenterPx + (Number(terrain.minX) - centerX) * scale * terrainCos - (Number(terrain.maxZ) - centerZ) * scale * terrainSin;
+            const ty = terrainCenterPy - ((Number(terrain.minX) - centerX) * scale * terrainSin + (Number(terrain.maxZ) - centerZ) * scale * terrainCos);
             ctx.save(); ctx.globalAlpha = 0.96; ctx.transform(a, b, cc, d, tx, ty);
             ctx.drawImage(image, 0, 0, image.naturalWidth, image.naturalHeight); ctx.restore();
         });
