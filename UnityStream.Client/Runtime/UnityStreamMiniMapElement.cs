@@ -1,0 +1,27 @@
+using UnityEngine;
+
+namespace UnityStream.Client
+{
+    /// <summary>Registra un objeto de escena para representarlo en el minimapa.</summary>
+    [DisallowMultipleComponent]
+    public sealed class UnityStreamMiniMapElement : MonoBehaviour
+    {
+        [SerializeField] private string elementId;
+        [SerializeField] private string displayName;
+        [SerializeField] private string category = "object";
+        [SerializeField] private Sprite minimapSprite;
+        [SerializeField] private bool visible = true;
+
+        public string ElementId => string.IsNullOrWhiteSpace(elementId) ? gameObject.GetInstanceID().ToString() : elementId;
+        public string DisplayName => string.IsNullOrWhiteSpace(displayName) ? gameObject.name : displayName;
+        public string Category => string.IsNullOrWhiteSpace(category) ? "object" : category;
+        public Sprite MinimapSprite => minimapSprite;
+        public bool Visible => visible;
+
+        private void OnEnable() => UnityStreamMiniMap.Register(this);
+        private void OnDisable() => UnityStreamMiniMap.Unregister(this);
+
+        /// <summary>Actualiza la visibilidad del marcador en el minimapa.</summary>
+        public void SetVisible(bool value) => visible = value;
+    }
+}
