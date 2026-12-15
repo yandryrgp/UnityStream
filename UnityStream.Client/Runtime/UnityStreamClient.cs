@@ -30,6 +30,7 @@ namespace UnityStream.Client
         public event Action<string> Diagnostic;
         public event Action<string> RemoteControlChannelOpened;
         public event Action<string, string> RemoteControlMessageReceived;
+        public event Action<string> MiniMapChannelOpened;
         public UnityStreamConnectionState ConnectionState { get; private set; } = UnityStreamConnectionState.Stopped;
         public int ConnectedViewerCount => _peers.Count;
         public int ActiveCameraCount => _cameraCaptures.Count;
@@ -172,6 +173,7 @@ namespace UnityStream.Client
         private readonly ConcurrentQueue<SignalMessage> _incoming = new();
         private readonly ConcurrentQueue<string> _failedPeers = new();
         private readonly ConcurrentQueue<RemoteControlPacket> _remoteControlIncoming = new();
+        private readonly ConcurrentQueue<MiniMapPacket> _miniMapIncoming = new();
         private readonly SemaphoreSlim _sendLock = new(1, 1);
         private readonly Dictionary<string, PeerSession> _peers = new();
 
@@ -215,6 +217,20 @@ namespace UnityStream.Client
 
         public Camera GetViewerCamera(string viewerId) =>
             _peers.TryGetValue(viewerId, out var session) ? session.CurrentCamera : null;
+
+        /// <summary>Envía datos del minimapa al espectador indicado sin depender del permiso de edición.</summary>
+        public bool SendMiniMapMessage(string viewerId, string json)
+        {
+            if (string.IsNullOrWhiteSpace(json) || !_peers.TryGetValue(viewerId, out var session) ||
+                session.MiniMapChannel == null || session.MiniMapChannel.ReadyState != RTCDataChannelState.Open)
+                return false;
+            try { session.MiniMapChannel.Send(json); return true; }
+            catch (Exception ex)
+            {
+                Debug.LogWarning("[UnityStream][MiniMapa] No se pudo enviar datos a " + viewerId + ": " + ex.Message);
+                return false;
+            }
+        }
 
         public bool SendRemoteControlMessage(string viewerId, string json)
         {
@@ -570,6 +586,10 @@ var delay = Mathf.Max(1f, reconnectInitialDelaySeconds);
                 else
                     RemoteControlMessageReceived?.Invoke(controlPacket.ViewerId, controlPacket.Json);
             }
+
+            while (_miniMapIncoming.TryDequeue(out var miniMapPacket))
+                if (_peers.ContainsKey(miniMapPacket.ViewerId) && miniMapPacket.ChannelOpened)
+                    MiniMapChannelOpened?.Invoke(miniMapPacket.ViewerId);
 
             if (_peers.Count == 0) return;
             if (!adaptivePerformance)
@@ -1415,6 +1435,18 @@ var delay = Mathf.Max(1f, reconnectInitialDelaySeconds);
             var session = new PeerSession(viewerId, peer) { CurrentCamera = initialCamera, Quality = streamingProfile, RecoveryAttempts = recoveryAttempts, CanEdit = canEdit };
             _peers.Add(viewerId, session);
 
+            // Canal exclusivo del minimapa, disponible para todos los espectadores.
+            try
+            {
+                session.MiniMapChannel = peer.CreateDataChannel("unitystream-minimap");
+                session.MiniMapChannel.OnOpen = () =>
+                    _miniMapIncoming.Enqueue(new MiniMapPacket(viewerId, true));
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning("[UnityStream][MiniMapa] No se pudo crear el canal para " + viewerId + ": " + ex.Message);
+            }
+
             if (canEdit)
             {
                 try
@@ -1862,6 +1894,8 @@ var delay = Mathf.Max(1f, reconnectInitialDelaySeconds);
             }
             try
             {
+                session.MiniMapChannel?.Close();
+                session.MiniMapChannel?.Dispose();
                 session.ControlChannel?.Close();
                 session.ControlChannel?.Dispose();
                 session.Peer?.Close();
@@ -2012,11 +2046,19 @@ var delay = Mathf.Max(1f, reconnectInitialDelaySeconds);
             }
         }
 
+        private sealed class MiniMapPacket
+        {
+            public string ViewerId { get; }
+            public bool ChannelOpened { get; }
+            public MiniMapPacket(string viewerId, bool channelOpened) { ViewerId = viewerId; ChannelOpened = channelOpened; }
+        }
+
         private sealed class PeerSession
         {
             public string ViewerId { get; }
             public RTCPeerConnection Peer { get; }
             public RTCDataChannel ControlChannel { get; set; }
+            public RTCDataChannel MiniMapChannel { get; set; }
             public bool CanEdit { get; set; }
             public Queue<SignalMessage> PendingIce { get; } = new();
             public bool RemoteDescriptionSet { get; set; }
