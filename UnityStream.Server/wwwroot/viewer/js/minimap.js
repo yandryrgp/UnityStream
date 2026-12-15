@@ -50,8 +50,8 @@
         if (!data || data.version !== 1) return;
         if (data.type === "minimap.init") {
             state.config = data;
-            panel.style.setProperty("--minimap-width", Math.max(120, Math.min(600, Number(data.width) || 220)) + "px");
-            panel.style.setProperty("--minimap-height", Math.max(100, Math.min(500, Number(data.height) || 180) + 30) + "px");
+            panel.style.setProperty("--minimap-width", Math.max(260, Math.min(600, Number(data.width) || 220)) + "px");
+            panel.style.setProperty("--minimap-height", Math.max(280, Math.min(500, Number(data.height) || 180) + 110) + "px");
             state.markers = Array.isArray(data.markers) ? data.markers : [];
             state.initialized = true;
             loadSprites(data.sprites);
