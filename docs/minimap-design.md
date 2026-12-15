@@ -128,3 +128,17 @@ La visibilidad no debe depender de que la vista de planta esté activa. El minim
 - No se modifica `UnityStreamRemoteSceneEditor.cs`.
 - La desconexión y reconexión no dejan marcadores, listeners ni recursos residuales.
 - Las funciones de transmisión, grabación, mapa y comandos existentes continúan operativas.
+
+
+## 9. Estado de implementación — primera integración
+
+La rama `MiniMapa` incorpora una primera versión del sistema:
+
+- Componentes Runtime para registrar objetos y waypoints.
+- Catálogo de sprites personalizados con categorías de iconos de reserva.
+- Configuración de orientación norte fijo/rotación, seguimiento/fijo, límites X/Z, zoom, dimensiones y frecuencia.
+- Canal WebRTC `unitystream-minimap`, independiente del canal `unitystream-scene-control` y disponible para espectadores sin permiso de Editor.
+- Overlay 2D en la esquina inferior derecha del visor.
+- Ocultación mediante el estado `viewer-editor-active`; el minimapa no depende de la pista de cámara cenital.
+
+Esta integración es una base de desarrollo y todavía requiere compilación en Unity 6, pruebas WebRTC reales, revisión del envío incremental de sprites y validación visual responsive. No se declara lista para producción ni se ha integrado en una versión estable.
