@@ -101,6 +101,9 @@ namespace UnityStream.Client
             if (streamClient == null) streamClient = FindObjectOfType<UnityStreamClient>();
             if (streamClient != null) streamClient.MiniMapChannelOpened += OnMiniMapChannelOpened;
             _nextUpdate = 0f;
+            if (streamClient != null)
+                foreach (var viewerId in streamClient.GetConnectedViewerIds())
+                    OnMiniMapChannelOpened(viewerId);
         }
 
         private void OnDisable()
