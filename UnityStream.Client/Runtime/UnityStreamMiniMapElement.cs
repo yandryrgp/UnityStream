@@ -11,6 +11,7 @@ namespace UnityStream.Client
         [SerializeField] private string category = "object";
         [SerializeField] private Sprite minimapSprite;
         [SerializeField] private bool visible = true;
+        [SerializeField, HideInInspector] private bool autoDiscovered;
 
         public string ElementId => string.IsNullOrWhiteSpace(elementId) ? gameObject.GetInstanceID().ToString() : elementId;
         public string DisplayName => string.IsNullOrWhiteSpace(displayName) ? gameObject.name : displayName;
@@ -23,5 +24,10 @@ namespace UnityStream.Client
 
         /// <summary>Actualiza la visibilidad del marcador en el minimapa.</summary>
         public void SetVisible(bool value) => visible = value;
+
+        internal void SetAutoDiscoveredCategory(string value)
+        {
+            if (!autoDiscovered) { autoDiscovered = true; category = value; }
+        }
     }
 }
