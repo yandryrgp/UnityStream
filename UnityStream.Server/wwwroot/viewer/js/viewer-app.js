@@ -396,7 +396,7 @@
         selectionHighlight.hidden=true; transformGizmo.hidden=true; selectedObjectScreen=null;
         topViewAvailable=false; topViewVisible=false; document.body.classList.remove("viewer-map-active","viewer-editor-active"); const navTopView=document.getElementById("navTopView"); navTopView.disabled=true; navTopView.classList.remove("active"); navTopView.setAttribute("aria-pressed","false"); topViewPanel.classList.remove("visible","expanded","pan-mode");
         if (peer) { peer.onicecandidate = null; peer.ontrack = null; peer.onconnectionstatechange = null; peer.oniceconnectionstatechange = null; peer.ondatachannel = null; peer.close(); peer = null; }
-        sceneControl = null; setEditorEnabled(false);
+        sceneControl = null; window.UnityStreamMiniMap?.detach(); setEditorEnabled(false);
         pendingIce = []; video.srcObject = null; pendingAuxiliaryTracks.clear();topViewTrackMid=-1;previewTrackMid=-1; video.classList.remove("camera-unavailable");mainVideoPausedForTopView=false;mainVideoPauseSignalSent=false; topViewVideo.srcObject = null; previewVideo.srcObject = null;previewAvailable=false;previewVisible=false;previewPanel.classList.remove("visible");topViewPanel.classList.remove("visible","expanded");topViewVisible=false; receivedVideoTracks = 0; lastNetworkLost = null; lastNetworkReceived = null; lastNetworkReport = 0;
     };
     // ── Pistas WebRTC auxiliares (vista en planta y vista previa) ────────
@@ -791,6 +791,10 @@
     const createPeer = () => {
         closePeer(); peer = new RTCPeerConnection({ iceServers: [] });
         peer.ondatachannel = event => {
+            if(event.channel.label==="unitystream-minimap"){
+                if(!window.UnityStreamMiniMap?.attach(event.channel))event.channel.close();
+                return;
+            }
             if(event.channel.label!=="unitystream-scene-control"){event.channel.close();return;}
             sceneControl=event.channel;
             sceneControl.onopen=()=>{setEditorEnabled(false);setEditorStatus("Verificando el componente de edición en Unity…");sendEditor({type:"editor.list"});editorCheckTimer=setTimeout(()=>{if(!editorReady){setEditorStatus("El editor no respondió. Comprueba que UnityStreamRemoteSceneEditor esté activo en la escena y vuelve a conectar.", "error");}},4500);};
