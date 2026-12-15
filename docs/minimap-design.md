@@ -142,3 +142,29 @@ La rama `MiniMapa` incorpora una primera versión del sistema:
 - Ocultación mediante el estado `viewer-editor-active`; el minimapa no depende de la pista de cámara cenital.
 
 Esta integración es una base de desarrollo y todavía requiere compilación en Unity 6, pruebas WebRTC reales, revisión del envío incremental de sprites y validación visual responsive. No se declara lista para producción ni se ha integrado en una versión estable.
+
+
+## 10. Configuración inicial en Unity
+
+1. Añadir `UnityStreamMiniMap` a un GameObject de la escena (por ejemplo, `UnityStream Systems`).
+2. Asignar el componente `UnityStreamClient` en el campo **Stream Client**. Si ambos están activos en la escena, el componente intenta localizarlo automáticamente.
+3. Asignar el Transform de la cámara/jugador en **Reference**.
+4. Definir **World Min** y **World Max** como límites X/Z de la zona que se desea mostrar.
+5. Elegir orientación y seguimiento. Para que el mapa rote con el jugador y lo mantenga centrado, usar `FollowReference` en ambos.
+6. Añadir `UnityStreamMiniMapWaypoint` a cada waypoint y `UnityStreamMiniMapElement` a cada objeto que se deba representar.
+7. Asignar un Sprite en cada componente o crear una biblioteca desde **Assets → Create → UnityStream → MiniMapa → Sprite Library** y asignarla al manager. Los identificadores de biblioteca para categorías base son `player`, `waypoint`, `object`, `target`, `poi` y `destination`.
+8. Si una textura no se puede leer al transmitirla, habilitar **Read/Write** en sus import settings o utilizar una textura legible.
+
+### Alcance de esta primera entrega
+
+Los elementos y waypoints ya se registran y se envían; la interfaz web muestra símbolos de reserva cuando una categoría no tiene un sprite cargado. Los sprites personalizados se transmiten como PNG desde Unity. La selección visual avanzada de sprites predefinidos, los límites/tamaño adaptativos por dispositivo y la validación de mensajes grandes quedan sujetos a las pruebas de integración.
+
+### Pruebas necesarias
+
+- Compilar el paquete en Unity 6 y verificar referencias de Unity WebRTC.
+- Confirmar que el canal `unitystream-minimap` abre en espectadores administradores y normales.
+- Verificar la carga de sprites con texturas legibles, atlas y sprites individuales.
+- Mover la referencia y objetos durante la transmisión y comparar coordenadas.
+- Probar norte fijo, mapa rotatorio, seguimiento y centro fijo.
+- Confirmar que el minimapa permanece visible en transmisión, pantalla completa y vista de mapa, y que se oculta exclusivamente durante el Editor.
+- Verificar reconexión, múltiples espectadores y desconexión sin recursos residuales.
