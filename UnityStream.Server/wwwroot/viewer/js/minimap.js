@@ -8,13 +8,13 @@
     const ctx = canvas.getContext("2d");
     const state = {
         channel: null, initialized: false, config: null, markers: [],
-        images: new Map(), terrainImages: new Map(), terrains: [], animation: 0, width: 220, height: 180
+        images: new Map(), terrainImages: new Map(), terrains: [], animation: 0, width: 220, height: 180, userZoom: 1
     };
 
     const resize = () => {
         const rect = panel.getBoundingClientRect();
         const width = Math.max(1, Math.floor(rect.width - 2));
-        const height = Math.max(1, Math.floor(rect.height - 30));
+        const height = Math.max(1, Math.floor(rect.height - 34));
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
         state.width = width; state.height = height;
         canvas.width = Math.floor(width * dpr);
@@ -126,7 +126,7 @@
         const minZ = Number(c.minZ), maxZ = Number(c.maxZ);
         if (![minX, maxX, minZ, maxZ].every(Number.isFinite) || maxX <= minX || maxZ <= minZ) return;
         const centerX = Number(c.centerX) || 0, centerZ = Number(c.centerZ) || 0;
-        const zoom = Math.max(.1, Math.min(20, Number(c.zoom) || 1));
+        const zoom = Math.max(.1, Math.min(20, Number(c.zoom) || 1)) * state.userZoom;
         const spanX = (maxX - minX) / zoom, spanZ = (maxZ - minZ) / zoom;
         const left = centerX - spanX / 2, bottom = centerZ - spanZ / 2;
         const scale = Math.min((w - 18) / spanX, (h - 18) / spanZ);
@@ -201,6 +201,21 @@
         ctx.textAlign = "left"; ctx.fillText(c.orientation === "follow" ? "SEGUIMIENTO" : "NORTE FIJO", 7, 12);
     };
 
+    const changeZoom = factor => {
+        state.userZoom = Math.max(0.5, Math.min(8, state.userZoom * factor));
+        draw();
+    };
+    const zoomIn = document.getElementById("miniMapZoomIn");
+    const zoomOut = document.getElementById("miniMapZoomOut");
+    const zoomReset = document.getElementById("miniMapZoomReset");
+    if (zoomIn) zoomIn.addEventListener("click", () => changeZoom(1.25));
+    if (zoomOut) zoomOut.addEventListener("click", () => changeZoom(0.8));
+    if (zoomReset) zoomReset.addEventListener("click", () => { state.userZoom = 1; draw(); });
+    panel.addEventListener("wheel", event => {
+        if (!state.initialized) return;
+        event.preventDefault();
+        changeZoom(event.deltaY < 0 ? 1.15 : 1 / 1.15);
+    }, { passive: false });
     window.addEventListener("resize", resize);
     window.UnityStreamMiniMap = { attach, detach, redraw: draw };
     panel.hidden = true;
