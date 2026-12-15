@@ -4,8 +4,8 @@
     z-index: 16;
     right: 18px;
     bottom: 86px;
-    width: 230px;
-    height: 210px;
+    width: min(var(--minimap-width, 230px), 42vw);
+    height: min(var(--minimap-height, 210px), 42vh);
     overflow: hidden;
     border: 1px solid #36536d;
     border-radius: 12px;
@@ -29,14 +29,13 @@
 }
 #miniMapPanel header span:last-child { color: #6e9bc3; font-size: 8px; }
 #miniMapCanvas { display: block; width: 100%; height: calc(100% - 30px); }
-body.viewer-editor-active #miniMapPanel,
-body.viewer-map-active #miniMapPanel { display: none !important; }
+body.viewer-editor-active #miniMapPanel { display: none !important; }
 @media(max-width:760px) {
-    #miniMapPanel { right: 10px; bottom: 145px; width: 164px; height: 150px; border-radius: 9px; }
+    #miniMapPanel { right: 10px; bottom: 145px; width: min(var(--minimap-width, 164px), 42vw); height: min(var(--minimap-height, 150px), 32vh); border-radius: 9px; }
     #miniMapPanel header { height: 24px; padding: 0 6px; font-size: 8px; }
     #miniMapPanel header span:last-child { font-size: 7px; }
     #miniMapCanvas { height: calc(100% - 25px); }
 }
 @media(max-width:420px) {
-    #miniMapPanel { right: 7px; bottom: 155px; width: 140px; height: 130px; }
+    #miniMapPanel { right: 7px; bottom: 155px; width: min(var(--minimap-width, 140px), 42vw); height: min(var(--minimap-height, 130px), 30vh); }
 }
