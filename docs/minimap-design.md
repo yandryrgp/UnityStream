@@ -181,3 +181,10 @@ La primera versión no enviaba un mapa del terreno y no descubría automáticame
 - Los sprites integrados no requieren importar PNG, atlas ni habilitar Read/Write. Los sprites personalizados siguen teniendo prioridad.
 
 **Alcance visual:** el terreno se representa mediante un relieve topográfico simplificado, no mediante una copia exacta de sus materiales, caminos o vegetación. Los objetos con Renderer aparecen como marcadores, no como modelos 3D completos.
+
+
+## 12. Selección de iconos en el Inspector
+
+En cada objeto con `UnityStreamMiniMapElement`, el campo **Predefined Icon** permite elegir un icono integrado desde un desplegable. Opciones: Object, Player, Waypoint, Target, Poi, Destination, Vehicle, Building, Enemy, Ally, Camera y Spawn. El campo **Minimap Sprite** puede sobrescribir el icono con un Sprite propio. Si no se asigna, Unity genera y utiliza el icono predefinido automáticamente.
+
+Para waypoints, `UnityStreamMiniMapWaypoint` usa el icono Waypoint de forma predeterminada y permite sobrescribirlo mediante **Minimap Sprite**.
