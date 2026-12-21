@@ -16,9 +16,26 @@ La única representación del mapa en el visor es el panel `topViewPanel`, que c
 - La vista principal de transmisión permanece activa mientras se muestra el mapa compacto. El comportamiento de pausa de vídeo principal de la vista Mapa ampliada se conserva.
 - El tamaño del panel compacto se adapta a escritorio, tablet y móvil, y se puede redimensionar mediante el control nativo del panel.
 
+## Representación de símbolos
+
+- El minimapa superpone iconos 2D configurados desde Unity sobre el vídeo de la cámara cenital existente.
+- `UnityStreamMapSymbols` permite asignar un `Transform`, un `Sprite`, una etiqueta opcional y el tamaño para cada marcador.
+- Los sprites se envían una sola vez por conexión; después sólo se transmiten posiciones normalizadas.
+- La cámara cenital utiliza las capas seleccionadas en `mapBackgroundLayers`. Para ocultar los modelos en el minimapa, coloca el terreno/fondo en una capa propia (por ejemplo `Ground`) y selecciona únicamente esa capa. Durante `editor.view` se restaura la máscara completa para que el Editor conserve los objetos 3D.
+- La textura de cada Sprite debe tener `Read/Write` habilitado para poder convertirla a PNG.
+
+## Configuración en Unity
+
+1. Añadir `UnityStreamMapSymbols` al mismo GameObject que `UnityStreamRemoteSceneEditor`.
+2. En `Map Background Layers`, seleccionar únicamente las capas de terreno/fondo que deban verse detrás de los iconos. No incluir la capa de los modelos 3D.
+3. En `Symbols`, crear una entrada por marcador, asignar su `Target` (Transform), `Icon` (Sprite), etiqueta opcional y tamaño.
+4. En los import settings de cada textura de icono, activar `Read/Write`.
+5. Al entrar en el Editor, los modelos vuelven a mostrarse; al salir, la cámara vuelve a renderizar sólo el fondo y el navegador dibuja los símbolos.
+
 ## Componentes reutilizados
 
 - `UnityStreamRemoteSceneEditor`: cámara cenital, seguimiento de la cámara principal, zoom, desplazamiento y estado de mapa.
+- `UnityStreamMapSymbols`: catálogo de sprites y posiciones de marcadores configurados en Unity.
 - `UnityStreamClient`: pista auxiliar de cámara cenital ya existente. No se crea un canal de datos independiente para el mapa.
 - `viewer-app.js`: ciclo de vida de la pista, alternancia compacto/ampliado y navegación del Editor.
 - `viewer-shell.css`: presentación compacta y responsive del mismo panel de mapa.
