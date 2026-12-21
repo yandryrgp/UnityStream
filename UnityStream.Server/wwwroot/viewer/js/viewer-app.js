@@ -396,7 +396,7 @@
         selectionHighlight.hidden=true; transformGizmo.hidden=true; selectedObjectScreen=null;
         topViewAvailable=false; topViewVisible=false; document.body.classList.remove("viewer-map-active","viewer-editor-active"); const navTopView=document.getElementById("navTopView"); navTopView.disabled=true; navTopView.classList.remove("active"); navTopView.setAttribute("aria-pressed","false"); topViewPanel.classList.remove("visible","expanded","pan-mode");
         if (peer) { peer.onicecandidate = null; peer.ontrack = null; peer.onconnectionstatechange = null; peer.oniceconnectionstatechange = null; peer.ondatachannel = null; peer.close(); peer = null; }
-        sceneControl = null; window.UnityStreamMiniMap?.detach(); setEditorEnabled(false);
+        sceneControl = null; setEditorEnabled(false);
         pendingIce = []; video.srcObject = null; pendingAuxiliaryTracks.clear();topViewTrackMid=-1;previewTrackMid=-1; video.classList.remove("camera-unavailable");mainVideoPausedForTopView=false;mainVideoPauseSignalSent=false; topViewVideo.srcObject = null; previewVideo.srcObject = null;previewAvailable=false;previewVisible=false;previewPanel.classList.remove("visible");topViewPanel.classList.remove("visible","expanded");topViewVisible=false; receivedVideoTracks = 0; lastNetworkLost = null; lastNetworkReceived = null; lastNetworkReport = 0;
     };
     // ── Pistas WebRTC auxiliares (vista en planta y vista previa) ────────
@@ -404,8 +404,10 @@
         const track=stream?.getVideoTracks?.()[0];if(!track)return false;
         if(Number(mid)===topViewTrackMid&&topViewTrackMid>=0){
             topViewVideo.srcObject=stream;topViewAvailable=true;document.getElementById("navTopView").disabled=false;document.getElementById("navEditor").disabled=!viewerCanEdit||!editorReady;
-            track.addEventListener("ended",()=>{topViewAvailable=false;topViewVisible=false;document.body.classList.remove("viewer-map-active","viewer-editor-active");setMainVideoReceiving(true);const navTopView=document.getElementById("navTopView");navTopView.disabled=true;navTopView.classList.remove("active");navTopView.setAttribute("aria-pressed","false");topViewPanel.classList.remove("visible","expanded","pan-mode");setEditorPanelVisible(false);});
-            setTopViewReceiving(topViewVisible&&streamActive);return true;
+            track.addEventListener("ended",()=>{topViewAvailable=false;topViewVisible=false;document.body.classList.remove("viewer-map-active","viewer-editor-active","viewer-map-compact");setMainVideoReceiving(true);const navTopView=document.getElementById("navTopView");navTopView.disabled=true;navTopView.classList.remove("active");navTopView.setAttribute("aria-pressed","false");topViewPanel.classList.remove("visible","expanded","pan-mode");setEditorPanelVisible(false);});
+            // La vista Mapa existente se presenta automáticamente en formato compacto.
+            // No se crea ni se alimenta una segunda vista de mapa.
+            activateMapCompactWorkspace();return true;
         }
         if(Number(mid)===previewTrackMid&&previewTrackMid>=0){
             if(!viewerCanEdit){track.stop();return true;}
@@ -742,7 +744,7 @@
     };
     // Navegación lateral: contraer/expandir y sincronizar accesibilidad.
     // El colapso del menú se gestiona una sola vez desde viewer/index.html.
-    document.getElementById("navTransmission").addEventListener("click",()=>{closeEditorWorkspace();sendEditor({type:"topView.workspace",enabled:false});topViewVisible=false;topViewPanel.classList.remove("visible","expanded","pan-mode");topViewView.panMode=false;document.body.classList.remove("viewer-map-active","viewer-editor-active","viewer-map-compact");document.getElementById("navTopView").classList.remove("active");document.getElementById("navTopView").setAttribute("aria-pressed","false");setTopViewReceiving(false);setMainVideoReceiving(true);});
+    document.getElementById("navTransmission").addEventListener("click",()=>{if(topViewAvailable&&topViewVideo.srcObject)activateMapCompactWorkspace();else{closeEditorWorkspace();document.body.classList.remove("viewer-map-active","viewer-editor-active","viewer-map-compact");setMainVideoReceiving(true);}});
     document.getElementById("navTopView").addEventListener("click",()=>{if(document.body.classList.contains("viewer-editor-active")){if(editorReturnMapMode==="expanded")activateMapWorkspace();else activateMapCompactWorkspace();}else if(document.body.classList.contains("viewer-map-compact"))activateMapWorkspace();else activateMapCompactWorkspace();});
     document.getElementById("navEditor").addEventListener("click",()=>{document.body.classList.remove("mobile-controls-open");mobileControlsToggle.setAttribute("aria-expanded","false");mobileControlsToggle.querySelector("span").textContent="Controles";activateEditorWorkspace();});
     document.getElementById("editorToggle").addEventListener("click", () => setEditorPanelVisible(!editorPanel.classList.contains("visible")));
@@ -791,10 +793,6 @@
     const createPeer = () => {
         closePeer(); peer = new RTCPeerConnection({ iceServers: [] });
         peer.ondatachannel = event => {
-            if(event.channel.label==="unitystream-minimap"){
-                if(!window.UnityStreamMiniMap?.attach(event.channel))event.channel.close();
-                return;
-            }
             if(event.channel.label!=="unitystream-scene-control"){event.channel.close();return;}
             sceneControl=event.channel;
             sceneControl.onopen=()=>{setEditorEnabled(false);setEditorStatus("Verificando el componente de edición en Unity…");sendEditor({type:"editor.list"});editorCheckTimer=setTimeout(()=>{if(!editorReady){setEditorStatus("El editor no respondió. Comprueba que UnityStreamRemoteSceneEditor esté activo en la escena y vuelve a conectar.", "error");}},4500);};
