@@ -52,7 +52,7 @@ Se retiraron de esta rama los componentes creados inicialmente para el mapa inde
 - `viewer/css/minimap.css`
 - El canal WebRTC `unitystream-minimap` y su API de envío de datos.
 
-No se generan terrenos, coordenadas, objetos, sprites ni snapshots separados. El mapa muestra exactamente la imagen producida por la cámara cenital ya existente.
+No se generan terrenos, objetos 3D ni snapshots de mapa separados. Los sprites configurados son únicamente marcadores 2D superpuestos; sus posiciones se proyectan con la cámara cenital ya existente.
 
 ## Validación pendiente
 
