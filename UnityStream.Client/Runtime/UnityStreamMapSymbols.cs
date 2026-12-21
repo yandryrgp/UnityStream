@@ -11,12 +11,19 @@ namespace UnityStream.Client
     [DisallowMultipleComponent]
     public sealed class UnityStreamMapSymbols : MonoBehaviour
     {
+        public enum DefaultSymbol
+        {
+            Player, Waypoint, Objective, Vehicle, Building, Camera, Danger, Spawn, Custom
+        }
+
         [Serializable]
         private sealed class SymbolEntry
         {
+            [Tooltip("Tipo de símbolo predeterminado. No necesitas importar sprites para usar estos iconos.")]
+            public DefaultSymbol kind = DefaultSymbol.Waypoint;
             [Tooltip("Transform cuya posición aparecerá en el minimapa.")]
             public Transform target;
-            [Tooltip("Sprite que se mostrará como símbolo.")]
+            [Tooltip("Sprite personalizado opcional. Si está vacío se utiliza el icono predeterminado del tipo.")]
             public Sprite icon;
             [Tooltip("Texto opcional debajo del símbolo.")]
             public string label;
@@ -79,10 +86,12 @@ namespace UnityStream.Client
         private readonly HashSet<string> _viewers = new HashSet<string>();
         private readonly Dictionary<Sprite, string> _iconCache = new Dictionary<Sprite, string>();
         private readonly HashSet<string> _catalogSentByViewer = new HashSet<string>();
+        private readonly Dictionary<DefaultSymbol, Sprite> _defaultIcons = new Dictionary<DefaultSymbol, Sprite>();
         private float _elapsed;
 
         private void Start()
         {
+            BuildDefaultIconSet();
             if (streamClient == null)
                 streamClient = FindObjectOfType<UnityStreamClient>();
 
@@ -176,9 +185,11 @@ namespace UnityStream.Client
             var items = new List<SymbolData>();
             foreach (var entry in symbols)
             {
-                if (entry == null || !entry.visible || entry.target == null || entry.icon == null)
+                if (entry == null || !entry.visible || entry.target == null)
                     continue;
 
+                var icon = ResolveIcon(entry);
+                if (icon == null) continue;
                 var point = _mapCamera.WorldToViewportPoint(entry.target.position);
                 if (point.z <= 0f || point.x < 0f || point.x > 1f || point.y < 0f || point.y > 1f)
                     continue;
@@ -189,7 +200,7 @@ namespace UnityStream.Client
                     y = 1f - point.y,
                     size = Mathf.Clamp(entry.size, 12, 64),
                     label = entry.label ?? string.Empty,
-                    iconId = entry.icon.name
+                    iconId = icon.name
                 });
             }
 
@@ -203,14 +214,86 @@ namespace UnityStream.Client
             var catalog = new List<IconData>();
             foreach (var entry in symbols)
             {
-                if (entry == null || !entry.visible || entry.icon == null) continue;
-                var data = GetIconDataUrl(entry.icon);
-                if (!string.IsNullOrEmpty(data) && !catalog.Exists(item => item.id == entry.icon.name))
-                    catalog.Add(new IconData { id = entry.icon.name, data = data });
+                if (entry == null || !entry.visible) continue;
+                var icon = ResolveIcon(entry);
+                if (icon == null) continue;
+                var data = GetIconDataUrl(icon);
+                if (!string.IsNullOrEmpty(data) && !catalog.Exists(item => item.id == icon.name))
+                    catalog.Add(new IconData { id = icon.name, data = data });
             }
             streamClient.SendRemoteControlMessage(viewerId,
                 JsonUtility.ToJson(new IconCatalog { items = catalog.ToArray() }));
             _catalogSentByViewer.Add(viewerId);
+        }
+
+
+        private Sprite ResolveIcon(SymbolEntry entry)
+        {
+            if (entry.icon != null) return entry.icon;
+            if (entry.kind == DefaultSymbol.Custom) return null;
+            return _defaultIcons.TryGetValue(entry.kind, out var sprite) ? sprite : null;
+        }
+
+        // Genera iconos 2D ligeros en memoria para que el proyecto tenga un conjunto inicial sin importar archivos.
+        private void BuildDefaultIconSet()
+        {
+            CreateDefaultIcon(DefaultSymbol.Player, new Color32(45, 145, 255, 255), 0);
+            CreateDefaultIcon(DefaultSymbol.Waypoint, new Color32(40, 205, 135, 255), 1);
+            CreateDefaultIcon(DefaultSymbol.Objective, new Color32(255, 190, 45, 255), 2);
+            CreateDefaultIcon(DefaultSymbol.Vehicle, new Color32(35, 195, 220, 255), 3);
+            CreateDefaultIcon(DefaultSymbol.Building, new Color32(155, 170, 190, 255), 4);
+            CreateDefaultIcon(DefaultSymbol.Camera, new Color32(170, 105, 255, 255), 5);
+            CreateDefaultIcon(DefaultSymbol.Danger, new Color32(245, 70, 75, 255), 6);
+            CreateDefaultIcon(DefaultSymbol.Spawn, new Color32(90, 210, 100, 255), 7);
+        }
+
+        private void CreateDefaultIcon(DefaultSymbol kind, Color32 color, int shape)
+        {
+            const int resolution = 64;
+            var texture = new Texture2D(resolution, resolution, TextureFormat.RGBA32, false);
+            texture.name = "UnityStream_MapIcon_" + kind;
+            texture.filterMode = FilterMode.Bilinear;
+            var pixels = new Color32[resolution * resolution];
+            var center = new Vector2(31.5f, 31.5f);
+            for (var y = 0; y < resolution; y++)
+            for (var x = 0; x < resolution; x++)
+            {
+                var dx = x - center.x;
+                var dy = y - center.y;
+                var radius = Mathf.Sqrt(dx * dx + dy * dy);
+                bool inside;
+                if (shape == 0 || shape == 5) inside = radius <= 27f;
+                else if (shape == 1) inside = Mathf.Abs(dx) + Mathf.Abs(dy) <= 27f;
+                else if (shape == 2) inside = PointInPolygon(x, y, new Vector2[] { new Vector2(32, 4), new Vector2(59, 55), new Vector2(5, 55) });
+                else if (shape == 3 || shape == 7) inside = Mathf.Abs(dx) <= 25f && Mathf.Abs(dy) <= 25f;
+                else if (shape == 4) inside = Mathf.Abs(dx) <= 25f && Mathf.Abs(dy) <= 21f + Mathf.Abs(dx) * 0.15f;
+                else inside = PointInPolygon(x, y, new Vector2[] { new Vector2(32, 4), new Vector2(58, 19), new Vector2(58, 45), new Vector2(32, 60), new Vector2(6, 45), new Vector2(6, 19) });
+
+                if (!inside) { pixels[y * resolution + x] = new Color32(0, 0, 0, 0); continue; }
+                var edge = radius > 25f || (shape == 1 && Mathf.Abs(dx) + Mathf.Abs(dy) > 24f);
+                pixels[y * resolution + x] = edge ? new Color32(12, 24, 40, 255) : color;
+                if (radius < 9f && shape != 2)
+                    pixels[y * resolution + x] = new Color32(255, 255, 255, 255);
+            }
+            texture.SetPixels32(pixels);
+            texture.Apply(false, false);
+            var sprite = Sprite.Create(texture, new Rect(0, 0, resolution, resolution), new Vector2(0.5f, 0.5f), resolution);
+            sprite.name = texture.name;
+            _defaultIcons[kind] = sprite;
+        }
+
+        private bool PointInPolygon(float x, float y, Vector2[] polygon)
+        {
+            var inside = false;
+            for (int i = 0, j = polygon.Length - 1; i < polygon.Length; j = i++)
+            {
+                var a = polygon[i];
+                var b = polygon[j];
+                if (((a.y > y) != (b.y > y)) &&
+                    (x < (b.x - a.x) * (y - a.y) / (b.y - a.y + 0.0001f) + a.x))
+                    inside = !inside;
+            }
+            return inside;
         }
 
         private string GetIconDataUrl(Sprite sprite)
