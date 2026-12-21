@@ -31,7 +31,21 @@ namespace UnityStream.Client
             public float y;
             public int size;
             public string label;
-            public string icon;
+            public string iconId;
+        }
+
+        [Serializable]
+        private sealed class IconData
+        {
+            public string id;
+            public string data;
+        }
+
+        [Serializable]
+        private sealed class IconCatalog
+        {
+            public string type = "map.symbols.catalog";
+            public IconData[] items;
         }
 
         [Serializable]
@@ -57,6 +71,7 @@ namespace UnityStream.Client
         private Camera _mapCamera;
         private readonly HashSet<string> _viewers = new HashSet<string>();
         private readonly Dictionary<Sprite, string> _iconCache = new Dictionary<Sprite, string>();
+        private readonly HashSet<string> _catalogSentByViewer = new HashSet<string>();
         private float _elapsed;
 
         private void Start()
@@ -110,6 +125,7 @@ namespace UnityStream.Client
             if (!string.IsNullOrWhiteSpace(viewerId))
             {
                 _viewers.Add(viewerId);
+                SendIconCatalog(viewerId);
                 SendSymbols(viewerId);
             }
         }
@@ -117,6 +133,7 @@ namespace UnityStream.Client
         private void OnViewerDisconnected(string viewerId)
         {
             _viewers.Remove(viewerId);
+            _catalogSentByViewer.Remove(viewerId);
         }
 
         private void Update()
@@ -151,12 +168,28 @@ namespace UnityStream.Client
                     y = 1f - point.y,
                     size = Mathf.Clamp(entry.size, 12, 64),
                     label = entry.label ?? string.Empty,
-                    icon = GetIconDataUrl(entry.icon)
+                    iconId = entry.icon.name
                 });
             }
 
             streamClient.SendRemoteControlMessage(viewerId,
                 JsonUtility.ToJson(new SymbolPacket { items = items.ToArray() }));
+        }
+
+        private void SendIconCatalog(string viewerId)
+        {
+            if (_catalogSentByViewer.Contains(viewerId)) return;
+            var catalog = new List<IconData>();
+            foreach (var entry in symbols)
+            {
+                if (entry == null || !entry.visible || entry.icon == null) continue;
+                var data = GetIconDataUrl(entry.icon);
+                if (!string.IsNullOrEmpty(data) && !catalog.Exists(item => item.id == entry.icon.name))
+                    catalog.Add(new IconData { id = entry.icon.name, data = data });
+            }
+            streamClient.SendRemoteControlMessage(viewerId,
+                JsonUtility.ToJson(new IconCatalog { items = catalog.ToArray() }));
+            _catalogSentByViewer.Add(viewerId);
         }
 
         private string GetIconDataUrl(Sprite sprite)
