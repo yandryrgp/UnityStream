@@ -238,6 +238,12 @@ namespace UnityStream.Client
                 cropped.Apply(false, false);
                 var png = cropped.EncodeToPNG();
                 Destroy(cropped);
+                if (png == null || png.Length > 24 * 1024)
+                {
+                    Debug.LogWarning("[UnityStream MiniMapa] El sprite '" + sprite.name + "' supera el límite de 24 KB; reduce su resolución.");
+                    _iconCache[sprite] = string.Empty;
+                    return string.Empty;
+                }
                 var result = "data:image/png;base64," + Convert.ToBase64String(png);
                 _iconCache[sprite] = result;
                 return result;
