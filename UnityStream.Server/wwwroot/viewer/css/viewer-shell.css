@@ -363,3 +363,7 @@ body.viewer-editor-active .top-view-panel{display:none!important}
 @media(max-width:420px){
  .top-view-panel.visible:not(.expanded){width:min(48vw,210px)!important;height:min(25vh,165px)!important;min-width:145px!important;min-height:105px!important;bottom:145px!important}
 }
+
+/* Símbolos 2D enviados desde Unity: se superponen a la misma vista Mapa. */
+.top-view-viewport{position:relative}
+.top-view-symbols{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none}
