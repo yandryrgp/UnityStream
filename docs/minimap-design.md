@@ -36,6 +36,24 @@ La única representación del mapa en el visor es el panel `topViewPanel`, que c
 
 - `UnityStreamRemoteSceneEditor`: cámara cenital, seguimiento de la cámara principal, zoom, desplazamiento y estado de mapa.
 - `UnityStreamMapSymbols`: catálogo de sprites y posiciones de marcadores configurados en Unity.
+
+### Símbolos predeterminados incluidos
+
+`UnityStreamMapSymbols` genera un conjunto inicial de iconos en memoria, por lo que no necesitas descargar ni importar imágenes para empezar:
+
+| Tipo en el Inspector | Uso sugerido |
+|---|---|
+| Player | Jugador o cámara principal |
+| Waypoint | Punto de ruta |
+| Objective | Objetivo o destino |
+| Vehicle | Vehículo |
+| Building | Edificio o estructura |
+| Camera | Cámara |
+| Danger | Zona de peligro |
+| Spawn | Punto de aparición |
+| Custom | Utiliza exclusivamente el Sprite personalizado asignado |
+
+En cada elemento de `Symbols`, selecciona el tipo, asigna el `Target` y deja `Icon` vacío para usar el icono integrado. Si asignas un Sprite, este reemplaza el icono predeterminado. Los iconos integrados se generan como texturas legibles y no requieren activar Read/Write; esa opción sólo aplica a sprites personalizados.
 - `UnityStreamClient`: pista auxiliar de cámara cenital ya existente. No se crea un canal de datos independiente para el mapa.
 - `viewer-app.js`: ciclo de vida de la pista, alternancia compacto/ampliado y navegación del Editor.
 - `viewer-shell.css`: presentación compacta y responsive del mismo panel de mapa.
