@@ -255,6 +255,10 @@ namespace UnityStream.Client
             texture.filterMode = FilterMode.Bilinear;
             var pixels = new Color32[resolution * resolution];
             var center = new Vector2(31.5f, 31.5f);
+            Vector2[] polygon = null;
+            if (shape == 2) polygon = new Vector2[] { new Vector2(32, 4), new Vector2(59, 55), new Vector2(5, 55) };
+            else if (shape != 0 && shape != 1 && shape != 3 && shape != 4 && shape != 5 && shape != 7)
+                polygon = new Vector2[] { new Vector2(32, 4), new Vector2(58, 19), new Vector2(58, 45), new Vector2(32, 60), new Vector2(6, 45), new Vector2(6, 19) };
             for (var y = 0; y < resolution; y++)
             for (var x = 0; x < resolution; x++)
             {
@@ -264,10 +268,10 @@ namespace UnityStream.Client
                 bool inside;
                 if (shape == 0 || shape == 5) inside = radius <= 27f;
                 else if (shape == 1) inside = Mathf.Abs(dx) + Mathf.Abs(dy) <= 27f;
-                else if (shape == 2) inside = PointInPolygon(x, y, new Vector2[] { new Vector2(32, 4), new Vector2(59, 55), new Vector2(5, 55) });
+                else if (shape == 2) inside = PointInPolygon(x, y, polygon);
                 else if (shape == 3 || shape == 7) inside = Mathf.Abs(dx) <= 25f && Mathf.Abs(dy) <= 25f;
                 else if (shape == 4) inside = Mathf.Abs(dx) <= 25f && Mathf.Abs(dy) <= 21f + Mathf.Abs(dx) * 0.15f;
-                else inside = PointInPolygon(x, y, new Vector2[] { new Vector2(32, 4), new Vector2(58, 19), new Vector2(58, 45), new Vector2(32, 60), new Vector2(6, 45), new Vector2(6, 19) });
+                else inside = PointInPolygon(x, y, polygon);
 
                 if (!inside) { pixels[y * resolution + x] = new Color32(0, 0, 0, 0); continue; }
                 var edge = radius > 25f || (shape == 1 && Mathf.Abs(dx) + Mathf.Abs(dy) > 24f);
