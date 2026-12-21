@@ -28,9 +28,9 @@
         topViewSymbolsContext.setTransform(dpr,0,0,dpr,0,0);
         topViewSymbolsContext.clearRect(0,0,width,height);
         for(const item of currentTopViewSymbols){
-            if(!item||!Number.isFinite(item.x)||!Number.isFinite(item.y)||!item.icon)continue;
-            let icon=topViewSymbolImages.get(item.icon);
-            if(!icon){icon=new Image();icon.onload=()=>renderTopViewSymbols(currentTopViewSymbols);icon.src=item.icon;topViewSymbolImages.set(item.icon,icon);}
+            if(!item||!Number.isFinite(item.x)||!Number.isFinite(item.y)||!item.iconId)continue;
+            const icon=topViewSymbolImages.get(item.iconId);
+            if(!icon)continue;
             if(!icon.complete||!icon.naturalWidth)continue;
             const size=Math.max(12,Math.min(64,Number(item.size)||28)),x=item.x*width,y=item.y*height;
             topViewSymbolsContext.drawImage(icon,x-size/2,y-size/2,size,size);
@@ -834,6 +834,10 @@
             sceneControl.onmessage=e=>{let d;try{d=JSON.parse(e.data)}catch{return;}
                 if(d.type==="editor.prefabs"){setEditorEnabled(true);if(topViewVisible&&topViewPanel.classList.contains("expanded"))setEditorPanelVisible(true);prefabList.replaceChildren();selectedPrefabId="";prefabCount.textContent=(d.items?.length||0)+" prefabs disponibles";if(d.items?.length){(d.items||[]).forEach((item,index)=>{const button=document.createElement("button");button.type="button";button.className="prefab-item";button.dataset.prefabId=item.id;button.disabled=!editorReady;button.setAttribute("role","option");button.setAttribute("aria-selected","false");button.innerHTML='<span class="prefab-icon" aria-hidden="true">⬡</span><span class="prefab-copy"><span class="prefab-name"></span><span class="prefab-id"></span></span>';if(typeof item.image==="string"&&item.image.startsWith("data:image/png;base64,")){const thumb=document.createElement("img");thumb.className="prefab-thumbnail";thumb.alt="";thumb.src=item.image;button.querySelector(".prefab-icon").replaceChildren(thumb);}button.querySelector(".prefab-name").textContent=item.name||"Prefab";button.querySelector(".prefab-id").textContent=item.id;prefabList.appendChild(button);});}else{const empty=document.createElement("div");empty.className="prefab-empty";empty.textContent="No hay prefabs permitidos. Añádelos en UnityStreamRemoteSceneEditor.";prefabList.appendChild(empty);}setEditorStatus(d.items?.length?"Editor listo. Selecciona una superficie para colocar el prefab.":"Editor activo, pero no hay prefabs permitidos.",d.items?.length?"success":"");}
                 else if(d.type==="editor.objects"){renderCreatedObjects(d.items||[]);}
+                else if(d.type==="map.symbols.catalog"){
+                    (d.items||[]).forEach(item=>{if(!item?.id||!item.data)return;const icon=new Image();icon.onload=()=>renderTopViewSymbols(currentTopViewSymbols);icon.src=item.data;topViewSymbolImages.set(item.id,icon);});
+                    renderTopViewSymbols(currentTopViewSymbols);
+                }
                 else if(d.type==="map.symbols"){renderTopViewSymbols(d.items||[]);}
                 else if(d.type==="object.overlay"&&d.success&&d.objectId){placeSelectionHighlight(d);placeGizmo(d.screenX,d.screenY,d);setPreviewReceiving(true);}
                 else if(d.type?.startsWith("object.")){if(d.type==="object.deselected"&&d.success){selectedObjectScreen=null;updateTouchControlsVisibility();transformGizmo.hidden=true;selectionHighlight.hidden=true;updateTouchControlsVisibility();setPreviewReceiving(false);setEditorMode("select");}else if(d.type==="object.deleted"&&d.success){selectedObjectScreen=null;transformGizmo.hidden=true;selectionHighlight.hidden=true;updateTouchControlsVisibility();setPreviewReceiving(false);setEditorMode("select");}else if(d.success&&d.objectId){placeSelectionHighlight(d);if(d.type==="object.selected"||d.type==="object.placed")setEditorMode("move");placeGizmo(d.screenX,d.screenY,d);setPreviewReceiving(true);}else if(d.type==="object.selected"&&!d.success){selectedObjectScreen=null;transformGizmo.hidden=true;selectionHighlight.hidden=true;updateTouchControlsVisibility();setPreviewReceiving(false);setEditorMode("select");}setEditorStatus(d.message||(d.success?"Operación completada.":"No se pudo completar."),d.success?"success":"error");}
