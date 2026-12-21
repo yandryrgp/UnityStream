@@ -12,6 +12,38 @@
     let previewAvailable = false;
     let previewVisible = false;
     const message = document.getElementById("message"), video = document.getElementById("remoteVideo"), topViewVideo = document.getElementById("topViewVideo"), previewVideo = document.getElementById("previewVideo"), previewPanel = document.getElementById("objectPerspectivePreview"), previewStatus = document.getElementById("previewStatus"), topViewPanel = document.getElementById("topViewPanel"), playButton = document.getElementById("playButton");
+    const topViewSymbolsCanvas=document.getElementById("topViewSymbols");
+    const topViewSymbolsContext=topViewSymbolsCanvas?.getContext("2d");
+    const topViewSymbolImages=new Map();
+    let currentTopViewSymbols=[];
+    function renderTopViewSymbols(items){
+        currentTopViewSymbols=Array.isArray(items)?items:[];
+        if(!topViewSymbolsCanvas||!topViewSymbolsContext)return;
+        const rect=topViewSymbolsCanvas.getBoundingClientRect();
+        const width=Math.max(1,Math.round(rect.width)),height=Math.max(1,Math.round(rect.height));
+        const dpr=Math.min(window.devicePixelRatio||1,2);
+        if(topViewSymbolsCanvas.width!==Math.round(width*dpr)||topViewSymbolsCanvas.height!==Math.round(height*dpr)){
+            topViewSymbolsCanvas.width=Math.round(width*dpr);topViewSymbolsCanvas.height=Math.round(height*dpr);
+        }
+        topViewSymbolsContext.setTransform(dpr,0,0,dpr,0,0);
+        topViewSymbolsContext.clearRect(0,0,width,height);
+        for(const item of currentTopViewSymbols){
+            if(!item||!Number.isFinite(item.x)||!Number.isFinite(item.y)||!item.icon)continue;
+            let icon=topViewSymbolImages.get(item.icon);
+            if(!icon){icon=new Image();icon.onload=()=>renderTopViewSymbols(currentTopViewSymbols);icon.src=item.icon;topViewSymbolImages.set(item.icon,icon);}
+            if(!icon.complete||!icon.naturalWidth)continue;
+            const size=Math.max(12,Math.min(64,Number(item.size)||28)),x=item.x*width,y=item.y*height;
+            topViewSymbolsContext.drawImage(icon,x-size/2,y-size/2,size,size);
+            if(item.label){
+                topViewSymbolsContext.font="600 10px Inter, Segoe UI, sans-serif";
+                topViewSymbolsContext.textAlign="center";topViewSymbolsContext.textBaseline="top";
+                topViewSymbolsContext.lineWidth=3;topViewSymbolsContext.strokeStyle="rgba(5,10,18,.9)";
+                topViewSymbolsContext.strokeText(String(item.label),x,y+size/2+2);
+                topViewSymbolsContext.fillStyle="#f3f7fc";topViewSymbolsContext.fillText(String(item.label),x,y+size/2+2);
+            }
+        }
+    }
+    window.addEventListener("resize",()=>renderTopViewSymbols(currentTopViewSymbols));
     const connection = document.getElementById("connection"), connectionText = document.getElementById("connectionText");
     const statsPanel = document.getElementById("stats"), cameraSelect = document.getElementById("cameraSelect"), qualitySelect = document.getElementById("qualitySelect"), fullscreenButton = document.getElementById("fullscreenButton");
     let socket = null, peer = null, publisherId = null, sceneControl = null, editorCheckTimer = null, editorReady = false, viewerCanEdit = false, pendingIce = [], statsTimer = null, lastStats = null, fitMode = "contain", lastNetworkReport = 0, lastNetworkLost = null, lastNetworkReceived = null, streamActive = true, receivedVideoTracks = 0, parentClientCount = 1, parentFocused = false;
@@ -802,6 +834,7 @@
             sceneControl.onmessage=e=>{let d;try{d=JSON.parse(e.data)}catch{return;}
                 if(d.type==="editor.prefabs"){setEditorEnabled(true);if(topViewVisible&&topViewPanel.classList.contains("expanded"))setEditorPanelVisible(true);prefabList.replaceChildren();selectedPrefabId="";prefabCount.textContent=(d.items?.length||0)+" prefabs disponibles";if(d.items?.length){(d.items||[]).forEach((item,index)=>{const button=document.createElement("button");button.type="button";button.className="prefab-item";button.dataset.prefabId=item.id;button.disabled=!editorReady;button.setAttribute("role","option");button.setAttribute("aria-selected","false");button.innerHTML='<span class="prefab-icon" aria-hidden="true">⬡</span><span class="prefab-copy"><span class="prefab-name"></span><span class="prefab-id"></span></span>';if(typeof item.image==="string"&&item.image.startsWith("data:image/png;base64,")){const thumb=document.createElement("img");thumb.className="prefab-thumbnail";thumb.alt="";thumb.src=item.image;button.querySelector(".prefab-icon").replaceChildren(thumb);}button.querySelector(".prefab-name").textContent=item.name||"Prefab";button.querySelector(".prefab-id").textContent=item.id;prefabList.appendChild(button);});}else{const empty=document.createElement("div");empty.className="prefab-empty";empty.textContent="No hay prefabs permitidos. Añádelos en UnityStreamRemoteSceneEditor.";prefabList.appendChild(empty);}setEditorStatus(d.items?.length?"Editor listo. Selecciona una superficie para colocar el prefab.":"Editor activo, pero no hay prefabs permitidos.",d.items?.length?"success":"");}
                 else if(d.type==="editor.objects"){renderCreatedObjects(d.items||[]);}
+                else if(d.type==="map.symbols"){renderTopViewSymbols(d.items||[]);}
                 else if(d.type==="object.overlay"&&d.success&&d.objectId){placeSelectionHighlight(d);placeGizmo(d.screenX,d.screenY,d);setPreviewReceiving(true);}
                 else if(d.type?.startsWith("object.")){if(d.type==="object.deselected"&&d.success){selectedObjectScreen=null;updateTouchControlsVisibility();transformGizmo.hidden=true;selectionHighlight.hidden=true;updateTouchControlsVisibility();setPreviewReceiving(false);setEditorMode("select");}else if(d.type==="object.deleted"&&d.success){selectedObjectScreen=null;transformGizmo.hidden=true;selectionHighlight.hidden=true;updateTouchControlsVisibility();setPreviewReceiving(false);setEditorMode("select");}else if(d.success&&d.objectId){placeSelectionHighlight(d);if(d.type==="object.selected"||d.type==="object.placed")setEditorMode("move");placeGizmo(d.screenX,d.screenY,d);setPreviewReceiving(true);}else if(d.type==="object.selected"&&!d.success){selectedObjectScreen=null;transformGizmo.hidden=true;selectionHighlight.hidden=true;updateTouchControlsVisibility();setPreviewReceiving(false);setEditorMode("select");}setEditorStatus(d.message||(d.success?"Operación completada.":"No se pudo completar."),d.success?"success":"error");}
             };
