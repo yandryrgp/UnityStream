@@ -342,3 +342,24 @@ body.viewer-nav-collapsed .viewer-nav-item.active{box-shadow:inset 3px 0 #3988f5
   body.viewer-nav-collapsed .viewer-navigation{flex-basis:58px;width:100%!important}
 }
 @media(prefers-reduced-motion:reduce){.viewer-navigation{transition:none!important}}
+
+
+/* MiniMapa: reutiliza topViewPanel/topViewVideo, la vista Mapa original de v3.0. */
+.top-view-panel.visible:not(.expanded){
+  position:absolute!important;right:18px!important;left:auto!important;top:auto!important;bottom:86px!important;
+  width:clamp(220px,25vw,360px)!important;height:clamp(160px,24vh,250px)!important;
+  min-width:220px!important;min-height:150px!important;max-width:calc(100% - 24px)!important;max-height:calc(100% - 24px)!important;
+  z-index:16!important;resize:both!important;border-radius:12px!important;box-shadow:0 16px 42px #000b!important;
+}
+.top-view-panel.visible:not(.expanded) .top-view-toolbar{flex-basis:32px;cursor:default;padding:3px 6px}
+.top-view-panel.visible:not(.expanded) .top-view-title{font-size:8px;letter-spacing:.08em}
+.top-view-panel.visible:not(.expanded) #topViewPanButton{display:none}
+.top-view-panel.visible:not(.expanded) .top-view-resize-hint{display:block}
+body.viewer-editor-active .top-view-panel{display:none!important}
+@media(max-width:760px){
+ .top-view-panel.visible:not(.expanded){right:8px!important;left:auto!important;bottom:112px!important;width:min(46vw,260px)!important;height:min(27vh,190px)!important;min-width:160px!important;min-height:115px!important}
+ .top-view-panel.visible:not(.expanded) .top-view-toolbar{flex-basis:28px}
+}
+@media(max-width:420px){
+ .top-view-panel.visible:not(.expanded){width:min(48vw,210px)!important;height:min(25vh,165px)!important;min-width:145px!important;min-height:105px!important;bottom:145px!important}
+}
