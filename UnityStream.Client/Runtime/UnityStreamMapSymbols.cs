@@ -25,6 +25,13 @@ namespace UnityStream.Client
         }
 
         [Serializable]
+        private sealed class EditorViewCommand
+        {
+            public string type;
+            public bool topView;
+        }
+
+        [Serializable]
         private sealed class SymbolData
         {
             public float x;
@@ -103,6 +110,7 @@ namespace UnityStream.Client
 
             streamClient.ViewerConnected += OnViewerConnected;
             streamClient.RemoteControlChannelOpened += OnControlChannelOpened;
+            streamClient.RemoteControlMessageReceived += OnRemoteControlMessage;
             streamClient.ViewerDisconnected += OnViewerDisconnected;
         }
 
@@ -111,6 +119,7 @@ namespace UnityStream.Client
             if (streamClient == null) return;
             streamClient.ViewerConnected -= OnViewerConnected;
             streamClient.RemoteControlChannelOpened -= OnControlChannelOpened;
+            streamClient.RemoteControlMessageReceived -= OnRemoteControlMessage;
             streamClient.ViewerDisconnected -= OnViewerDisconnected;
         }
 
@@ -128,6 +137,18 @@ namespace UnityStream.Client
                 SendIconCatalog(viewerId);
                 SendSymbols(viewerId);
             }
+        }
+
+        private void OnRemoteControlMessage(string viewerId, string json)
+        {
+            if (_mapCamera == null || string.IsNullOrWhiteSpace(json)) return;
+            EditorViewCommand command;
+            try { command = JsonUtility.FromJson<EditorViewCommand>(json); }
+            catch { return; }
+            if (command == null || command.type != "editor.view") return;
+
+            // En el Editor se muestran los modelos 3D; en el minimapa sólo las capas de fondo.
+            _mapCamera.cullingMask = command.topView ? ~0 : mapBackgroundLayers.value;
         }
 
         private void OnViewerDisconnected(string viewerId)
